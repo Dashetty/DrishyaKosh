@@ -19,6 +19,8 @@ and exempt from UI-speed rules; interactive controls are not.
 | 0010 | Theater: dark house + arrival plays in view | HIGH | **DONE** (`41e8b32`→)
 | 0011 | Theater: frame dissolves with the raise | MEDIUM | **DONE**
 | 0012 | ACT II handoff: split intertitle + deck entrance | MEDIUM | **DONE**
+| 0013 | Dialog exit transition for ticket and watch dialogs | MEDIUM | TODO (supersedes the exit gap in 001)
+| 0014 | Archive row press feedback | LOW | TODO
 
 *(009's pill lines sit in the uncommitted Prelude/hero/words-stagger WIP —
 the edit is on the working tree and commits with that work.)*
@@ -42,6 +44,9 @@ the edit is on the working tree and commits with that work.)*
    view, and the strike was invisible over bright velvet); 0011 and 0012
    edit the same rise timeline, so run them in order after 0010 to keep
    the cites fresh. All three are independent of the older plans.
+8. **0013** — dialog exit. 001 already landed the enter, so 0013 only adds
+   `allow-discrete` and the reversing close. Independent of 0014.
+9. **0014** — row press feedback. Independent, touches only the row surface.
 
 ## Dependencies
 
@@ -55,7 +60,8 @@ the edit is on the working tree and commits with that work.)*
   (`Theater.tsx`); run after 0010. 0012 → same-file dependency on both
   (its rise-timeline cite assumes 0011's frame tween), run last of the
   three.
-- All others independent of each other.
+- 0013 supersedes the unfinished exit half of 001. 001's enter is already in `src/app/globals.css`.
+- 0014 is independent of all other plans.
 
 ## Verification after any plan
 

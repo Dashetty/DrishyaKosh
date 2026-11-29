@@ -627,7 +627,8 @@ export function ReelCarousel({
         <div className="deg-heading-box">
           <h2 className="deg-heading">{heading}</h2>
           <div className="mt-4 flex items-center gap-3">
-            <span className="font-meta text-[0.6rem] tracking-[0.45em] text-smoke uppercase">
+            {/* the chip wears the brand red — the archive's one accent */}
+            <span className="font-meta text-[0.6rem] tracking-[0.45em] text-signal uppercase">
               {chip}
             </span>
             <span aria-hidden className="block w-14 border-t border-hairline" />

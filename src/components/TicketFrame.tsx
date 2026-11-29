@@ -22,7 +22,7 @@ import { CATEGORY_SPINE } from "@/lib/reelTokens";
 const PAPER = "/card/better-card.webp";
 
 /** Maxresdefault 404s on some uploads — fall back once, then stop. */
-function useThumbFallback(youtubeId: string) {
+export function useThumbFallback(youtubeId: string) {
   const first = thumbnailUrl(youtubeId);
   const [src, setSrc] = useState(first);
   const onError = () => {
@@ -39,8 +39,8 @@ function TicketFrameBase({
   tabbable = true,
 }: {
   video: Video;
-  /** "strip" = linear flow; "deck" = carousel slot (slot owns the box) */
-  variant?: "strip" | "deck";
+  /** "strip" = linear flow; "deck" = carousel slot; "modal" = ticket dialog */
+  variant?: "strip" | "deck" | "modal";
   /** the ticket's category — resolved from the archive when omitted */
   category?: Category;
   onWatch: (video: Video) => void;
@@ -48,6 +48,7 @@ function TicketFrameBase({
   tabbable?: boolean;
 }) {
   const isDeck = variant === "deck";
+  const isModal = variant === "modal";
   const { src, onError } = useThumbFallback(video.youtubeId);
   const spine = CATEGORY_SPINE[video.category];
   const cat =
@@ -62,9 +63,10 @@ function TicketFrameBase({
    */
 
   // one-shot rise on first view (was Frame's entrance) — strip flow only:
-  // the deck's slots are already inside the sticky stage when it mounts
+  // the deck's slots are already inside the sticky stage, and the modal is
+  // already centred in a dialog when it mounts
   useEffect(() => {
-    if (isDeck) return;
+    if (isDeck || isModal) return;
     const el = ref.current;
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -83,7 +85,7 @@ function TicketFrameBase({
       tween.scrollTrigger?.kill();
       tween.kill();
     };
-  }, [isDeck]);
+  }, [isDeck, isModal]);
 
   const watchBtn = (extra: string, label: string) => {
     const stub = `ticket-stub inline-block border border-bone/30 bg-ink/60 font-meta tracking-[0.35em] text-bone ${extra}`;

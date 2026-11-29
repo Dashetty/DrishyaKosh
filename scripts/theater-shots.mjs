@@ -1,20 +1,25 @@
 /**
- * Theater QA shots — desktop + mobile, intro skipped, sampling the pin's
- * three acts (settle → lights down → raise) plus the arrival's ignition.
- * `?no-snap` disables the raise's idle snap so the RAW scrub states are
- * captured at each beat rather than the snapped rest states.
+ * Title-plate QA shots — desktop + mobile, intro skipped, sampling the
+ * poster's scroll composition: compose → hold → a direct handoff to the
+ * Archive, plus the finished still under reduced motion. There is no lift
+ * and no idle snap, so every beat is the raw scrub state.
  * Usage: node scripts/theater-shots.mjs
  */
 import { chromium } from "@playwright/test";
 
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const browser = await chromium.launch();
 const errors = [];
 
-/* fractions of the pin's scroll travel — the three acts + the raise */
-const BEATS = [0, 0.15, 0.32, 0.47, 0.62, 0.75, 0.85, 1];
+/* fractions of the pin's scroll travel — compose (0→0.72), hold (→1) */
+const BEATS = [0, 0.18, 0.36, 0.54, 0.72, 0.86, 1];
 
-async function shot(name, viewport) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+async function shot(name, viewport, { reduced = false } = {}) {
+  const ctx = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 1,
+    reducedMotion: reduced ? "reduce" : "no-preference",
+  });
   const page = await ctx.newPage();
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(`[${name}] ${m.text()}`);
@@ -23,13 +28,11 @@ async function shot(name, viewport) {
   await page.addInitScript(() => {
     try {
       sessionStorage.setItem("dk-intro", "1");
-    } catch (e) {}
+    } catch {}
   });
-  await page.goto("http://localhost:3000/?no-snap", { waitUntil: "domcontentloaded" });
+  await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
 
-  // the arrival starts the moment the section hydrates (session intro is
-  // skipped), so poll for it and scroll into view on the same tick — then
-  // shoot fast enough to catch the lamp strike's dips
+  // hydrate, then park the plate at its pin start (the compose begins there)
   for (let i = 0; i < 120; i++) {
     const found = await page
       .evaluate(() => {
@@ -42,10 +45,13 @@ async function shot(name, viewport) {
     if (found) break;
     await page.waitForTimeout(40);
   }
-  await page.screenshot({ path: `screenshots/theater-${name}-ignition.png` });
-  await page.waitForTimeout(260);
-  await page.screenshot({ path: `screenshots/theater-${name}-ignition-2.png` });
-  await page.waitForTimeout(4000); // let the arrival settle
+  await page.waitForTimeout(1200); // fonts + hydration
+
+  if (reduced) {
+    await page.screenshot({ path: `screenshots/theater-${name}.png` });
+    await ctx.close();
+    return;
+  }
 
   const { top, travel } = await page.evaluate(() => {
     const el = document.querySelector("[data-hero-scrub]");
@@ -53,6 +59,7 @@ async function shot(name, viewport) {
   });
 
   for (let i = 0; i < BEATS.length; i++) {
+    // +1 keeps beat 0 out of the Lenis settle that precedes the pin
     const y = Math.round(top + travel * BEATS[i]) + 1;
     await page.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y);
     // scrub 0.55 catch-up + Lenis settle
@@ -67,5 +74,6 @@ async function shot(name, viewport) {
 
 await shot("desktop", { width: 1440, height: 900 });
 await shot("mobile", { width: 390, height: 844 });
+await shot("reduced-motion", { width: 1440, height: 900 }, { reduced: true });
 await browser.close();
 console.log(errors.length ? errors.join("\n") : "no console errors");

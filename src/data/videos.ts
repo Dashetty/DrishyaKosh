@@ -161,7 +161,7 @@ export const videos: Video[] = [
   {
     id: "got-any-hobbies",
     youtubeId: "NFm2Xjx61Q8",
-    title: '"Got any hobbies?"',
+    title: "“Got any hobbies?”",
     creator: "Luda",
     year: 2023,
     genre: "Short Film",

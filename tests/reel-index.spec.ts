@@ -1,0 +1,399 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * ReelIndex — pinned Archive sheet.
+ *
+ * - The section pins, header holds, and only the list translates.
+ * - The mark is centred and each Reel gets one tall perforated row.
+ * - Filter tabs narrow the list, reset the pin to its start and update the hint.
+ * - Hover peeks a graded thumbnail and widens the full-height spine.
+ * - Rows blur in the bottom of the list viewport and sharpen on scroll up.
+ * - Reduced motion keeps the pin but leaves every row sharp.
+ */
+
+type Meta = { start: number; end: number };
+
+const archiveMeta = (page: Page): Promise<Meta> =>
+  page.evaluate(() => {
+    const section = document.querySelector("#section-carousel") as HTMLElement;
+    return {
+      start: Number(section.dataset.archiveStart),
+      end: Number(section.dataset.archiveEnd),
+    };
+  });
+
+const openIndex = async (page: Page) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(3000);
+  const { start } = await archiveMeta(page);
+  await page.evaluate((y) => window.scrollTo(0, y), start);
+  await page.waitForTimeout(500);
+};
+
+const rowBlur = (page: Page, index: number) =>
+  page.evaluate(
+    (i) =>
+      Number.parseFloat(
+        getComputedStyle(document.querySelectorAll("[data-ri-content]")[i])
+          .getPropertyValue("--ri-blur"),
+      ),
+    index,
+  );
+
+test.describe("ReelIndex", () => {
+  test("the mark is centred and every row shares one grid", async ({ page }) => {
+    await openIndex(page);
+
+    const geometry = await page.evaluate(() => {
+      const mark = document.querySelector(".ri-mark")!.getBoundingClientRect();
+      const rows = [...document.querySelectorAll<HTMLElement>(".ri-row")];
+      const notes = [...document.querySelectorAll<HTMLElement>(".ri-note")];
+      const longTag = document.querySelectorAll<HTMLElement>(".ri-tag")[10];
+      return {
+        marks: document.querySelectorAll(".reel-mark").length,
+        markCentre: Math.round(mark.left + mark.width / 2),
+        viewportCentre: Math.round(window.innerWidth / 2),
+        rows: rows.length,
+        height: Math.round(rows[0].getBoundingClientRect().height),
+        dashed: rows.map((r) => getComputedStyle(r).borderBottomStyle),
+        titleWidths: [...document.querySelectorAll<HTMLElement>(".ri-nudge")].map(
+          (t) => Math.round(t.getBoundingClientRect().width),
+        ),
+        creatorWidths: [...document.querySelectorAll<HTMLElement>(".ri-creator")].map(
+          (c) => Math.round(c.getBoundingClientRect().width),
+        ),
+        firstAria: rows[0].getAttribute("aria-label"),
+        noteXs: [...new Set(notes.map((n) => Math.round(n.getBoundingClientRect().left)))],
+        tagText: longTag.textContent!.trim(),
+        tagLines: Math.round(
+          longTag.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(longTag).lineHeight),
+        ),
+        first: rows[0].textContent!.replace(/\s+/g, " ").trim(),
+        last: rows[rows.length - 1].textContent!.replace(/\s+/g, " ").trim(),
+      };
+    });
+
+    expect(geometry.marks).toBe(1);
+    expect(Math.abs(geometry.markCentre - geometry.viewportCentre)).toBeLessThanOrEqual(1);
+    expect(geometry.rows).toBe(12);
+    expect(Math.abs(geometry.height - 92)).toBeLessThanOrEqual(2);
+    expect(geometry.dashed.every((d) => d === "dashed")).toBe(true);
+    expect(geometry.titleWidths.every((w) => w > 0)).toBe(true);
+    expect(geometry.creatorWidths.every((w) => w > 0)).toBe(true);
+    expect(geometry.firstAria).toBe("Open ticket for Helvetica, Gary Hustwit");
+    expect(geometry.noteXs).toHaveLength(1);
+    expect(geometry.tagText).toBe("04 SHORT FILMS");
+    expect(geometry.tagLines).toBe(1);
+    await expect(page.locator(".ri-hint")).toHaveText(
+      "Scroll for more (12 reels)",
+    );
+    await expect(page.locator(".ri-hint")).toHaveCSS(
+      "font-variant-numeric",
+      "tabular-nums",
+    );
+    expect(geometry.first).toContain("DK-001");
+    expect(geometry.first).toContain("Helvetica");
+    expect(geometry.first).toContain("01 DESIGN");
+    expect(geometry.first).not.toContain("2007");
+    expect(geometry.first).not.toContain("2:19");
+    expect(geometry.last).toContain("“Got any hobbies?”");
+  });
+
+  test("the header pins, the list moves, then the page hands off", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    const { start, end } = await archiveMeta(page);
+    const sectionTop = await page.evaluate(() => {
+      const s = document.querySelector("#section-carousel") as HTMLElement;
+      return Math.round(s.getBoundingClientRect().top + window.scrollY);
+    });
+    expect(start).toBe(sectionTop);
+    expect(end).toBeGreaterThan(start);
+
+    await page.evaluate((y) => window.scrollTo(0, y), start + 200);
+    await page.waitForTimeout(600);
+    const pinned = await page.evaluate(() => ({
+      headerTop: Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
+      listY: getComputedStyle(document.querySelector(".ri-list")!).transform,
+    }));
+    expect(pinned.headerTop).toBe(0);
+    expect(pinned.listY).not.toBe("none");
+    expect(pinned.listY).not.toContain(", 0)");
+
+    await page.evaluate((y) => window.scrollTo(0, y), end + 400);
+    await page.waitForTimeout(600);
+    const handedOff = await page.evaluate(() =>
+      Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
+    );
+    expect(handedOff).toBeLessThan(0);
+  });
+
+  test("filter tabs narrow the list and reset the pin", async ({ page }) => {
+    await openIndex(page);
+    const { start } = await archiveMeta(page);
+    await page.evaluate((y) => window.scrollTo(0, y), start + 200);
+    await page.waitForTimeout(400);
+
+    await page.getByRole("button", { name: "02 MUSIC" }).click();
+    await expect(page.locator(".ri-row")).toHaveCount(3);
+    await expect(page).toHaveURL(/\?category=category-02$/);
+    await expect(page.getByRole("button", { name: "02 MUSIC" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator(".ri-hint")).toHaveText(
+      "Scroll for more (3 reels)",
+    );
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll(".ri-nudge")].every(
+          (el) => el.getBoundingClientRect().width > 0,
+        ) &&
+          [...document.querySelectorAll(".ri-creator")].every(
+            (el) => el.getBoundingClientRect().width > 0,
+          ),
+      ),
+    ).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBe(start);
+    const short = await archiveMeta(page);
+    expect(short.end - short.start).toBeLessThanOrEqual(2);
+
+    await page.getByRole("button", { name: "04 SHORT FILMS" }).click();
+    await expect(page.locator(".ri-row")).toHaveCount(2);
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll(".ri-nudge")].every(
+          (el) => el.getBoundingClientRect().width > 0,
+        ) &&
+          [...document.querySelectorAll(".ri-creator")].every(
+            (el) => el.getBoundingClientRect().width > 0,
+          ),
+      ),
+    ).toBe(true);
+
+    await page.getByRole("button", { name: "ALL", exact: true }).click();
+    await expect(page.locator(".ri-row")).toHaveCount(12);
+    await expect(page).not.toHaveURL(/category=/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(start);
+    const full = await archiveMeta(page);
+    expect(full.end).toBeGreaterThan(full.start + 100);
+  });
+
+  test("every tab renders titles and creators", async ({ page }) => {
+    await openIndex(page);
+    for (const [name, count] of [
+      ["01 DESIGN", 3],
+      ["03 CINEMA", 4],
+    ] as const) {
+      await page.getByRole("button", { name }).click();
+      await expect(page.locator(".ri-row")).toHaveCount(count);
+      expect(
+        await page.evaluate(() =>
+          [...document.querySelectorAll(".ri-nudge")].every(
+            (el) => el.textContent!.trim().length > 0 && el.getBoundingClientRect().width > 0,
+          ) &&
+            [...document.querySelectorAll(".ri-creator")].every(
+              (el) => el.textContent!.trim().length > 0 && el.getBoundingClientRect().width > 0,
+            ),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test("hover peeks a graded thumbnail and widens the spine", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    const row = page.locator(".ri-row").first();
+    const before = await row.evaluate((el) => el.getBoundingClientRect().height);
+    await expect(row.locator(".ri-preview")).toHaveCSS("opacity", "0");
+    await expect(row.locator(".ri-bar")).toHaveCSS("width", "5px");
+
+    await row.hover();
+    await expect(row.locator(".ri-preview")).toHaveCSS("opacity", "1");
+    await expect(row.locator(".ri-bar")).toHaveCSS("width", "7px");
+    expect(await row.evaluate((el) => el.getBoundingClientRect().height)).toBe(before);
+    await expect(row.locator(".ri-preview img")).toHaveCSS(
+      "filter",
+      /grayscale\(1\)/,
+    );
+    await expect(row.locator(".ri-bar")).toHaveCSS("filter", "none");
+  });
+
+  test("blur is monotonic down the list and zero at half height", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    const samples = await page.evaluate(() => {
+      const viewport = document.querySelector(".ri-viewport")!.getBoundingClientRect();
+      return [...document.querySelectorAll<HTMLElement>("[data-ri-row]")].map((row, i) => {
+        const rect = row.getBoundingClientRect();
+        const centre = rect.top + rect.height / 2 - viewport.top;
+        const content = row.querySelector("[data-ri-content]")!;
+        return {
+          i,
+          fraction: centre / viewport.height,
+          blur: Number.parseFloat(
+            getComputedStyle(content).getPropertyValue("--ri-blur"),
+          ),
+        };
+      }).filter((sample) => sample.fraction >= 0 && sample.fraction <= 1);
+    });
+
+    const half = samples.reduce((a, b) =>
+      Math.abs(a.fraction - 0.5) < Math.abs(b.fraction - 0.5) ? a : b,
+    );
+    expect(half.blur).toBe(0);
+
+    for (let i = 1; i < samples.length; i++) {
+      expect(samples[i].blur).toBeGreaterThanOrEqual(samples[i - 1].blur);
+    }
+  });
+
+  test("rows blur near the list bottom and sharpen again on scroll up", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    const { start } = await archiveMeta(page);
+    const blurredAtStart = await rowBlur(page, 5);
+    expect(blurredAtStart).toBeGreaterThan(2);
+
+    await page.evaluate((y) => window.scrollTo(0, y), start + 300);
+    await page.waitForTimeout(600);
+    const afterDown = await rowBlur(page, 5);
+    expect(afterDown).toBeLessThan(blurredAtStart);
+
+    await page.evaluate((y) => window.scrollTo(0, y), start);
+    await page.waitForTimeout(600);
+    expect(await rowBlur(page, 5)).toBeCloseTo(blurredAtStart, 1);
+  });
+
+  test("keyboard focus scrolls an offscreen row into view", async ({ page }) => {
+    await openIndex(page);
+    const { start } = await archiveMeta(page);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(start);
+
+    let reachedRow = false;
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      const active = await page.evaluate(() => {
+        const el = document.activeElement;
+        const rows = [...document.querySelectorAll("[data-ri-row]")];
+        return { isRow: !!el?.hasAttribute("data-ri-row"), index: rows.indexOf(el as Element) };
+      });
+      if (active.isRow && active.index >= 8) {
+        reachedRow = true;
+        break;
+      }
+    }
+    expect(reachedRow).toBe(true);
+
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), { timeout: 4000 })
+      .toBeGreaterThanOrEqual(start);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(
+      await page.evaluate(
+        () => Number(document.querySelector("#section-carousel")!.dataset.archiveEnd),
+      ),
+    );
+    expect(
+      await page.evaluate(() =>
+        document.activeElement?.hasAttribute("data-ri-row"),
+      ),
+    ).toBe(true);
+  });
+
+  test("a row opens the ticket; arrows wrap and Escape restores scroll", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    const before = await page.evaluate(() => window.scrollY);
+
+    await page.locator(".ri-row").first().click();
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog).toHaveCount(1);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await expect(dialog.locator("article[aria-label^='Helvetica']")).toBeVisible();
+    await expect(page.locator("html.projector-hold")).toHaveCount(1);
+
+    const counter = dialog.locator(".ri-dialog-nav span:nth-child(2)");
+    await expect(counter).toHaveText("01 / 12");
+    await page.keyboard.press("ArrowRight");
+    await expect(counter).toHaveText("02 / 12");
+    for (let i = 0; i < 11; i++) await page.keyboard.press("ArrowRight");
+    await expect(counter).toHaveText("01 / 12");
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(page.locator("html.projector-hold")).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
+
+  test("clicking the dimmed backdrop closes the ticket", async ({ page }) => {
+    await openIndex(page);
+    await page.locator(".ri-row").first().click();
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
+
+    await page.mouse.click(10, 10);
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+  });
+
+  test.describe("reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("keeps the pin and leaves rows sharp", async ({ page }) => {
+      await openIndex(page);
+      const { start, end } = await archiveMeta(page);
+      await page.evaluate((y) => window.scrollTo(0, y), start + 200);
+      await page.waitForTimeout(400);
+
+      expect(end).toBeGreaterThan(start);
+      expect(
+        await page.evaluate(() =>
+          Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
+        ),
+      ).toBe(0);
+      expect(await rowBlur(page, 8)).toBe(0);
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.classList.contains("lenis"),
+        ),
+      ).toBe(false);
+    });
+  });
+
+  test("a 30 row list keeps one pin and keeps moving", async ({ page }) => {
+    await openIndex(page);
+    await page.evaluate(() => {
+      const list = document.querySelector(".ri-rows")!;
+      const source = [...list.children];
+      while (list.children.length < 30) {
+        list.append(source[list.children.length % source.length].cloneNode(true));
+      }
+      window.dispatchEvent(new Event("resize"));
+    });
+    await page.waitForTimeout(1200);
+
+    const { start, end } = await archiveMeta(page);
+    expect(await page.locator(".ri-row")).toHaveCount(30);
+    expect(end - start).toBeGreaterThan(1000);
+
+    await page.evaluate((y) => window.scrollTo(0, y), start + 600);
+    await page.waitForTimeout(500);
+    const state = await page.evaluate(() => ({
+      headerTop: Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
+      listY: getComputedStyle(document.querySelector(".ri-list")!).transform,
+      blurred: [...document.querySelectorAll("[data-ri-content]")].filter(
+        (el) => getComputedStyle(el).getPropertyValue("--ri-blur") !== "0px",
+      ).length,
+    }));
+    expect(state.headerTop).toBe(0);
+    expect(state.listY).not.toBe("none");
+    expect(state.blurred).toBeGreaterThan(0);
+  });
+});

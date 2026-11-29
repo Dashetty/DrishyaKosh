@@ -1,6 +1,6 @@
 # 001 — Animate the Watch lightbox open/close
 
-- **Status**: TODO
+- **Status**: DONE for enter. Exit is superseded by 0013.
 - **Commit**: 4740f20
 - **Severity**: HIGH
 - **Category**: Physicality & origin (audit cat 3) + interruptibility (cat 4)

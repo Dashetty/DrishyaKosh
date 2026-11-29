@@ -39,14 +39,14 @@ export function Cursor() {
 
     const onOver = (e: MouseEvent) => {
       const target = e.target as Element | null;
-      if (target?.closest?.("a, button, [data-frame], dialog")) {
+      if (target?.closest?.("a, button, [data-frame], dialog, .ri-row")) {
         gsap.to(ring, { scale: 0.55, duration: 0.3, ease: "power3" });
         gsap.to(dot, { scale: 0.5, duration: 0.3 });
       }
     };
     const onOut = (e: MouseEvent) => {
       const target = e.target as Element | null;
-      if (target?.closest?.("a, button, [data-frame], dialog")) {
+      if (target?.closest?.("a, button, [data-frame], dialog, .ri-row")) {
         gsap.to(ring, { scale: 1, duration: 0.4, ease: "power3" });
         gsap.to(dot, { scale: 1, duration: 0.4 });
       }

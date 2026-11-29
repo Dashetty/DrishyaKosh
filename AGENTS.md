@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Project rules
+
+- Never remove existing content, branded display type, typography treatments, named labels, category colours, icons, or other recognisable design elements during a refactor unless the user explicitly asks for that change. If a change seems to require removal, stop and ask first.
+- Preserve explicit branded-font utilities in markup, such as `font-display`, when moving or restructuring elements. Do not rely only on a CSS class to carry that intent.

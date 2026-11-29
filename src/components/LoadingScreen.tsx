@@ -24,8 +24,9 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
  * Loading screen (plans/008) — the treasure mark develops on ink while a
  * frame counter climbs 000 → 100 from real loading signals (fonts, loader
  * art, curator portrait, window load). At 100 the counter drops away and the
- * chest flies to the Reel Mark's exact rect while the ink lifts, so the
- * Prelude is already moving underneath.
+ * chest settles while the ink lifts, so the Prelude is already moving
+ * underneath. (It used to fly to the fixed Reel Mark; that mark now lives in
+ * the Archive header and scrolls with the page.)
  *
  * Adaptive: ≥1.2s brand beat (0.6s on save-data / 2g), finishes the moment
  * the signals are in, hard-capped at 2.8s (1.6s lean). Runs once per
@@ -191,48 +192,23 @@ export function LoadingScreen() {
       }
     };
 
-    // ── exit: counter drops, chest flies home, ink lifts ──────────────
+    // ── exit: counter drops, chest settles, ink lifts ────────────────
+    // The Reel Mark is no longer fixed chrome: it lives in the Archive
+    // header and scrolls with the page. There is no home rect to fly to
+    // without throwing the chest off-screen on first load, so it settles
+    // in place while the Prelude starts underneath.
     const exit = () => {
-      const home = document
-        .querySelector<HTMLElement>(".dk-mark .reel-mark")
-        ?.getBoundingClientRect();
-      const from = markEl?.getBoundingClientRect();
-
       tl = gsap.timeline({ onComplete: finish });
       tl.to(skipBtn, { opacity: 0, duration: 0.2, ease: "power1.out" }, 0)
         .to(caption, { opacity: 0, duration: 0.25, ease: "power1.out" }, 0)
-        .to(count, { y: 48, opacity: 0, duration: 0.4, ease: "power3.in" }, 0);
-
-      if (markEl && from && home && home.width > 0 && from.width > 0) {
-        const flightAt = 0.12;
-        tl.to(
-          markEl,
-          {
-            x: home.left + home.width / 2 - (from.left + from.width / 2),
-            y: home.top + home.height / 2 - (from.top + from.height / 2),
-            scale: home.width / from.width,
-            duration: 0.95,
-            ease: "expo.inOut",
-          },
-          flightAt,
-        )
-          .to(
-            bg,
-            { opacity: 0, duration: 0.5, ease: "power1.inOut" },
-            flightAt + 0.35,
-          )
-          // the Prelude starts while the chest is still in the air
-          .call(signalDone, undefined, flightAt + 0.5);
-      } else {
-        // no Reel Mark to land on — settle the chest and lift the ink
-        tl.to(
+        .to(count, { y: 48, opacity: 0, duration: 0.4, ease: "power3.in" }, 0)
+        .to(
           markEl,
           { scale: 0.92, opacity: 0, duration: 0.45, ease: "power2.in" },
           0.1,
         )
-          .to(bg, { opacity: 0, duration: 0.4, ease: "power1.inOut" }, 0.25)
-          .call(signalDone, undefined, 0.35);
-      }
+        .to(bg, { opacity: 0, duration: 0.4, ease: "power1.inOut" }, 0.25)
+        .call(signalDone, undefined, 0.35);
     };
 
     gsap.ticker.add(onTick);

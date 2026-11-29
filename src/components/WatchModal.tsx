@@ -13,9 +13,12 @@ import { useLenisInstance } from "@/lib/smooth-scroll";
 export function WatchModal({
   video,
   onClose,
+  holdManaged = false,
 }: {
   video: Video | null;
   onClose: () => void;
+  /** true when a parent dialog already owns the projector hold + scroll lock */
+  holdManaged?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -28,21 +31,27 @@ export function WatchModal({
     returnFocus.current = document.activeElement as HTMLElement | null;
     dlg.showModal();
     const root = document.documentElement;
-    root.classList.add("projector-hold");
-    // Lenis owns the scroll lock in the normal path; under reduced motion
-    // there is no instance to stop, so the document itself is locked.
-    const nativeLock = !lenis;
-    if (nativeLock) root.classList.add("projector-hold-native");
-    lenis?.stop();
+    // A parent ticket dialog can already hold the film and the scroll; in
+    // that case this nested lightbox must not release either on close.
+    if (!holdManaged) {
+      root.classList.add("projector-hold");
+      // Lenis owns the scroll lock in the normal path; under reduced motion
+      // there is no instance to stop, so the document itself is locked.
+      const nativeLock = !lenis;
+      if (nativeLock) root.classList.add("projector-hold-native");
+      lenis?.stop();
+    }
 
     return () => {
       if (dlg.open) dlg.close();
-      root.classList.remove("projector-hold");
-      root.classList.remove("projector-hold-native");
-      lenis?.start();
+      if (!holdManaged) {
+        root.classList.remove("projector-hold");
+        root.classList.remove("projector-hold-native");
+        lenis?.start();
+      }
       returnFocus.current?.focus?.();
     };
-  }, [video, lenis]);
+  }, [video, lenis, holdManaged]);
 
   return (
     <dialog

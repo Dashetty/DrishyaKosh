@@ -1,0 +1,566 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { Category, Video } from "@/types";
+import { categories } from "@/data/videos";
+import { CATEGORY_SPINE } from "@/lib/reelTokens";
+import { useLenisInstance } from "@/lib/smooth-scroll";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+import { TicketFrame, useThumbFallback } from "./TicketFrame";
+import { WatchModal } from "./WatchModal";
+import "./reelIndex.css";
+
+/**
+ * ReelIndex — the Archive as an uncut sheet of ticket stubs.
+ *
+ * The section pins while the list scrubs upward inside a clipped viewport.
+ * The header never moves during the pin. Blur, opacity and a small y offset
+ * are written to each row's content from the pin's single onUpdate, and the
+ * coloured spine stays outside that content so it never blurs.
+ *
+ * The Reel Mark lives in this header now, one instance in flow, and the
+ * fixed SiteNav stays unwired.
+ */
+
+const FADE_ZONE = 0.30;
+const MAX_BLUR = 10;
+const MIN_OPACITY = 0.3;
+const MAX_OFFSET_Y = 12;
+const FADE_EXPONENT = 2.2;
+
+type CachedRow = {
+  el: HTMLElement;
+  top: number;
+  height: number;
+  setBlur: (value: number) => void;
+  setOpacity: (value: number) => void;
+  setY: (value: number) => void;
+  last: number;
+  active: boolean;
+};
+
+const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
+
+const TABS: Array<{ slug: Category["slug"] | null; label: string; accent: string }> = [
+  { slug: null, label: "ALL", accent: "bg-bone" },
+  ...categories.map((c) => ({
+    slug: c.slug,
+    label: `${c.number} ${c.title.toUpperCase()}`,
+    accent: CATEGORY_SPINE[c.slug].chip,
+  })),
+];
+
+function ReelRow({
+  video,
+  index,
+  onOpen,
+  onFocus,
+}: {
+  video: Video;
+  index: number;
+  onOpen: (index: number) => void;
+  onFocus: (index: number) => void;
+}) {
+  const { src, onError } = useThumbFallback(video.youtubeId);
+  const cat = categoryBySlug.get(video.category) ?? categories[0];
+  const spine = CATEGORY_SPINE[video.category];
+
+  return (
+    <li>
+      <button
+        type="button"
+        data-ri-row=""
+        onClick={() => onOpen(index)}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) onFocus(index);
+        }}
+        aria-label={`Open ticket for ${video.title}, ${video.creator}`}
+        className="ri-row group hover:bg-bone/[0.045] focus-visible:bg-bone/[0.045] active:bg-bone/[0.08]"
+      >
+        <span
+          aria-hidden
+          data-ri-bar=""
+          className={`ri-bar w-[5px] shrink-0 transition-[width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:w-[7px] group-focus-visible:w-[7px] ${spine.chip}`}
+        />
+
+        <span data-ri-content="" className="ri-content">
+          <span className="ri-num">{video.catalogNumber}</span>
+
+          <span className="ri-title-group">
+            <span
+              className="ri-nudge font-display transition-transform duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px]"
+              title={video.title}
+            >
+              {video.title}
+            </span>
+            <span className="ri-creator">{video.creator}</span>
+          </span>
+
+          <span className="ri-note" title={video.curatorNote}>
+            {video.curatorNote}
+          </span>
+
+          <span className="ri-trail flex items-center justify-end gap-[clamp(0.6rem,1vw,1rem)]">
+            <span className="ri-preview block w-[clamp(6rem,8vw,9rem)] shrink-0 opacity-0 transition-opacity duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                onError={onError}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="aspect-video w-full object-cover"
+              />
+            </span>
+            <span className={`ri-tag ${spine.accent}`}>
+              {cat.number} {cat.title.toUpperCase()}
+            </span>
+            <span
+              aria-hidden
+              className="ri-arrow font-meta text-[1rem] leading-none text-smoke transition-[color,transform] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-[2px] group-hover:translate-x-[2px] group-hover:text-bone"
+            >
+              ↗
+            </span>
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function TicketDialog({
+  videos,
+  index,
+  onIndex,
+  onClose,
+}: {
+  videos: Video[];
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const lenis = useLenisInstance();
+  const [watching, setWatching] = useState<Video | null>(null);
+  const video = index >= 0 ? videos[index] : null;
+  const open = !!video;
+
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg || !open) return;
+    const returnFocus = document.activeElement as HTMLElement | null;
+    if (!dlg.open) dlg.showModal();
+    const root = document.documentElement;
+    root.classList.add("projector-hold");
+    const nativeLock = !lenis;
+    if (nativeLock) root.classList.add("projector-hold-native");
+    lenis?.stop();
+
+    return () => {
+      if (dlg.open) dlg.close();
+      root.classList.remove("projector-hold", "projector-hold-native");
+      lenis?.start();
+      returnFocus?.focus?.();
+    };
+  }, [open, lenis]);
+
+  const step = useCallback(
+    (dir: number) => {
+      if (!videos.length || watching) return;
+      onIndex((index + dir + videos.length) % videos.length);
+    },
+    [index, onIndex, videos.length, watching],
+  );
+
+  useEffect(() => {
+    if (!open || watching) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        step(-1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, watching, step]);
+
+  return (
+    <>
+      <dialog
+        ref={dialogRef}
+        onCancel={onClose}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) onClose();
+        }}
+        aria-label={video ? `Ticket for ${video.title}` : undefined}
+        className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain rounded-3xl border border-hairline bg-ink-2 p-4 text-bone shadow-dialog backdrop:bg-ink/85 backdrop:backdrop-blur-sm"
+      >
+        {video && (
+          <div className="flex flex-col items-center gap-4">
+            <TicketFrame video={video} variant="modal" onWatch={setWatching} />
+            <nav
+              className="ri-dialog-nav flex items-center gap-3"
+              aria-label="Move through the Reels"
+            >
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label="Previous Reel"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
+              >
+                <span aria-hidden>←</span>
+              </button>
+              <span className="font-meta text-[0.6rem] tracking-[0.35em] text-smoke tabular-nums">
+                {String(index + 1).padStart(2, "0")} / {String(videos.length).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label="Next Reel"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
+              >
+                <span aria-hidden>→</span>
+              </button>
+            </nav>
+          </div>
+        )}
+      </dialog>
+      <WatchModal
+        video={watching}
+        onClose={() => setWatching(null)}
+        holdManaged={open}
+      />
+    </>
+  );
+}
+
+export function ReelIndex({
+  videos,
+  category,
+  onPickCategory,
+}: {
+  videos: Video[];
+  category: Category | null;
+  onPickCategory: (category: Category | null) => void;
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<ReturnType<typeof ScrollTrigger.create> | null>(null);
+  const rowCacheRef = useRef<CachedRow[]>([]);
+  const lenisRef = useRef<ReturnType<typeof useLenisInstance>>(null);
+  const reducedRef = useRef(false);
+  const filterKeyRef = useRef<string | null>(null);
+  const firstFilterRunRef = useRef(true);
+
+  const lenis = useLenisInstance();
+  const reduced = useReducedMotion();
+
+  const [ticket, setTicket] = useState<{
+    slug: Category["slug"] | null;
+    index: number;
+  } | null>(null);
+
+  const activeSlug = category?.slug ?? null;
+  const filterKey = activeSlug ?? "all";
+  const ticketIndex = ticket?.slug === activeSlug ? ticket.index : -1;
+
+  useEffect(() => {
+    lenisRef.current = lenis;
+  }, [lenis]);
+
+  useEffect(() => {
+    reducedRef.current = reduced;
+  }, [reduced]);
+
+  // One pin, one scrub, one row cache. All blur writes happen in onUpdate.
+  useEffect(() => {
+    const section = sectionRef.current;
+    const header = headerRef.current;
+    const viewport = viewportRef.current;
+    const list = listRef.current;
+    if (!section || !header || !viewport || !list) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    ScrollTrigger.getById("archive-pin")?.kill();
+
+    let alive = true;
+    const cache: CachedRow[] = [];
+
+    const distance = () =>
+      Math.max(0, list.offsetHeight - viewport.clientHeight);
+
+    const measure = () => {
+      cache.length = 0;
+      rowCacheRef.current = cache;
+      section.style.setProperty("--header-h", `${header.offsetHeight}px`);
+      const rows = list.querySelectorAll<HTMLElement>("[data-ri-row]");
+      rows.forEach((el) => {
+        const content = el.querySelector<HTMLElement>("[data-ri-content]");
+        if (!content) return;
+        cache.push({
+          el,
+          top: el.offsetTop,
+          height: el.offsetHeight,
+          setBlur: gsap.quickSetter(content, "--ri-blur", "px") as (v: number) => void,
+          setOpacity: gsap.quickSetter(content, "--ri-opacity") as (v: number) => void,
+          setY: gsap.quickSetter(content, "--ri-y", "px") as (v: number) => void,
+          last: -1,
+          active: false,
+        });
+      });
+    };
+
+    const setSharp = (row: CachedRow) => {
+      if (row.last === 0 && !row.active) return;
+      row.last = 0;
+      row.setBlur(0);
+      row.setOpacity(1);
+      row.setY(0);
+      if (row.active) {
+        row.el.classList.remove("is-revealing");
+        row.active = false;
+      }
+    };
+
+    const updateRows = () => {
+      if (reducedRef.current) return;
+      const zone = viewport.clientHeight * FADE_ZONE;
+      if (zone <= 0) return;
+      const zoneStart = viewport.clientHeight - zone;
+      const currentY = Number(gsap.getProperty(list, "y")) || 0;
+
+      for (const row of cache) {
+        const rowTop = row.top + currentY;
+        const rowBottom = rowTop + row.height;
+        const centre = rowTop + row.height / 2;
+        if (rowBottom <= 0 || rowTop >= viewport.clientHeight) {
+          setSharp(row);
+          continue;
+        }
+
+        const progress = Math.max(
+          0,
+          Math.min(1, (centre - zoneStart) / zone),
+        );
+        if (progress === row.last) continue;
+        if (progress === 0) {
+          setSharp(row);
+          continue;
+        }
+        row.last = progress;
+
+        const eased = Math.pow(progress, FADE_EXPONENT);
+        row.setBlur(MAX_BLUR * eased);
+        row.setOpacity(1 - (1 - MIN_OPACITY) * Math.pow(progress, 1.6));
+        row.setY(MAX_OFFSET_Y * eased);
+
+        if (!row.active) {
+          row.el.classList.add("is-revealing");
+          row.active = true;
+        }
+      }
+    };
+
+    const tween = gsap.to(list, {
+      y: () => -distance(),
+      ease: "none",
+      scrollTrigger: {
+        id: "archive-pin",
+        trigger: section,
+        start: "top top",
+        end: () => `+=${Math.max(1, distance())}`,
+        pin: true,
+        scrub: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onRefresh: (self) => {
+          section.dataset.archiveStart = String(self.start);
+          section.dataset.archiveEnd = String(self.end);
+          measure();
+          updateRows();
+        },
+        onUpdate: updateRows,
+      },
+    });
+
+    triggerRef.current = tween.scrollTrigger ?? null;
+
+    document.fonts?.ready.then(() => {
+      if (alive) ScrollTrigger.refresh();
+    });
+
+    return () => {
+      alive = false;
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      gsap.set(list, { clearProps: "transform" });
+      cache.forEach((row) => row.el.classList.remove("is-revealing"));
+      cache.length = 0;
+      triggerRef.current = null;
+    };
+  }, [reduced]);
+
+  // Filter swaps animate the outgoing rows, then the page filter changes the
+  // list. This effect animates the new rows in and resets the pin to its top.
+  useEffect(() => {
+    if (firstFilterRunRef.current) {
+      firstFilterRunRef.current = false;
+      filterKeyRef.current = filterKey;
+      return;
+    }
+    if (filterKeyRef.current === filterKey) return;
+    filterKeyRef.current = filterKey;
+
+    const contents = listRef.current?.querySelectorAll("[data-ri-content]");
+    if (!reduced && contents?.length) {
+      gsap.killTweensOf(contents);
+      gsap.fromTo(
+        contents,
+        { opacity: 0 },
+        {
+          opacity: 1,
+          duration: 0.18,
+          stagger: 0.006,
+          ease: "power1.out",
+          clearProps: "opacity",
+        },
+      );
+    }
+
+    ScrollTrigger.refresh();
+    const start = triggerRef.current?.start ?? 0;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(start, { immediate: true });
+    } else {
+      window.scrollTo(0, start);
+    }
+  }, [filterKey, reduced]);
+
+  const openTicket = (index: number) => setTicket({ slug: activeSlug, index });
+  const moveTicket = useCallback((index: number) => {
+    setTicket((prev) => (prev ? { ...prev, index } : null));
+  }, []);
+  const closeTicket = useCallback(() => setTicket(null), []);
+
+  const pick = (next: Category | null) => {
+    const nextKey = next?.slug ?? "all";
+    if (nextKey === filterKeyRef.current) return;
+    const contents = listRef.current?.querySelectorAll("[data-ri-content]");
+    if (!reducedRef.current && contents?.length) {
+      gsap.killTweensOf(contents);
+      gsap.to(contents, {
+        opacity: 0,
+        duration: 0.12,
+        stagger: 0.006,
+        ease: "power1.in",
+        onComplete: () => onPickCategory(next),
+      });
+    } else {
+      onPickCategory(next);
+    }
+  };
+
+  const focusRow = (index: number) => {
+    const trigger = triggerRef.current;
+    const viewport = viewportRef.current;
+    const list = listRef.current;
+    const row = rowCacheRef.current[index];
+    if (!trigger || !viewport || !list || !row) return;
+
+    const currentY = Number(gsap.getProperty(list, "y")) || 0;
+    const top = row.top + currentY;
+    const bottom = top + row.height;
+    const limit = viewport.clientHeight;
+    if (top >= 0 && bottom <= limit) return;
+
+    const delta = top < 0 ? top - 24 : bottom - limit + 24;
+    const target = Math.max(
+      trigger.start,
+      Math.min(trigger.end, trigger.scroll() + delta),
+    );
+
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, { duration: 0.45 });
+    } else {
+      window.scrollTo({ top: target, behavior: "auto" });
+    }
+  };
+
+  return (
+    <section
+      ref={sectionRef}
+      id="section-carousel"
+      aria-label={category ? `${category.title} — the Archive` : "The Archive"}
+      className="ri-root"
+    >
+      <header ref={headerRef} className="ri-header">
+        <div className="ri-header-main">
+          <h2 className="ri-title">The Archive</h2>
+          <span className="reel-mark ri-mark" aria-hidden="true" />
+          <nav className="ri-tabs" aria-label="Filter by Category">
+            {TABS.map((tab) => {
+              const isActive = activeSlug === tab.slug;
+              return (
+                <button
+                  key={tab.slug ?? "all"}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() =>
+                    pick(tab.slug ? categoryBySlug.get(tab.slug) ?? null : null)
+                  }
+                  className="ri-tab"
+                >
+                  {tab.label}
+                  <span
+                    aria-hidden
+                    className={`ri-tab-indicator ${isActive ? tab.accent : "bg-transparent"}`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      <div ref={viewportRef} className="ri-viewport">
+        {videos.length ? (
+          <div ref={listRef} className="ri-list">
+            <ol className="ri-rows">
+              {videos.map((video, index) => (
+                <ReelRow
+                  key={video.id}
+                  video={video}
+                  index={index}
+                  onOpen={openTicket}
+                  onFocus={focusRow}
+                />
+              ))}
+            </ol>
+            <p className="ri-hint">
+              Scroll for more ({videos.length} {videos.length === 1 ? "reel" : "reels"})
+            </p>
+          </div>
+        ) : (
+          <div ref={listRef} className="ri-list">
+            <p className="ri-empty">No reels in this category.</p>
+          </div>
+        )}
+      </div>
+
+      <TicketDialog
+        videos={videos}
+        index={ticketIndex}
+        onIndex={moveTicket}
+        onClose={closeTicket}
+      />
+    </section>
+  );
+}

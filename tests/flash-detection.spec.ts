@@ -1,40 +1,37 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Animation Flash Detection — against the Theater card (ACT I), which
- * replaced the pinned taffy hero (specs retired alongside the cutover).
+ * Animation Flash Detection — against the Title Plate (ACT I), the Swiss
+ * poster that replaced the Theater card (ADR-0015).
  *
  * "Flash" here = the intro overlay lingering past the session intro, the
- * arrival timeline double-running (letters/type moving with scroll
- * untouched), or the card's server-hidden states leaking before their
- * beat. The theater keeps the old contract: hidden states live in the
- * server markup, GSAP only ever animates to visible.
+ * compose timeline double-running (blocks moving while the scroll is idle),
+ * or the plate's server-hidden states leaking before their beat. The plate
+ * keeps the old contract: hidden states live in the server markup, GSAP
+ * only ever animates to visible.
  */
 
-const THEATER = '[data-hero-scrub]';
-
-/** the marquee letters' settled transform + the type layer's opacity */
-const cardState = (page: Page) =>
+/** the composed blocks' settled transform/opacity + the sheet's position */
+const plateState = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
-    const letters = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-arch-letter]'),
-    ).map((l) => ({
-      opacity: parseFloat(getComputedStyle(l).opacity),
-      transform: getComputedStyle(l).transform,
+    const blocks = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-plate]'),
+    ).map((el) => ({
+      id: el.dataset.plate,
+      opacity: parseFloat(getComputedStyle(el).opacity),
+      transform: getComputedStyle(el).transform,
     }));
-    const type = root.querySelector('[data-hero-scrub] .z-\\[38\\]') as HTMLElement | null;
-    const drape = root.querySelector('.theater-drape') as HTMLElement | null;
-    return {
-      letters,
-      typeOpacity: type ? parseFloat(getComputedStyle(type).opacity) : -1,
-      drapeClip: drape ? getComputedStyle(drape).clipPath : 'none',
-    };
+    const sheet = root.querySelector('.plate-sheet') as HTMLElement;
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(sheet).transform);
+    return { blocks, sheetY: matrix.m42 };
   });
 
-test.describe('Animation Flash Detection — Theater', () => {
-  test('no flash on initial load; the card arrives once, in view', async ({ page }) => {
-    await page.goto('http://localhost:3000');
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
+
+test.describe('Animation Flash Detection — Title Plate', () => {
+  test('no flash on initial load; the compose plays in view', async ({ page }) => {
+    await page.goto(BASE_URL);
     await page.waitForLoadState('networkidle');
     // the intro alone takes ~2.2s; settle past the intro handoff
     await page.waitForTimeout(5500);
@@ -47,63 +44,71 @@ test.describe('Animation Flash Detection — Theater', () => {
       .isVisible()
       .catch(() => false);
 
-    // NEW CONTRACT (dark house + in-view gate, ADR-0014): the arrival
-    // must NOT play off-screen — at the Prelude the marquee is still
-    // unlit and the house still dark
-    const preState = await cardState(page);
+    // the plate is scroll-composed, not time-composed: at the Prelude the
+    // pin has not started, so every movable block is still in its hidden
+    // server state (only the giant D ground is always there)
+    const preState = await plateState(page);
     console.log('Results while still at the Prelude:');
     console.log('  - intro-pending present:', hasIntroPendingNow);
-    console.log('  - letters still unlit:', preState.letters.every((l) => l.opacity < 1));
-    preState.letters.forEach((l) => expect(l.opacity).toBeLessThan(1));
+    console.log(
+      '  - blocks still hidden:',
+      preState.blocks.filter((b) => b.id !== 'd').every((b) => b.opacity < 1),
+    );
+    preState.blocks
+      .filter((b) => b.id !== 'd')
+      .forEach((b) => expect(b.opacity).toBeLessThan(1));
 
-    // bring the theater on screen — the arrival plays in view
+    // bring the plate on screen and past its compose phase (0 → 0.72 of the
+    // pin's travel) so the arrival is fully in view
     await page.evaluate(() => {
       const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
       const top = root.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top + window.innerHeight * 0.5);
+      const travel = root.offsetHeight - window.innerHeight;
+      window.scrollTo(0, top + travel * 0.82);
     });
-    await page.waitForTimeout(5000); // settle well past the arrival
+    await page.waitForTimeout(2500); // scrub 0.55 + Lenis settle
 
-    const state = await cardState(page);
-    console.log('Results after scrolling the theater into view:');
-    console.log('  - letters settled:', state.letters.every((l) => l.opacity === 1));
-    console.log('  - drape clip:', state.drapeClip);
+    const state = await plateState(page);
+    console.log('Results after scrolling the plate into view:');
+    console.log('  - blocks settled:', state.blocks.every((b) => b.opacity === 1));
+    console.log('  - sheet offset:', state.sheetY);
 
     await page.screenshot({ path: 'screenshots/20-flash-test.png', fullPage: false });
 
     expect(hasIntroPendingNow).toBe(false);
     expect(loadingScreenVisible).toBe(false);
-    // every marquee letter landed at full opacity — the arrival ran once
-    expect(state.letters.length).toBe(11);
-    state.letters.forEach((l) => expect(l.opacity).toBe(1));
-    // the drape is still down (the act has not begun)
-    expect(state.drapeClip).not.toContain('100%');
+    // the compose is complete — every block landed at full opacity
+    expect(state.blocks.length).toBe(8);
+    state.blocks.forEach((b) => expect(b.opacity).toBe(1));
+    // the sheet stays put — there is no lift to a blank stage any more
+    expect(Math.abs(state.sheetY)).toBeLessThan(2);
   });
 
-  test('no double execution while idle; the raise completes once', async ({ page }) => {
-    await page.goto('http://localhost:3000');
+  test('no double execution while idle; the plate holds to the seam', async ({ page }) => {
+    await page.goto(BASE_URL);
     await page.waitForLoadState('networkidle');
-    // the arrival now waits for the theater to enter view — bring it in
-    // and settle past the arrival before the idle check
+    // settle past the compose before the idle check
     await page.evaluate(() => {
       const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
       const top = root.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top + window.innerHeight * 0.5);
+      const travel = root.offsetHeight - window.innerHeight;
+      window.scrollTo(0, top + travel * 0.82);
     });
-    await page.waitForTimeout(5500);
+    await page.waitForTimeout(2500);
 
-    const initial = await cardState(page);
+    const initial = await plateState(page);
 
-    // idle: the sanctioned drifts are CSS (breathe ≤ 0.8%, motes, halo) —
-    // the letters' own transforms must hold exactly
+    // idle: the plate has no CSS drift of its own, so the blocks' transforms
+    // and the sheet's offset must hold exactly while the scroll is still
     await page.waitForTimeout(3000);
-    const rested = await cardState(page);
-    rested.letters.forEach((l, i) => {
-      expect(l.transform).toBe(initial.letters[i].transform);
-      expect(l.opacity).toBe(1);
+    const rested = await plateState(page);
+    rested.blocks.forEach((b, i) => {
+      expect(b.transform).toBe(initial.blocks[i].transform);
+      expect(b.opacity).toBe(1);
     });
+    expect(rested.sheetY).toBe(initial.sheetY);
 
-    // scroll through the pin's range, then settle (scrub 1.1 catch-up)
+    // scroll through the pin's range, then settle (scrub 0.55 catch-up)
     await page.evaluate(() => {
       const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
       const top = root.getBoundingClientRect().top + window.scrollY;
@@ -111,18 +116,19 @@ test.describe('Animation Flash Detection — Theater', () => {
     });
     await page.waitForTimeout(3000);
 
-    // final scrub state: the drape fully risen (clip bottom inset 100%)
-    const finalState = await cardState(page);
-    console.log('Final drape clip:', finalState.drapeClip);
-    expect(finalState.drapeClip).toContain('100%');
-    expect(finalState.letters.every((l) => l.opacity === 1)).toBe(true);
+    // final state: no lift ever runs — the composed plate stays in place,
+    // then the section scrolls away straight onto the Archive
+    const finalState = await plateState(page);
+    console.log('Final sheet offset:', finalState.sheetY);
+    expect(Math.abs(finalState.sheetY)).toBeLessThan(2);
+    expect(finalState.blocks.every((b) => b.opacity === 1)).toBe(true);
   });
 
-  test('refresh behavior check — no intro replay, card present from first paint', async ({
+  test('refresh behavior check — no intro replay, plate present from first paint', async ({
     page,
   }) => {
     // First visit — intro plays and marks the session
-    await page.goto('http://localhost:3000');
+    await page.goto(BASE_URL);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3000);
 
@@ -140,16 +146,18 @@ test.describe('Animation Flash Detection — Theater', () => {
       overlayDisplay: getComputedStyle(
         document.querySelector('[data-intro-overlay]') as Element,
       ).display,
-      archLetters: document.querySelectorAll('[data-hero-scrub] [data-arch-letter]')
+      plateBlocks: document.querySelectorAll('[data-hero-scrub] [data-plate]')
         .length,
+      sheet: document.querySelectorAll('[data-hero-scrub] .plate-sheet').length,
     }));
     console.log('After refresh:', afterRefresh);
 
     await page.screenshot({ path: 'screenshots/31-refresh-check.png', fullPage: false });
 
-    // no intro replay (no flash), the marquee is in the markup from SSR
+    // no intro replay (no flash), the plate is in the markup from SSR
     expect(afterRefresh.introPending).toBe(false);
     expect(afterRefresh.overlayDisplay).toBe('none');
-    expect(afterRefresh.archLetters).toBe(11);
+    expect(afterRefresh.plateBlocks).toBe(8);
+    expect(afterRefresh.sheet).toBe(1);
   });
 });

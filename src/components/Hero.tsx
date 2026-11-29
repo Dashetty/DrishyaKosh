@@ -16,6 +16,13 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
  *  - load: line one is stretched to the full track — measured in the wild
  *    as height:100vh inline (a viewport-tall taffy word) — with a subtle
  *    idle pulse until the first scroll hands over
+ *  - the threshold pull (ADR-0012): the scrub starts one viewport early —
+ *    `top bottom` — so while the red wall rises on natural scroll the
+ *    DRISHYA taffy is pulled from a flat ribbon on the red floor up to the
+ *    full poster height, landing exactly as the section's top reaches the
+ *    viewport top. No pin is added: the entry spends the section's own
+ *    entry travel, the scrollbar is never hijacked, and the sticky
+ *    composition below takes over from the poster state
  *  - scroll drives the composition: line one parks at 40.5% of track
  *    (+ top gutter), line two at 44.3% — the balanced two-line wall their
  *    scrub rests on at the user's reference frame; the leftover spread is
@@ -59,18 +66,40 @@ export function Hero() {
     //    spread is the justify-between gap. No "fill the remainder" math —
     //    the gap survives, exactly as on the live site.
     const LINE1_GLYPH = 0.405;
-    const LINE2_GLYPH = 0.443;
+    // KOSH's share — tightened toward DRISHYA per ADR-0013. Responsive:
+    // the desktop gutter (5.6rem inside line one's height) already leaves
+    // only ~20px of track slack, so the desktop nudge is small (0.443 →
+    // 0.452, gap ~14px) while mobile's structural gap (~80px) closes to
+    // ~35px at 0.50.
+    const line2Glyph = () =>
+      window.matchMedia("(min-width: 48rem)").matches ? 0.452 : 0.5;
+    // the threshold pull: at entry the word lies flat on the red floor — a
+    // squashed ribbon whose glyphs are 12% of the track (gutter above it) —
+    // and is stretched to the full poster height across the section's own
+    // entry travel (top bottom → top top, ~100svh of natural scroll)
+    const ENTRY_GLYPH = 0.12;
     const track = second.parentElement;
     const trackHeight = () => track?.offsetHeight ?? first.offsetHeight;
     const gutter = () => parseFloat(getComputedStyle(first).paddingTop) || 0;
     const line1End = () => trackHeight() * LINE1_GLYPH + gutter();
-    const line2End = () => trackHeight() * LINE2_GLYPH;
+    const line2End = () => trackHeight() * line2Glyph();
     const scribbleLength = scribble.getTotalLength();
+
+    // timeline span = the section's height (from `top bottom` to
+    // `bottom bottom`); the entry phase takes the viewport's share of that
+    // span (one viewport of natural travel), so the poster state lands
+    // exactly at `top top`. Computed once — a resize drifts the split by a
+    // couple percent of scroll, well inside the scrub lag.
+    const entrySpan = Math.min(
+      0.5,
+      window.innerHeight / root.offsetHeight,
+    );
+    const rest = 1 - entrySpan;
 
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: root,
-        start: "top top",
+        start: "top bottom", // the pull begins as the red wall peeks over the fold
         end: "bottom bottom", // the 200svh block buys ~100svh of pinned scroll
         scrub: 0.6,
         invalidateOnRefresh: true,
@@ -79,39 +108,51 @@ export function Hero() {
 
     tl.fromTo(
       first,
-      // the taffy poster: full track height (gutter inside), in sync with
-      // the inline 100svh below
-      { height: () => trackHeight() },
-      { height: line1End, duration: 0.4, ease: "none" },
+      // flat ribbon: gutter + a 12% glyph — the word lying on the floor.
+      // ONE keyframed tween owns line-one's height for the whole journey
+      // (the pull, then the squeeze): a single writer, so an
+      // invalidateOnRefresh re-init can't let a later tween's from state
+      // stomp the ribbon at progress 0
+      { height: () => gutter() + trackHeight() * ENTRY_GLYPH },
+      {
+        keyframes: [
+          // the threshold pull: ribbon → full poster height across the
+          // section's own entry travel
+          { height: () => trackHeight(), duration: entrySpan, ease: "none" },
+          // the pinned squeeze: poster → the balanced wall fraction
+          { height: line1End, duration: 0.4 * rest, ease: "none" },
+        ],
+        ease: "none",
+      },
       0
     )
       .fromTo(
         second,
         { height: "0svh" },
-        { height: line2End, duration: 0.55, ease: "none" },
-        0.15
+        { height: line2End, duration: 0.55 * rest, ease: "none" },
+        entrySpan + 0.15 * rest
       )
       .fromTo(
         tagline,
         { opacity: 0 },
-        { opacity: 1, duration: 0.16, ease: "power1.out" },
-        0.72
+        { opacity: 1, duration: 0.16 * rest, ease: "power1.out" },
+        entrySpan + 0.72 * rest
       )
       .fromTo(
         scribble,
         { strokeDashoffset: scribbleLength },
-        { strokeDashoffset: 0, duration: 0.15, ease: "power1.out" },
-        0.78
+        { strokeDashoffset: 0, duration: 0.15 * rest, ease: "power1.out" },
+        entrySpan + 0.78 * rest
       )
       .fromTo(
         wedge,
         { clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)" },
         {
           clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 35%)",
-          duration: 0.15,
+          duration: 0.15 * rest,
           ease: "none",
         },
-        0.82
+        entrySpan + 0.82 * rest
       );
 
     // idle breathe — subtle top-anchored pulse on the word itself, alive
@@ -174,6 +215,8 @@ export function Hero() {
         reduced ? "min-h-[100svh]" : "min-h-[200svh]"
       }`}
     >
+      {/* screen-printed halftone tooth on the wall (ADR-0013) */}
+      <div aria-hidden className="hero-halftone" />
       {/* angled wedge hand-off into the ink archive below */}
       {!reduced && (
         <div
@@ -205,9 +248,10 @@ export function Hero() {
             <div
               ref={firstLineRef}
               className={`w-full shrink-0 overflow-hidden pt-[1.8rem] md:pt-[5.6rem] ${
-                // poster = the taffy: full track height (gutter inside), in
-                // sync with the fromTo's starting value above; reduced parks
-                // at the same glyph fraction the scrub lands on
+                // pre-JS paint shows the poster (the taffy at full track
+                // height, gutter inside); the entry tween immediately re-arms
+                // it to the flat ribbon and pulls it up. Reduced parks at the
+                // same glyph fraction the scrub lands on
                 reduced
                   ? "h-[calc(40.5svh+1.8rem)] md:h-[calc(40.5svh+5.6rem)]"
                   : "h-[100svh]"
@@ -240,7 +284,7 @@ export function Hero() {
             <div
               ref={secondLineRef}
               className={`w-full shrink-0 overflow-hidden ${
-                reduced ? "h-[44.3svh]" : ""
+                reduced ? "h-[50svh] md:h-[45.2svh]" : ""
               }`}
               style={reduced ? undefined : { height: "0svh" }}
             >

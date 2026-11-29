@@ -1,5 +1,10 @@
 # The Theater card — a title-card hero replaces the taffy wall
 
+> **Superseded by [ADR-0015](0015-swiss-title-plate.md).** The curtain,
+> proscenium, Broadway/Caslon type system and the three-act choreography
+> below were replaced by the Swiss title plate; this record remains as
+> history.
+
 The landing was redesigned around a golden-age title card ("ACT I"): closed
 red velvet curtains inside an ornate gold proscenium filling the viewport
 edge to edge, the DRISHYAKOSH marquee arched in Broadway over it, and the

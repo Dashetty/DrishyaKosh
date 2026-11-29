@@ -176,12 +176,14 @@
   user-select: none;
 }
 
-/* Changing numbers: the counter must not shift as digits tick */
+/* Changing numbers: the counter must not shift as digits tick.
+   Signal red, not the warm smoke: this is archive chrome, and the brand
+   accent is the one warm colour the deck's furniture wears (4.94:1 on ink). */
 .deg-counter {
   font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   letter-spacing: 0.35em;
-  color: var(--color-smoke);
+  color: var(--color-signal);
 }
 
 .deg-controls button {
@@ -205,9 +207,9 @@
 }
 
 .deg-controls button:hover:not(:disabled) {
-  background: var(--color-amber);
-  color: var(--color-ink);
-  border-color: var(--color-amber);
+  background: var(--color-signal);
+  color: var(--color-bone);
+  border-color: var(--color-signal);
   transform: scale(1.08);
 }
 
@@ -250,7 +252,7 @@
 
 .deg-fill {
   height: 100%;
-  background: var(--color-amber);
+  background: var(--color-signal);
   transform-origin: left center;
   will-change: transform;
 }

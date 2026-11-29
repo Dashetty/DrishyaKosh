@@ -11,11 +11,11 @@ import { WordsStagger } from "@/components/WordsStagger";
 /**
  * Prelude — the pre-hero introduction (ADR-0007).
  *
- * One beat panel between the intro overlay and the Theater card (ADR-0014):
+ * One beat panel between the intro overlay and the Title Plate (ADR-0015):
  * the curator says hello, a portrait arrives dead centre, collage nodes land
  * around it, and "WELCOME TO" arrives on the visitor's first scroll — the
- * card's arched DRISHYAKOSH marquee completes the sentence below (site mark
- * left, the page's one nav shortcut right).
+ * plate's red field takes over below (site mark left, the page's one nav
+ * shortcut right).
  *
  * Motion borrows Spell UI's blur-reveal / words-stagger techniques but runs
  * on the house GSAP engine. Chrome, "Hello there", the arrow, the portrait
@@ -25,8 +25,8 @@ import { WordsStagger } from "@/components/WordsStagger";
  * replays, where the overlay never runs). Per-element scroll drift hands
  * the panel off to the theater as it scrolls out — plain rAF drift, no pin.
  * The Threshold is the exception: it takes no drift, riding glued to the
- * seam so "WELCOME TO / DRISHYAKOSH" composes across the boundary as the
- * card's curtain world rises into view.
+ * seam so "WELCOME TO" holds across the boundary as the plate's red field
+ * rises into view.
  *
  * Every hidden state is in the server markup (inline style), never applied
  * post-hydration — otherwise the SSR paint shows the finished piece first
@@ -108,8 +108,8 @@ export function Prelude() {
     // the beat group also fades on the way out — but late, and only on the
     // final approach: the Threshold rides glued to the seam for the whole
     // theater entry, composing "WELCOME TO / DRISHYAKOSH" across the
-    // section boundary as the card's curtain rises into view, and fades
-    // once the marquee has the stage to itself
+    // section boundary as the plate's red field rises into view, and fades
+    // once the poster has the stage to itself
     const welcome = root.querySelector("[data-prelude-welcome]");
     if (welcome) {
       const wf = gsap.to(welcome, {
@@ -463,10 +463,10 @@ export function Prelude() {
           </div>
         </div>
 
-        {/* last beat — the theater card's marquee completes the sentence
-            below. No drift on purpose: the Threshold rides with the page at
-            the same rate the card rises, holding a constant gap above the
-            curtain across the seam */}
+        {/* last beat — hands off to the Title Plate below. No drift on
+            purpose: the Threshold rides with the page at the same rate the
+            plate rises, holding a constant gap above the red field across
+            the seam */}
         <div data-prelude-welcome="" className="text-center">
           <p className="font-display text-[clamp(1.35rem,3.2vw,2.2rem)] tracking-[0.18em] text-bone uppercase">
             {/* ps = the trailing letter-spacing, so the line centres optically.

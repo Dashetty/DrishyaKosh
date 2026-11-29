@@ -95,25 +95,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           as="image"
           crossOrigin="anonymous"
         />
-        {/* Theater card (ACT I): the curtain is the LCP image — it must not
-            arrive late, and both card faces are display: block faces */}
+        {/* Title plate (ACT I): Nimbus Sans regular is the plate's only face
+            (the reference is Helvetica Regular) and it is display: block — a
+            fallback flash on the poster's giant letterform would read as a
+            layout error, so preload it. */}
         <link
           rel="preload"
-          as="image"
-          href="/HeroSection/opt/curtain-desktop.avif"
-          imageSrcSet="/HeroSection/opt/curtain-mobile.avif 900w, /HeroSection/opt/curtain-desktop.avif 1672w"
-          imageSizes="100vw"
-        />
-        <link
-          rel="preload"
-          href="/fonts/broadway.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/fonts/caslon-antique.woff2"
+          href="/fonts/nimbus-sans-regular.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
