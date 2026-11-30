@@ -7,7 +7,7 @@ linear strip, full stop" (decision 4); **redefines** the domain words in CONTEXT
 ## Context
 
 The Curator approved porting the Dokmeh-style horizontal 3D carousel
-(reference: `Inspo/aistudio-carousel/`, plan: `plans/0006-categories-carousel-cutover.md`). Two
+(reference: `Inspo/aistudio-carousel/`, archived plan: `plans/archive/0006-categories-carousel-cutover.md`). Two
 requirements came with it:
 
 1. **Words change.** A **Category** is a thematic group of videos ("01 — Design"); a **Reel** is
@@ -52,8 +52,8 @@ requirements came with it:
   update at P3/P4 alongside the code they describe.
 - `Vite`/AI Studio source stays in `Inspo/` as reference only; nothing there is imported by
   the app.
-- Success criteria and the port's exact equations live in
-  `plans/0006-categories-carousel-cutover.md` §1 and §6.
+- Success criteria and the port's exact equations were recorded in
+  `plans/archive/0006-categories-carousel-cutover.md` §1 and §6.
 
 ## Amendment — 2026-10-27 (catalog plate retired)
 

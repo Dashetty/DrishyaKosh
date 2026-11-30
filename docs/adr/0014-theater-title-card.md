@@ -159,4 +159,4 @@ Curator's review, vetted in code:
 - Trap added to the ledger: stylesheet order beats class-attribute
   order — `.theater-type`'s colour overrode the `text-smoke` utility;
   the intertitle's colour is an inline `var(--color-smoke)`.
-- Plans live in `plans/0010-0012`; stills in `screenshots/`.
+- The plans for this sequence are archived in `plans/archive/`; stills in `screenshots/`.
