@@ -21,6 +21,133 @@
   margin: auto;
 }
 
+/* ---------------------------------------------------------------------------
+   The modal ticket — one die-cut piece of card (ADR-0019).
+
+   Two halves butt at the tear line: the picture runs to the outer edge with
+   no frame, and the cream stub carries the type. Each half is masked by four
+   round bites. `--notch-r` is a fixed length so the bites stay perfectly
+   round at any card width; percentages would draw ovals as the card grows.
+   `mask-composite: intersect` keeps only the area all four gradients pass.
+   Bites on the seam face (66%) are quarter circles, so the two halves
+   together complete one half circle at the top and bottom of the tear.
+--------------------------------------------------------------------------- */
+.ri-ticket-shell {
+  --notch-r: 14px;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3182 / 1113;
+  container-type: inline-size;
+  /* a mask clips a shadow on the element it masks, so the shadow lives on
+     the parent and follows the combined alpha of both halves */
+  filter:
+    drop-shadow(0 38px 60px oklch(0.06 0.015 240 / 0.6))
+    drop-shadow(0 8px 18px oklch(0.06 0.015 240 / 0.5));
+}
+
+.ri-ticket-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  -webkit-mask-image:
+    radial-gradient(circle var(--notch-r) at 0 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 100% 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 0 100%, transparent 98%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 100% 100%, transparent 98%, #000 100%);
+  mask-image:
+    radial-gradient(circle var(--notch-r) at 0 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 100% 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 0 100%, transparent 98%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 100% 100%, transparent 98%, #000 100%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* 1px of overlap into the paper hides the seam's rounding hairline; the
+   dashed line is drawn over that 1px, so nothing shows through. */
+.ri-ticket-video {
+  left: 0;
+  width: calc(66% + 1px);
+  background: var(--color-ink-2);
+}
+
+.ri-ticket-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding-left: 0.15em; /* optical centre of the triangle */
+  border-radius: 999px;
+  border: 1px solid var(--color-bone-dim);
+  background: oklch(0.06 0.015 240 / 0.55);
+  color: var(--color-bone);
+  font-size: 0.8rem;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ri-ticket-video:hover .ri-ticket-play,
+.ri-ticket-video:focus-visible .ri-ticket-play {
+  opacity: 1;
+}
+
+.ri-ticket-paper {
+  left: 66%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 3.4% 12% 3.4% 4.5%;
+  /* clean interior slice of the designed plate: texture and edge shading
+     only, no baked perforation or punched holes (see the generator script) */
+  background: url("/card/ticket-paper@2x.webp") center / cover no-repeat #ded7c7;
+}
+
+/* The category spine moves from the card's outer left edge to the stub's
+   outer edge, so the picture can bleed to the card edge and the colour
+   still reads. Multiply keeps it looking printed on the paper. */
+.ri-ticket-spine {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8.6%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ri-ticket-spine .tk-spine-type {
+  font-size: 0.9cqw;
+}
+
+/* Dashed tear line, centred on the seam and stopping where the bites begin.
+   Dark ink at low opacity, like the perforation printed on the reference. */
+.ri-ticket-seam {
+  position: absolute;
+  top: var(--notch-r);
+  bottom: var(--notch-r);
+  left: 66%;
+  width: 1.5px;
+  translate: -50% 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-ink) 55%, transparent) 0 6px,
+    transparent 6px 13px
+  );
+  pointer-events: none;
+}
+
 /* Single row of chrome: title left, Reel Mark dead centre, filters right.
    The 1fr auto 1fr grid is what locks the mark to the true page centre. */
 .ri-header {

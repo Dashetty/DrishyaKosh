@@ -343,6 +343,70 @@ test.describe("ReelIndex", () => {
     await expect(page.locator("dialog[open]")).toHaveCount(0);
   });
 
+  test("the modal ticket is one die-cut card: full-bleed picture, round bites, no plate", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    await page.locator(".ri-row").first().click();
+    const dialog = page.locator("dialog[open]");
+    const shell = dialog.locator(".ri-ticket-shell");
+    await expect(shell).toBeVisible();
+
+    const geom = await page.evaluate(() => {
+      const shell = document.querySelector<HTMLElement>(".ri-ticket-shell")!;
+      const video = document.querySelector<HTMLElement>(".ri-ticket-video")!;
+      const paper = document.querySelector<HTMLElement>(".ri-ticket-paper")!;
+      const dlg = document.querySelector<HTMLElement>("dialog[open]")!;
+      const box = (el: Element) => el.getBoundingClientRect();
+      const s = box(shell);
+      const v = box(video);
+      const p = box(paper);
+      const plate = getComputedStyle(dlg);
+      return {
+        edgeToEdge:
+          Math.abs(v.left - s.left) < 1 && Math.abs(v.height - s.height) < 1,
+        seam: Number((p.left - v.right).toFixed(2)),
+        mask: getComputedStyle(video).maskImage,
+        composite: getComputedStyle(video).maskComposite,
+        plate: {
+          bg: plate.backgroundColor,
+          border: plate.borderTopWidth,
+          pad: plate.padding,
+        },
+        shellFillsDialog: Math.abs(box(dlg).width - s.width),
+      };
+    });
+
+    // the picture reaches the card's edge; the halves overlap, never gap
+    expect(geom.edgeToEdge).toBe(true);
+    expect(geom.seam).toBeLessThanOrEqual(0);
+    expect(geom.seam).toBeGreaterThan(-3);
+
+    // four fixed-radius bites intersected into the silhouette
+    expect(geom.mask).toContain("radial-gradient");
+    expect(geom.mask).toContain("14px");
+    expect(geom.composite).toContain("intersect");
+
+    // the old dark plate around the card is gone
+    expect(geom.plate).toEqual({ bg: "rgba(0, 0, 0, 0)", border: "0px", pad: "0px" });
+    expect(geom.shellFillsDialog).toBeLessThan(1);
+
+    // the opened ticket is a link to YouTube, not an in-site player
+    await expect(dialog.locator(".ri-ticket-video")).toHaveAttribute(
+      "href",
+      /youtube\.com\/watch/,
+    );
+    await expect(dialog.locator(".ri-ticket-video")).toHaveAttribute("target", "_blank");
+    await expect(dialog.locator(".ri-ticket-video")).toHaveAttribute(
+      "rel",
+      "noopener noreferrer",
+    );
+    await expect(dialog.locator(".ri-ticket-paper .ticket-stub")).toHaveAttribute(
+      "href",
+      /youtube\.com\/watch/,
+    );
+  });
+
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 

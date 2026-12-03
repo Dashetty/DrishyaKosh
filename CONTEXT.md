@@ -71,7 +71,8 @@ viewport shows only the list translating under it. Rows near the bottom of
 that viewport blur and fade, sharpening as they move up and blurring again on
 the way back. The header is a `1fr auto 1fr` grid, THE ARCHIVE left, the Reel
 Mark dead centre, Category tabs right. Clicking a row opens that Reel's
-Ticket in a centered dialog; its WATCH stub opens the Watch lightbox.
+Ticket in a centered dialog; there the picture and the WATCH stub are links
+out to the Reel on YouTube (new tab), not an in-site player.
 `ReelCarousel.tsx` stays in the tree unwired.
 
 **Film-roll Scroll** — the signature scroll behaviour: velocity-driven
@@ -83,8 +84,11 @@ snap on touch where Lenis stands down).
 **Ticket** — the MUMO-style paper ticket card a Frame renders as. Desktop
 wears the designed paper asset with the Reel's spine multiplied over the
 baked stub; the artwork fills the body panel flush. Mobile keeps the compact
-card. It now appears in the ReelIndex's centered dialog (`variant="modal"`)
-as well as the unwired linear strip. `TicketFrame.tsx` is the only renderer.
+card. In the ReelIndex's centered dialog (`variant="modal"`) the card is cut
+as one die-cut piece: the picture bleeds to the outer edge, round bites cut
+both halves, and a dashed perforation marks the tear line. The surrounding
+dialog plate is gone, so only the ticket floats. `TicketFrame.tsx` is the
+only renderer.
 
 **Layered Parallax** — inside a Ticket, the type layers slide a few pixels
 against the paper as the card drifts past centre: title/credits 26px

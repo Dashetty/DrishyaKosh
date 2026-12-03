@@ -1,13 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Watch lightbox scroll lock, now behind the ReelIndex ticket dialog.
+ * Ticket dialog scroll lock (ReelIndex).
  *
- * The ticket dialog owns the projector hold for its lifetime; the nested
- * WatchModal is told `holdManaged` so closing it releases neither the film
- * treatment nor the scroll lock while the ticket is still open. Reduced
- * motion runs native scroll — SmoothScroll never constructs Lenis — so the
- * document itself is locked.
+ * The opened ticket owns the projector hold for its lifetime: Lenis stops on
+ * fine pointers, and the document itself is locked when reduced motion keeps
+ * Lenis out. Since ADR-0019 the ticket's picture and WATCH stub link out to
+ * YouTube instead of opening a nested Watch lightbox, so closing the ticket
+ * is the only hand-back point left to check.
  */
 
 const scrollToIndex = async (page: Page) => {
@@ -19,27 +19,25 @@ const scrollToIndex = async (page: Page) => {
   await page.waitForTimeout(600);
 };
 
-const openWatch = async (page: Page) => {
+const openTicket = async (page: Page) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(600); // reduced motion finishes the intro on mount
   await scrollToIndex(page);
   await page.locator(".ri-row").first().click();
   await expect(page.locator("dialog[open]")).toHaveCount(1);
-  await page.locator("dialog[open] button.ticket-stub").first().click();
-  await expect(page.locator("dialog[open]")).toHaveCount(2);
 };
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 const hasClass = (page: Page, name: string) =>
   page.evaluate((c) => document.documentElement.classList.contains(c), name);
 
-test.describe("Watch lightbox scroll lock (ReelIndex)", () => {
+test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
   test.describe("reduced motion (native scroll)", () => {
     test.use({ reducedMotion: "reduce" });
 
-    test("wheel cannot scroll the page behind the lightbox", async ({ page }) => {
-      await openWatch(page);
+    test("wheel cannot scroll the page behind the ticket", async ({ page }) => {
+      await openTicket(page);
       const before = await scrollY(page);
 
       await page.mouse.move(720, 450);
@@ -60,11 +58,7 @@ test.describe("Watch lightbox scroll lock (ReelIndex)", () => {
     });
 
     test("closing the ticket releases native scrolling", async ({ page }) => {
-      await openWatch(page);
-      // Escape closes the top lightbox first; the ticket still holds.
-      await page.keyboard.press("Escape");
-      await expect(page.locator("dialog[open]")).toHaveCount(1);
-      expect(await hasClass(page, "projector-hold-native")).toBe(true);
+      await openTicket(page);
 
       await page.keyboard.press("Escape");
       await expect(page.locator("dialog[open]")).toHaveCount(0);
@@ -90,8 +84,7 @@ test.describe("Watch lightbox scroll lock (ReelIndex)", () => {
 
     await scrollToIndex(page);
     await page.locator(".ri-row").first().click();
-    await page.locator("dialog[open] button.ticket-stub").first().click();
-    await expect(page.locator("dialog[open]")).toHaveCount(2);
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
 
     expect(await hasClass(page, "projector-hold")).toBe(true);
     expect(await hasClass(page, "projector-hold-native")).toBe(false);

@@ -9,7 +9,6 @@ import { CATEGORY_SPINE } from "@/lib/reelTokens";
 import { useLenisInstance } from "@/lib/smooth-scroll";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { TicketFrame, useThumbFallback } from "./TicketFrame";
-import { WatchModal } from "./WatchModal";
 import "./reelIndex.css";
 
 /**
@@ -143,7 +142,6 @@ function TicketDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lenis = useLenisInstance();
-  const [watching, setWatching] = useState<Video | null>(null);
   const video = index >= 0 ? videos[index] : null;
   const open = !!video;
 
@@ -168,14 +166,14 @@ function TicketDialog({
 
   const step = useCallback(
     (dir: number) => {
-      if (!videos.length || watching) return;
+      if (!videos.length) return;
       onIndex((index + dir + videos.length) % videos.length);
     },
-    [index, onIndex, videos.length, watching],
+    [index, onIndex, videos.length],
   );
 
   useEffect(() => {
-    if (!open || watching) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") {
         e.preventDefault();
@@ -187,55 +185,48 @@ function TicketDialog({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, watching, step]);
+  }, [open, step]);
 
   return (
-    <>
-      <dialog
-        ref={dialogRef}
-        onCancel={onClose}
-        onClick={(e) => {
-          if (e.target === dialogRef.current) onClose();
-        }}
-        aria-label={video ? `Ticket for ${video.title}` : undefined}
-        className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain rounded-3xl border border-hairline bg-ink-2 p-4 text-bone shadow-dialog backdrop:bg-ink/85 backdrop:backdrop-blur-sm"
-      >
-        {video && (
-          <div className="flex flex-col items-center gap-4">
-            <TicketFrame video={video} variant="modal" onWatch={setWatching} />
-            <nav
-              className="ri-dialog-nav flex items-center gap-3"
-              aria-label="Move through the Reels"
+    <dialog
+      ref={dialogRef}
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+      aria-label={video ? `Ticket for ${video.title}` : undefined}
+      className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-bone backdrop:bg-ink/85 backdrop:backdrop-blur-sm"
+    >
+      {video && (
+        <div className="flex flex-col items-center gap-4">
+          <TicketFrame video={video} variant="modal" />
+          <nav
+            className="ri-dialog-nav flex items-center gap-3"
+            aria-label="Move through the Reels"
+          >
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label="Previous Reel"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
             >
-              <button
-                type="button"
-                onClick={() => step(-1)}
-                aria-label="Previous Reel"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
-              >
-                <span aria-hidden>←</span>
-              </button>
-              <span className="font-meta text-[0.6rem] tracking-[0.35em] text-smoke tabular-nums">
-                {String(index + 1).padStart(2, "0")} / {String(videos.length).padStart(2, "0")}
-              </span>
-              <button
-                type="button"
-                onClick={() => step(1)}
-                aria-label="Next Reel"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
-              >
-                <span aria-hidden>→</span>
-              </button>
-            </nav>
-          </div>
-        )}
-      </dialog>
-      <WatchModal
-        video={watching}
-        onClose={() => setWatching(null)}
-        holdManaged={open}
-      />
-    </>
+              <span aria-hidden>←</span>
+            </button>
+            <span className="font-meta text-[0.6rem] tracking-[0.35em] text-smoke tabular-nums">
+              {String(index + 1).padStart(2, "0")} / {String(videos.length).padStart(2, "0")}
+            </span>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label="Next Reel"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
+            >
+              <span aria-hidden>→</span>
+            </button>
+          </nav>
+        </div>
+      )}
+    </dialog>
   );
 }
 

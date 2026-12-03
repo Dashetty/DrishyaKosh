@@ -3,20 +3,27 @@
 import { memo, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { thumbnailUrl, type Category, type Video } from "@/types";
+import { thumbnailUrl, youtubeUrl, type Category, type Video } from "@/types";
 import { categories } from "@/data/videos";
 import { CATEGORY_SPINE } from "@/lib/reelTokens";
 
 /**
  * TicketFrame — a Frame rendered as the MUMO-style ticket, in linear flow.
- * Desktop wears the designed paper asset (public/card/better-card.webp,
- * aspect 3182/1113 @2×) with the category's spine multiplied over the baked
- * stub; the artwork fills the body panel flush (fold → die-cut wedges), full
- * bleed; the right stub carries caption/quote/meta/WATCH. Mobile keeps the
- * compact dark ticket. Parallax layers carry data-parallax-rate (inactive
- * until a driver mounts — §6 of the dial revamp plan); they sit at rest
- * offsets here. Entrance: the old Frame's one-shot rise (reduced-motion
- * gated).
+ *
+ * Strip/deck: desktop wears the designed paper asset (public/card/
+ * better-card.webp, aspect 3182/1113 @2×) with the category's spine
+ * multiplied over the baked stub; the artwork fills the body panel flush
+ * (fold → die-cut wedges); the right stub carries caption/quote/meta/WATCH.
+ * Mobile keeps the compact dark ticket.
+ *
+ * Modal (the ReelIndex dialog, ADR-0019): one die-cut card. The picture runs
+ * to the outer edge with no frame, both halves are masked by a shared round
+ * bite, and the dashed tear line sits on the seam. Its picture and WATCH both
+ * link out to YouTube — no player mounts here.
+ *
+ * Parallax layers carry data-parallax-rate (inactive until a driver mounts —
+ * §6 of the dial revamp plan); they sit at rest offsets here. Entrance: the
+ * old Frame's one-shot rise (reduced-motion gated).
  */
 
 const PAPER = "/card/better-card.webp";
@@ -43,7 +50,8 @@ function TicketFrameBase({
   variant?: "strip" | "deck" | "modal";
   /** the ticket's category — resolved from the archive when omitted */
   category?: Category;
-  onWatch: (video: Video) => void;
+  /** the modal ticket links straight to YouTube, so it never calls this */
+  onWatch?: (video: Video) => void;
   /** false for deck tickets behind the front card, which are out of reach */
   tabbable?: boolean;
 }) {
@@ -90,6 +98,23 @@ function TicketFrameBase({
   const watchBtn = (extra: string, label: string) => {
     const stub = `ticket-stub inline-block border border-bone/30 bg-ink/60 font-meta tracking-[0.35em] text-bone ${extra}`;
 
+    // The modal ticket is a printed stub, not a player: its WATCH mark is a
+    // plain link out to YouTube (the same destination as the picture above
+    // it). No lightbox mounts from here any more.
+    if (isModal) {
+      return (
+        <a
+          href={youtubeUrl(video.youtubeId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${stub} transition-[color,background-color,border-color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-amber hover:bg-amber hover:text-ink active:scale-[0.97]`}
+          aria-label={`${label} — opens YouTube in a new tab`}
+        >
+          <span className="-me-[0.35em]">▶ WATCH</span>
+        </a>
+      );
+    }
+
     // Deck tickets behind the front card: the stub is a printed mark, not a
     // control. A background click is the "bring this ticket forward" gesture,
     // and a focusable button here would put N ghost stops in the tab order
@@ -107,7 +132,7 @@ function TicketFrameBase({
         type="button"
         onClick={(e) => {
           if (isDeck) e.stopPropagation();
-          onWatch(video);
+          onWatch?.(video);
         }}
         className={`${stub} transition-[color,background-color,border-color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-amber hover:bg-amber hover:text-ink active:scale-[0.97]`}
         aria-label={label}
@@ -117,21 +142,105 @@ function TicketFrameBase({
     );
   };
 
+  /** The printed half — shared by the in-flow ticket and the modal shell. */
+  const stubBody = (
+    <>
+      <p className="tk-archive font-meta text-[0.55rem] tracking-[0.35em] text-ink/70">
+        DRISHYAKOSH · ARCHIVE
+      </p>
+
+      {/* curator's quote */}
+      <blockquote data-parallax-rate="25" className="tk-quote-block border-l border-amber/60 pl-4">
+        <span aria-hidden className="tk-quote-mark font-display text-2xl leading-none text-amber/80">
+          &ldquo;
+        </span>
+        <p className="tk-quote mt-1 font-quote text-[0.88rem] italic leading-relaxed text-ink/85">
+          {video.curatorNote}
+        </p>
+      </blockquote>
+
+      {/* meta grid — MUMO's logistics rows */}
+      <dl className="tk-meta mt-auto grid grid-cols-2 gap-x-4 gap-y-2">
+        {[
+          ["ARTIST", video.creator],
+          ["YEAR", String(video.year)],
+          ["GENRE", video.genre],
+          ["RUNTIME", video.duration],
+        ].map(([k, v]) => (
+          <div key={k} className="min-w-0">
+            <dt className="tk-meta-dt font-meta text-[0.55rem] tracking-[0.3em] text-ink/70">{k}</dt>
+            <dd className="tk-meta-dd truncate font-meta text-[0.6rem] tracking-[0.2em] text-ink/85 uppercase tabular-nums">
+              {v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* WATCH — the price tab. Deliberately type-small on the paper
+          ticket: the whole card is the click target (a front press opens
+          the lightbox, see ReelCarousel.onSlotClick), so this stub is an
+          affordance rather than a 44px hit area. The compact mobile
+          ticket, which has no card-level press of its own, carries
+          min-h-11 on the stub instead. */}
+      {watchBtn("mt-3 self-end px-4 py-2 text-[0.58rem]", `Watch ${video.title} (${video.duration})`)}
+    </>
+  );
+
   return (
     <article
       ref={ref}
       className={`relative mx-auto flex justify-center ${
-        isDeck
+        isDeck || isModal
           ? "w-full"
           : "w-[calc(100vw-2.5rem)] md:w-[calc(100vw-5rem)]"
       }`}
       aria-label={`${video.title} — ${video.creator}, ${video.year}`}
     >
-      {/* ── desktop: designed paper ticket ─────────────────────────────── */}
-      {/* Baked-asset geometry (measured @2×, % of 3182×1113):
-          stub/crease 0–8.2/8.8%, punch-hole centers −0.66%W @ 12.1/87.0%H
-          (r 1.62%W × 4.63%H), perforation slot center 67.3%W, wedge span
-          65.9–68.6%W, corners ~square (≤2px @1×) */}
+      {/* ── desktop: die-cut ticket ─────────────────────────────────────── */}
+      {isModal ? (
+        /* Modal ticket: one die-cut piece of card. The picture runs to the
+           outer edge (no border, padding or inner frame), the cream stub
+           carries the type, and a shared round-bite mask cuts the corner
+           scallops through both halves so the seam reads as one tear line.
+           The shadow sits on the shell: a mask would clip it on the halves. */
+        <div className="ri-ticket-shell hidden w-full md:block">
+          <a
+            href={youtubeUrl(video.youtubeId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ri-ticket-half ri-ticket-video duotone-paper"
+            aria-label={`Watch ${video.title} on YouTube — opens in a new tab`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              onError={onError}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
+            <span aria-hidden className="ri-ticket-play">
+              ▶
+            </span>
+          </a>
+
+          <div className="ri-ticket-half ri-ticket-paper">
+            <div className="ri-ticket-spine">
+              <div className={`absolute inset-0 mix-blend-multiply ${spine.chip}`} />
+              <span
+                className={`tk-spine-type relative font-meta tracking-[0.35em] ${spine.chipText} [writing-mode:vertical-rl] rotate-180 tabular-nums`}
+              >
+                CATEGORY {cat.number} · {cat.title.toUpperCase()}
+              </span>
+            </div>
+            {stubBody}
+          </div>
+
+          <span aria-hidden className="ri-ticket-seam" />
+        </div>
+      ) : (
       <div
         className={`relative hidden md:block md:aspect-[3182/1113] ${
           isDeck
@@ -141,6 +250,11 @@ function TicketFrameBase({
         data-deck-paper={isDeck ? "" : undefined}
         style={isDeck ? { containerType: "inline-size" } : undefined}
       >
+        {/* Baked-asset geometry (measured @2×, % of 3182×1113):
+            stub/crease 0–8.2/8.8%, punch-hole centers −0.66%W @ 12.1/87.0%H
+            (r 1.62%W × 4.63%H), perforation slot center 67.3%W, wedge span
+            65.9–68.6%W, corners ~square (≤2px @1×). The modal ticket no
+            longer uses this inside-out silhouette — it cuts its own. */}
         {/* paper (die-cut silhouette, perforation slots + wedge cuts baked) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -195,46 +309,10 @@ function TicketFrameBase({
 
         {/* stub — right of the baked perforation */}
         <div className="tk-stub absolute bottom-0 left-[67.9%] right-0 top-0 flex flex-col gap-3 py-[3%] pl-[2%] pr-[1.4%]">
-          <p className="tk-archive font-meta text-[0.55rem] tracking-[0.35em] text-ink/70">
-            DRISHYAKOSH · ARCHIVE
-          </p>
-
-          {/* curator's quote */}
-          <blockquote data-parallax-rate="25" className="tk-quote-block border-l border-amber/60 pl-4">
-            <span aria-hidden className="tk-quote-mark font-display text-2xl leading-none text-amber/80">
-              &ldquo;
-            </span>
-            <p className="tk-quote mt-1 font-quote text-[0.88rem] italic leading-relaxed text-ink/85">
-              {video.curatorNote}
-            </p>
-          </blockquote>
-
-          {/* meta grid — MUMO's logistics rows */}
-          <dl className="tk-meta mt-auto grid grid-cols-2 gap-x-4 gap-y-2">
-            {[
-              ["ARTIST", video.creator],
-              ["YEAR", String(video.year)],
-              ["GENRE", video.genre],
-              ["RUNTIME", video.duration],
-            ].map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="tk-meta-dt font-meta text-[0.55rem] tracking-[0.3em] text-ink/70">{k}</dt>
-                <dd className="tk-meta-dd truncate font-meta text-[0.6rem] tracking-[0.2em] text-ink/85 uppercase tabular-nums">
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* WATCH — the price tab. Deliberately type-small on the paper
-              ticket: the whole card is the click target (a front press opens
-              the lightbox, see ReelCarousel.onSlotClick), so this stub is an
-              affordance rather than a 44px hit area. The compact mobile
-              ticket, which has no card-level press of its own, carries
-              min-h-11 on the stub instead. */}
-          {watchBtn("mt-3 self-end px-4 py-2 text-[0.58rem]", `Watch ${video.title} (${video.duration})`)}
+          {stubBody}
         </div>
       </div>
+      )}
 
       {/* ── mobile: compact dark ticket (landscape asset can't fold) ────── */}
       <div className="relative flex w-full flex-col rounded-[1rem] border border-hairline bg-ink-2 shadow-paper-compact md:hidden">
