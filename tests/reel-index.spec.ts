@@ -298,7 +298,11 @@ test.describe("ReelIndex", () => {
       .toBeGreaterThanOrEqual(start);
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(
       await page.evaluate(
-        () => Number(document.querySelector("#section-carousel")!.dataset.archiveEnd),
+        () =>
+          Number(
+            document.querySelector<HTMLElement>("#section-carousel")!.dataset
+              .archiveEnd,
+          ),
       ),
     );
     expect(

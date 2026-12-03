@@ -1,0 +1,15 @@
+.next
+node_modules
+pnpm-lock.yaml
+public
+.audit
+test-results
+playwright-report
+*.md
+src
+tests
+Inspo
+.agents
+scripts
+next.config.ts
+postcss.config.mjs
