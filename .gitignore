@@ -50,6 +50,8 @@ next-env.d.ts
 /Contextforclaude/
 /design-src/
 /DrishyaFonts/
-# theater card raw generations — the optimize-theater.mjs source; only the
-# delivery files in public/HeroSection/opt/ ship
+# raw curator plates — the sources for the optimize scripts; only the
+# delivery files in public/hero/ and public/HeroSection/opt/ ship
 /public/HeroSection/*.png
+/public/HeroSection/MAIN IMAGE
+/public/Glossy Marbled Ruby Smiley Icon.png

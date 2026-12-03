@@ -1,133 +1,212 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Animation Flash Detection — against the Title Plate (ACT I), the Swiss
- * poster that replaced the Theater card (ADR-0015).
+ * Animation Flash Detection — against the opening card (ADR-0017).
  *
  * "Flash" here = the intro overlay lingering past the session intro, the
- * compose timeline double-running (blocks moving while the scroll is idle),
- * or the plate's server-hidden states leaking before their beat. The plate
- * keeps the old contract: hidden states live in the server markup, GSAP
- * only ever animates to visible.
+ * compose timeline playing after the card has landed, or the card's
+ * server-hidden states leaking before their beat. The card keeps the house
+ * contract: hidden states live in the server markup (labels, wordmark and
+ * tagline at opacity 0, the photo clipped, the develop wash up), and GSAP
+ * only animates toward the composed card.
+ *
+ * The card is also the panel that rides over the intro (ADR-0018): the intro
+ * pins for one viewport and the black stage covers it, so the card itself is
+ * solid from the first pixel — it must never fade.
  */
 
-/** the composed blocks' settled transform/opacity + the sheet's position */
-const plateState = (page: Page) =>
+const cardState = (page: Page) =>
   page.evaluate(() => {
-    const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
-    const blocks = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-plate]'),
-    ).map((el) => ({
-      id: el.dataset.plate,
-      opacity: parseFloat(getComputedStyle(el).opacity),
-      transform: getComputedStyle(el).transform,
-    }));
-    const sheet = root.querySelector('.plate-sheet') as HTMLElement;
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(sheet).transform);
-    return { blocks, sheetY: matrix.m42 };
+    const root = document.querySelector('[data-title-card]') as HTMLElement;
+    const shell = root.querySelector('[data-card-shell]') as HTMLElement;
+    const wordmark = root.querySelector('[data-card-wordmark]') as HTMLElement;
+    const media = root.querySelector('[data-card-media]') as HTMLElement;
+    const develop = root.querySelector('[data-card-develop]') as HTMLElement;
+    const photo = root.querySelector('[data-card-photo]') as HTMLElement;
+    const type = root.querySelector('[data-card-type]') as HTMLElement;
+    const tagline = root.querySelector('[data-card-tagline]') as HTMLElement;
+    const read = (el: HTMLElement) => {
+      const cs = getComputedStyle(el);
+      return { opacity: parseFloat(cs.opacity), transform: cs.transform, clip: cs.clipPath };
+    };
+    return {
+      shell: read(shell),
+      wordmark: read(wordmark),
+      media: read(media),
+      develop: parseFloat(getComputedStyle(develop).opacity),
+      photo: read(photo),
+      type: read(type),
+      tagline: read(tagline),
+      labels: Array.from(
+        root.querySelectorAll('[data-card-label]'),
+      ).map((el) => parseFloat(getComputedStyle(el).opacity)),
+      sectionTop: +root.getBoundingClientRect().top.toFixed(1),
+      sectionHeight: root.offsetHeight,
+    };
+  });
+
+/** where the two panels sit while the card rides over the intro */
+const panelGeometry = (page: Page) =>
+  page.evaluate(() => {
+    const intro = document.querySelector('#prelude') as HTMLElement;
+    const panel = intro.firstElementChild as HTMLElement;
+    const stage = document
+      .querySelector('[data-title-card]')!
+      .firstElementChild as HTMLElement;
+    return {
+      introTop: +intro.getBoundingClientRect().top.toFixed(1),
+      panelTop: +panel.getBoundingClientRect().top.toFixed(1),
+      stageTop: +stage.getBoundingClientRect().top.toFixed(1),
+      vh: window.innerHeight,
+      scrollY: +window.scrollY.toFixed(1),
+    };
+  });
+
+const settle = (page: Page) => page.waitForTimeout(2500);
+
+const intoPin = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector('[data-title-card]') as HTMLElement;
+    const top = root.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, top);
   });
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
-test.describe('Animation Flash Detection — Title Plate', () => {
-  test('no flash on initial load; the compose plays in view', async ({ page }) => {
+test.describe('Animation Flash Detection — opening card', () => {
+  test('no flash on load; the card is printed by the entry', async ({ page }) => {
     await page.goto(BASE_URL);
     await page.waitForLoadState('networkidle');
-    // the intro alone takes ~2.2s; settle past the intro handoff
-    await page.waitForTimeout(5500);
+    // the intro alone takes up to 2.8s
+    await page.waitForFunction(
+      () => !document.documentElement.classList.contains('intro-pending'),
+      null,
+      { timeout: 15000 },
+    );
 
-    const hasIntroPendingNow = await page.evaluate(() =>
+    const introPending = await page.evaluate(() =>
       document.documentElement.classList.contains('intro-pending'),
     );
-    const loadingScreenVisible = await page
+    const overlay = await page
       .locator('[data-intro-overlay]')
-      .isVisible()
-      .catch(() => false);
+      .evaluate((el) => getComputedStyle(el).display);
 
-    // the plate is scroll-composed, not time-composed: at the Prelude the
-    // pin has not started, so every movable block is still in its hidden
-    // server state (only the giant D ground is always there)
-    const preState = await plateState(page);
-    console.log('Results while still at the Prelude:');
-    console.log('  - intro-pending present:', hasIntroPendingNow);
-    console.log(
-      '  - blocks still hidden:',
-      preState.blocks.filter((b) => b.id !== 'd').every((b) => b.opacity < 1),
-    );
-    preState.blocks
-      .filter((b) => b.id !== 'd')
-      .forEach((b) => expect(b.opacity).toBeLessThan(1));
-
-    // bring the plate on screen and past its compose phase (0 → 0.72 of the
-    // pin's travel) so the arrival is fully in view
-    await page.evaluate(() => {
-      const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
-      const top = root.getBoundingClientRect().top + window.scrollY;
-      const travel = root.offsetHeight - window.innerHeight;
-      window.scrollTo(0, top + travel * 0.82);
+    // at the intro panel the card is still in its server-hidden compose state
+    const pre = await cardState(page);
+    console.log('Results while still at the intro panel:', {
+      introPending,
+      overlay,
+      shellOpacity: pre.shell.opacity,
+      wordmarkOpacity: pre.wordmark.opacity,
+      labelOpacity: pre.labels,
+      develop: pre.develop,
     });
-    await page.waitForTimeout(2500); // scrub 0.55 + Lenis settle
 
-    const state = await plateState(page);
-    console.log('Results after scrolling the plate into view:');
-    console.log('  - blocks settled:', state.blocks.every((b) => b.opacity === 1));
-    console.log('  - sheet offset:', state.sheetY);
+    expect(introPending).toBe(false);
+    expect(overlay).toBe('none');
+    // the card is the covering panel: solid, never faded
+    expect(pre.shell.opacity).toBe(1);
+    // only what is printed on it waits its beat
+    expect(pre.wordmark.opacity).toBe(0);
+    expect(pre.tagline.opacity).toBe(0);
+    expect(pre.labels).toEqual([0, 0]);
+    expect(pre.media.clip).toBe('inset(0px 0px 100%)');
+    expect(pre.develop).toBeGreaterThan(0);
 
-    await page.screenshot({ path: 'screenshots/20-flash-test.png', fullPage: false });
+    // bring the card to its pin start — the entry completes exactly here
+    await intoPin(page);
+    await settle(page);
 
-    expect(hasIntroPendingNow).toBe(false);
-    expect(loadingScreenVisible).toBe(false);
-    // the compose is complete — every block landed at full opacity
-    expect(state.blocks.length).toBe(8);
-    state.blocks.forEach((b) => expect(b.opacity).toBe(1));
-    // the sheet stays put — there is no lift to a blank stage any more
-    expect(Math.abs(state.sheetY)).toBeLessThan(2);
+    const state = await cardState(page);
+    console.log('Results at the pin start:', {
+      wordmarkOpacity: state.wordmark.opacity,
+      mediaClip: state.media.clip,
+      develop: state.develop,
+    });
+
+    expect(state.shell.opacity).toBe(1);
+    expect(state.wordmark.opacity).toBe(1);
+    expect(state.tagline.opacity).toBe(1);
+    expect(state.labels).toEqual([1, 1]);
+    expect(state.media.clip).toBe('inset(0px 0px 0%)');
+    expect(state.develop).toBe(0);
+    expect(state.photo.transform).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    expect(state.sectionTop).toBeLessThan(2);
   });
 
-  test('no double execution while idle; the plate holds to the seam', async ({ page }) => {
+  test('the card rides over the pinned intro, then pins itself', async ({ page }) => {
     await page.goto(BASE_URL);
     await page.waitForLoadState('networkidle');
-    // settle past the compose before the idle check
-    await page.evaluate(() => {
-      const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
-      const top = root.getBoundingClientRect().top + window.scrollY;
-      const travel = root.offsetHeight - window.innerHeight;
-      window.scrollTo(0, top + travel * 0.82);
-    });
-    await page.waitForTimeout(2500);
+    await page.waitForFunction(
+      () => !document.documentElement.classList.contains('intro-pending'),
+      null,
+      { timeout: 15000 },
+    );
 
-    const initial = await plateState(page);
+    // at rest the intro fills the screen and the card is exactly at the fold
+    const rest = await panelGeometry(page);
+    expect(rest.panelTop).toBeLessThan(2);
+    expect(Math.abs(rest.stageTop - rest.vh)).toBeLessThan(2);
 
-    // idle: the plate has no CSS drift of its own, so the blocks' transforms
-    // and the sheet's offset must hold exactly while the scroll is still
-    await page.waitForTimeout(3000);
-    const rested = await plateState(page);
-    rested.blocks.forEach((b, i) => {
-      expect(b.transform).toBe(initial.blocks[i].transform);
-      expect(b.opacity).toBe(1);
-    });
-    expect(rested.sheetY).toBe(initial.sheetY);
+    // half a viewport in: the intro has not moved, the stage has climbed half
+    // the screen — that is the cover, not a normal scroll
+    await page.evaluate((vh) => window.scrollTo(0, vh * 0.5), rest.vh);
+    await page.waitForTimeout(600);
+    const half = await panelGeometry(page);
+    console.log('At half cover:', half);
+    expect(Math.abs(half.panelTop - rest.panelTop)).toBeLessThan(2);
+    expect(Math.abs(half.stageTop - rest.vh * 0.5)).toBeLessThan(3);
 
-    // scroll through the pin's range, then settle (scrub 0.55 catch-up)
-    await page.evaluate(() => {
-      const root = document.querySelector('[data-hero-scrub]') as HTMLElement;
-      const top = root.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top + root.offsetHeight - window.innerHeight);
-    });
-    await page.waitForTimeout(3000);
-
-    // final state: no lift ever runs — the composed plate stays in place,
-    // then the section scrolls away straight onto the Archive
-    const finalState = await plateState(page);
-    console.log('Final sheet offset:', finalState.sheetY);
-    expect(Math.abs(finalState.sheetY)).toBeLessThan(2);
-    expect(finalState.blocks.every((b) => b.opacity === 1)).toBe(true);
+    // a full viewport in: the card has the screen and the intro is behind it
+    await page.evaluate((vh) => window.scrollTo(0, vh), rest.vh);
+    await page.waitForTimeout(600);
+    const covered = await panelGeometry(page);
+    console.log('At full cover:', covered);
+    expect(Math.abs(covered.stageTop)).toBeLessThan(2);
+    // the intro panel is pinned for exactly that viewport, so it has not
+    // started leaving yet — the card is over it, not chasing it
+    expect(Math.abs(covered.panelTop)).toBeLessThan(2);
   });
 
-  test('refresh behavior check — no intro replay, plate present from first paint', async ({
+  test('no double execution while idle; the hold drifts once', async ({ page }) => {
+    await page.goto(BASE_URL);
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(
+      () => !document.documentElement.classList.contains('intro-pending'),
+      null,
+      { timeout: 15000 },
+    );
+    await intoPin(page);
+    await settle(page);
+
+    const initial = await cardState(page);
+
+    await page.waitForTimeout(2500);
+    const rested = await cardState(page);
+    // the pin start holds still: only the hold, which has not moved yet
+    expect(rested.type.transform).toBe(initial.type.transform);
+    expect(rested.photo.transform).toBe(initial.photo.transform);
+    expect(rested.shell.transform).toBe(initial.shell.transform);
+    expect(rested.shell.opacity).toBe(1);
+
+    // run through the pin: the type and photo drift against each other
+    await page.evaluate(() => {
+      const root = document.querySelector('[data-title-card]') as HTMLElement;
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top + (root.offsetHeight - window.innerHeight) * 0.9);
+    });
+    await settle(page);
+
+    const held = await cardState(page);
+    console.log('Hold transforms:', { type: held.type.transform, photo: held.photo.transform });
+    expect(held.type.transform).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+    expect(held.photo.transform).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+    expect(held.shell.opacity).toBe(1);
+  });
+
+  test('refresh behavior check — no intro replay, card present from first paint', async ({
     page,
   }) => {
-    // First visit — intro plays and marks the session
     await page.goto(BASE_URL);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3000);
@@ -136,7 +215,6 @@ test.describe('Animation Flash Detection — Title Plate', () => {
       sessionStorage.setItem('dk-intro', '1');
     });
 
-    // Refresh — the inline pre-paint script skips the intro this time
     await page.reload();
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
@@ -146,18 +224,18 @@ test.describe('Animation Flash Detection — Title Plate', () => {
       overlayDisplay: getComputedStyle(
         document.querySelector('[data-intro-overlay]') as Element,
       ).display,
-      plateBlocks: document.querySelectorAll('[data-hero-scrub] [data-plate]')
+      cards: document.querySelectorAll('[data-hero-scrub] [data-card]').length,
+      photos: document.querySelectorAll('[data-hero-scrub] [data-card-photo]')
         .length,
-      sheet: document.querySelectorAll('[data-hero-scrub] .plate-sheet').length,
+      labels: document.querySelectorAll('[data-hero-scrub] [data-card-label]')
+        .length,
     }));
     console.log('After refresh:', afterRefresh);
 
-    await page.screenshot({ path: 'screenshots/31-refresh-check.png', fullPage: false });
-
-    // no intro replay (no flash), the plate is in the markup from SSR
     expect(afterRefresh.introPending).toBe(false);
     expect(afterRefresh.overlayDisplay).toBe('none');
-    expect(afterRefresh.plateBlocks).toBe(8);
-    expect(afterRefresh.sheet).toBe(1);
+    expect(afterRefresh.cards).toBe(1);
+    expect(afterRefresh.photos).toBe(1);
+    expect(afterRefresh.labels).toBe(2);
   });
 });

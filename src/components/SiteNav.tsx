@@ -50,8 +50,8 @@ export function SiteNav() {
         navRef.current?.querySelector(".reel-mark")?.getBoundingClientRect()
           .bottom ?? 64;
       const inArchive = mainTop < markBottom + 8;
-      // parked while the title plate fills the viewport — the mark lives
-      // on the sheet itself there (ADR-0015)
+      // parked while the opening card fills the viewport — the card carries
+      // its own corner labels there (ADR-0017)
       const inHeroScrub =
         !!heroRect && heroRect.top < 24 && heroRect.bottom >= vh - 1;
       // prelude: the hero's red edge is still below the mark's row, so the

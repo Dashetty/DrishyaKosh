@@ -6,6 +6,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 /**
+ * RETIRED (ADR-0017) — kept for history only. The opening card in
+ * TitleCard.tsx replaced this Swiss poster, and the `.plate-*` stylesheet was
+ * removed with it; re-wiring this file needs those styles restored from git
+ * first.
+ *
  * Theater — ACT I, the opening title plate (ADR-0015).
  *
  * One pinned, scroll-driven scene built as a Swiss poster: a flat red field,

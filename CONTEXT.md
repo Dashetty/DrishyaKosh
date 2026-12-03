@@ -16,9 +16,11 @@ copy; do not drift to synonyms.
 > strip/carousel-only behaviour (Film-roll Scroll, Intertitle, Layered Parallax
 > trigger, Reel Mark zones) describe unwired code kept for history. Separately,
 > the red taffy hero
-> (ADR-0012/0013) is retired at ADR-0014, and the **Theater Card** is retired
-> at ADR-0015 — "Hero" in pre-2026-11 docs means the Title Plate's
-> predecessor, and "Theater" now means the **Title Plate**.
+> (ADR-0012/0013) is retired at ADR-0014, the **Theater Card** is retired
+> at ADR-0015, and the Swiss poster is retired at ADR-0017 — "Hero" in
+> pre-2026-11 docs means the opening screen's predecessor, and "Theater"
+> means the retired Swiss poster. The opening screen is now the **Opening
+> Card**.
 
 **Archive** — the entire site: the collection of Frames organised into
 **Categories**, each holding multiple **Reels** (videos). Browsing = pick a
@@ -113,40 +115,35 @@ parent ticket's hold instead of releasing it on close.
 session before the hero. A beam rises, the wordmark appears at its center,
 then the intro slides out to reveal the hero. Click to skip.
 
-**Title Plate** — the title-card hero that opens the Archive (ADR-0015,
-replacing ADR-0014's red velvet Theater Card): a Swiss poster filling the
-viewport edge to edge — a flat red field, black and white only, a giant
-cropped white `D` as the ground, and seven type blocks each on its own
-diagonal: the year (`2026`, 56°), the `DRISHYAKOSH` wordmark crossing the D
-(−15°), the curator's name (55°), an `A…Z` specimen (16°), the tagline
-(23°), a numeral specimen (−18°), and a cropped ampersand (−8°), plus the
-bottom-left **colophon** (the reel-mark crest and the archive line). Set in
-**Nimbus Sans** (bold + regular).
-
-The plate is a sheet and the scroll *is* the composition: **compose**
-(every block travels in along its own axis, over-rotated, and settles into
-its pose), then **hold** (a few pixels of drift along those axes). It is
-scroll-composed, not time-composed, so it starts hidden and only the pin's
-progress prints it. At the pin's end the plate scrolls away normally and the
-**ReelIndex** is next: no lifted sheet, no bare ink stage and no ACT II
-intertitle — that stretch read as a stale blank section. The mark is not
-fixed chrome any more; the plate carries its own crest in the colophon.
-Under reduced motion the finished plate is a still, with no pin.
-Preceded by the **Prelude** (ADR-0007).
+**Opening Card** — the second screen, replacing ADR-0015's Swiss poster
+(ADR-0017): a rounded card floating on a black stage, measured 1213 × 616
+at 1366 × 768. A deep red type field (`#AB0000`, 55.5% of the card) over the
+curated shoreline plate (44.5%, the asset's own 4.427 aspect); one line of
+P22 Parrish Roman `DRISHYAKOSH` at 82.5% of the card width, thinned with a
+hairline knockout of field red so its weight matches the reference; the
+tagline `IF IT'S ON HERE. IT'S WORTH THE WATCH` under it; `CURATED TASTED` and
+`ESTB. MMXXVI` in tone-on-tone serif in the top corners. Everything inside
+scales in `cqw`. The card **rides over** the pinned intro (ADR-0018) on
+desktop: the black stage climbs the intro while the card's printed type fades
+in and the photo develops downward from the seam under a lifting black wash —
+the photograph itself never fades. The card is solid the whole way (it is the
+panel doing the covering). Then it **holds** for one viewport with 6px of
+type/photo drift. No blank stage: the card is finished exactly as the stage
+pins. Phones and reduced motion scroll normally — the intro there is taller
+than the screen, and a pinned panel would bury its last lines. Reduced motion
+is the finished card. Set in P22 Parrish Roman (the brand's only serif,
+heavier than the reference's light Didone).
 
 **Prelude** — the pre-hero introduction panel (ADR-0007): corner chrome
 (site wordmark left, the page's one ARCHIVE shortcut right), a graded
 curator portrait dead-centre with collage chrome, the curator's
 introduction copy, and the **Threshold** beat. GSAP arrival beats on a
-single master timeline; per-element scroll drift hands it off to the
-**Title Plate**.
+single master timeline; per-element scroll drift gives it depth while the
+**Opening Card** covers it.
 
-**Threshold** — the Prelude's last beat: "WELCOME TO", which resolves into
-the red **Title Plate** that follows. It takes no scroll drift: it rides
-glued to the seam as the plate's red field rises into view. (It once
-completed into the taffy hero's DRISHYA/KOSH wordmark — that pull is
-retired with the hero, ADR-0014. The plate's wordmark sits mid-poster, so
-the sentence no longer composes across the seam, ADR-0015.)
+**Threshold** — the Prelude's last beat: "WELCOME TO", which resolves into the
+black stage and the **Opening Card** that follows. It takes no scroll drift:
+it holds at the bottom edge while the card's stage rides up over it.
 
 **Sprockets** — *unwired (ADR-0008).* The photographed film strip that ran
 down both viewport edges (desktop only, cut from
@@ -174,12 +171,12 @@ Visual treatment follows a professional film archive aesthetic:
   saturated category spines (signal red · gold · teal · terracotta rust) at
   one lightness so they read equally vivid; ticket shadows are a cooler
   black than the page so paper floats above the charcoal.
-- **Typography**: Nimbus Sans for the Title Plate's Swiss poster (bold +
-  regular, ADR-0015); Unbounded for display elsewhere (intertitles, titles,
+- **Typography**: P22 Parrish Roman for the Opening Card's wordmark, tagline
+  and labels (ADR-0017); Unbounded for display elsewhere (intertitles, titles,
   loader — Maghfirea retired, ADR-0010), NeueBrucke for metadata, NB
   International for body, P22 Parrish for pull-quotes, Litterbox for
-  handwriting. Broadway and Caslon Antique are retired with the Theater
-  Card (ADR-0014).
+  handwriting. Nimbus Sans remains registered for the retired Swiss poster.
+  Broadway and Caslon Antique are retired with the Theater Card (ADR-0014).
 - **Transitions**: Subtle, purposeful — siena.film-inspired physics, but never distracting
 - **Texture**: Grain (and formerly the sprocket rails, ADR-0008) is present but
   unobtrusive; texture enhances, not competes

@@ -19,10 +19,8 @@
   font-style: normal;
   font-display: swap;
 }
-/* Nimbus Sans — the title plate's face. Nimbus is the URW metric clone of
-   Helvetica, and the plate is a Swiss poster: the reference is Helvetica
-   itself, so the closest true cut beats a lookalike. Regular + Bold,
-   subset to the plate's alphabet (the plate sets no other copy). */
+/* Nimbus Sans — retained for the retired Swiss poster (ADR-0015). The
+   opening card (ADR-0017) does not use it, so nothing downloads it. */
 @font-face {
   font-family: "Nimbus Sans";
   src: url("/fonts/nimbus-sans-regular.woff2") format("woff2");
@@ -120,7 +118,8 @@
   --shadow-dialog: 0 40px 120px oklch(0.06 0.015 240 / 0.9);
 
   --font-display: "Unbounded", sans-serif;
-  /* Title plate (ACT I) — a Swiss poster, so a Swiss grotesque */
+  /* Retained for the retired Swiss poster (ADR-0015); the opening card
+     (ADR-0017) sets P22 Parrish instead */
   --font-plate: "Nimbus Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-meta: "NeueBrucke", "Arial Narrow", "Helvetica Neue", sans-serif;
   --font-body: "NB International", "Helvetica Neue", Arial, sans-serif;
@@ -809,239 +808,247 @@ dialog::backdrop {
 }
 
 /* ---------------------------------------------------------------------------
-   ACT I — the title plate
-   A Swiss poster, not a stage. Flat red field, black + white only, one giant
-   cropped letterform as the ground, and a set of type blocks that each sit on
-   their own diagonal. The scroll composes the sheet — every block travels in
-   along its own axis and settles into its pose — holds, then the section ends
-   and the Archive's stage follows directly.
+   ACT I — the opening card (ADR-0017)
+   A floating card on a black stage: a deep red type field over the curated
+   shoreline plate, rounded on all four corners with the stage visible around
+   it. The card is measured off the reference (1366×768): 88.8vw wide, a
+   #AB0000 field 28.2% of its width tall, the photo at the asset's own 4.427
+   aspect below a hard seam, one line of high-contrast serif, two tone-on-tone
+   labels in the top corners.
 
-   Two layers per block, always: .plate-el carries the anchor + the static
-   pose (CSS only, never touched by GSAP) and its inner [data-plate] is what
-   the scrub moves. A single layer would let a rotation tween overwrite the
-   poster's angles mid-scrub.
+   Everything inside the card is sized in cqw against its own width, so the
+   whole composition (type sizes, insets, radius, seams) scales as one piece
+   at every desktop width. Mobile keeps the same card but fills the height:
+   the field takes half, the photo crops to the remaining half.
 --------------------------------------------------------------------------- */
 
 :root {
-  /* the site's own signal red — the plate is the archive's poster, not a
-     separate warm red */
-  --plate-red: var(--color-signal);
-  --plate-white: #fff;
-  --plate-ink: #0a0908;
+  --card-red: #ab0000;
+  --card-paper: #f6f4f0;
+  --card-label: #3d0000;
+  --card-stage: #000;
 }
 
-.plate-sheet {
-  position: absolute;
-  inset: 0;
+/* The card rides over the intro (ADR-0018) instead of scrolling away beneath
+   it: the intro holds still for one viewport while the black stage climbs it.
+   Prelude sets `data-intro-cover` on <html> after measuring that the panel
+   really is one viewport tall — a phone's intro is taller than the screen,
+   and pinning it would bury its last lines under the incoming card. Nothing
+   moves when the attribute flips: the card's top stays at the panel's natural
+   height, only the scroll between them is inserted.
+
+   The extra viewport is `min-height`, not padding, on purpose: a sticky box
+   is constrained to its parent's *content* box, and a panel that fills that
+   box exactly has nowhere to travel — it would sit there like a static
+   element. Two viewports of section with one viewport of panel gives the pin
+   exactly one viewport of range. */
+html[data-intro-cover] .prelude {
+  min-height: 200svh;
+}
+
+html[data-intro-cover] .prelude-panel {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+html[data-intro-cover] .title-card-stage {
+  margin-top: -100svh;
+}
+
+.title-card-stage {
+  background: var(--card-stage);
+}
+
+.title-card-shell {
+  /* width drives everything: 28.2cqw field + 22.59cqw photo = 50.79cqw tall,
+     capped at 80.2svh so the stage keeps its top and bottom margins on any
+     desktop aspect */
+  width: min(88.8vw, 157.9svh);
+  container-type: inline-size;
+  transform-origin: 50% 60%;
+  /* only the card's hold scale animates now; the shell is a plain container */
+  will-change: transform;
+}
+
+.title-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   overflow: hidden;
-  background: var(--plate-red);
+  border-radius: 2.8cqw;
+  background: var(--card-red);
 }
 
-.plate-el {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  transform: translate(-50%, -50%) rotate(var(--pose, 0deg));
-  transform-origin: 50% 50%;
-  font-family: var(--font-plate);
-  /* the reference is Helvetica Regular: the structure comes from the grid
-     and the scale, never from weight */
-  font-weight: 400;
-  line-height: 0.8;
+/* the red field — labels pinned top, the wordmark + tagline stack pinned
+   bottom, exactly the reference's vertical weight */
+.title-card-red {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 28.2cqw;
+  padding: 1.74cqw 1.73cqw 3.82cqw;
+  background: var(--card-red);
+}
+
+.title-card-labels {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+.title-card-label {
+  font-family: var(--font-quote);
+  font-size: 1.45cqw;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
   white-space: nowrap;
+  color: var(--card-label);
   user-select: none;
 }
 
-.plate-el > [data-plate] {
-  display: block;
-  will-change: transform, opacity;
+/* the Roman-numeral line is tracked out to the same width as the left
+   label, the way the reference aligns both masthead ends */
+.title-card-label--numeral {
+  letter-spacing: 0.18em;
+  margin-inline-end: -0.18em;
 }
 
-/* the ground — a giant white D, cropped by the sheet. Black type crossing
-   it is the poster's whole trick: black on white, black on red, one word. */
-.plate-d {
-  /* cropped by the sheet on the left, exactly as the reference's white
-     ground is — the letter is larger than the frame */
-  --x: 22%;
-  --y: 52%;
-  --pose: -7deg;
-  font-size: 100svh;
-  line-height: 0.72;
-  letter-spacing: -0.02em;
-  color: var(--plate-white);
-}
-
-.plate-year {
-  --x: 57%;
-  --y: 20%;
-  --pose: 56deg;
-  font-size: 11.5vw;
-  letter-spacing: -0.03em;
-  color: var(--plate-white);
-}
-
-/* the poster's one black line — the mid axis, parallel to the specimens */
-.plate-wordmark {
-  --x: 50%;
-  --y: 54%;
-  --pose: -21deg;
-  font-size: 11vw;
-  letter-spacing: -0.04em;
-  color: var(--plate-ink);
-}
-
-/* the lower axis: starts below the wordmark's tail and bleeds off the
-   bottom-right, exactly as Miedinger's name does */
-.plate-name {
-  --x: 70%;
-  --y: 82%;
-  --pose: 55deg;
-  font-size: 3.9vw;
-  letter-spacing: -0.01em;
-  color: var(--plate-white);
-}
-
-/* the specimen sits under the wordmark's tail, on the same −21° axis */
-.plate-alphabet {
-  --x: 79%;
-  --y: 61%;
-  --pose: -21deg;
-  font-size: 2.6vw;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  color: var(--plate-white);
-}
-
-.plate-paragraph {
-  --x: 20%;
-  --y: 19%;
-  --pose: 23deg;
-  width: 21ch;
-  font-size: 1.4vw;
-  line-height: 1.28;
-  letter-spacing: 0;
-  white-space: normal;
-  color: var(--plate-ink);
-}
-
-.plate-numerals {
-  --x: 82%;
-  --y: 12%;
-  --pose: -22deg;
-  font-size: 1.6vw;
-  letter-spacing: 0.01em;
-  color: var(--plate-ink);
-}
-
-.plate-amp {
-  --x: 90%;
-  --y: 92%;
-  --pose: -8deg;
-  font-size: 30vw;
-  line-height: 0.7;
-  color: var(--plate-white);
-}
-
-.plate-colophon {
-  --x: 17%;
-  --y: 93%;
-  --pose: 0deg;
+.title-card-type {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 1.1em;
-  font-size: 0.68vw;
-  font-weight: 400;
-  letter-spacing: 0.16em;
+  gap: 3.17cqw;
+  will-change: transform;
+}
+
+/* the wordmark's wrapper must span the type block: a bare shrink-to-fit div
+   would fall back to the SVG's 300px default width on the portrait card,
+   where the wordmark is sized in percent rather than in cqw */
+.title-card-type > [data-card-wordmark] {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* one line, always: the svg's textLength owns the lockup, so no viewport
+   can wrap or mis-track the wordmark */
+.title-card-wordmark {
+  display: block;
+  width: 82.5cqw;
+  height: auto;
+  overflow: visible;
+  color: var(--card-paper);
+}
+
+/* P22 Parrish is a text serif, so its stems are roughly twice the reference's
+   Didone weight. Knocking a hairline of field colour out of each edge (stroke
+   painted over the fill, in the field's own red) brings the lockup down to the
+   reference's optical weight without changing the face. */
+.title-card-wordmark text {
+  paint-order: fill;
+  stroke: var(--card-red);
+  stroke-width: 5;
+  stroke-linejoin: miter;
+}
+
+.title-card-tagline {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-size: 2.06cqw;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--plate-ink);
+  white-space: nowrap;
+  color: #fff;
 }
 
-.plate-crest {
-  width: 2.1em;
-  aspect-ratio: 1;
-  flex: none;
-  -webkit-mask-image: url("/mark-treasure.png");
-  mask-image: url("/mark-treasure.png");
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  background-color: var(--plate-ink);
+/* the plate — the asset's own 4.427 aspect; the seam above is hard */
+.title-card-photo {
+  position: relative;
+  overflow: hidden;
+  background: var(--card-stage);
 }
 
-/* ---- portrait recomposition -------------------------------------------------
-   The reference is portrait, so this is the closest cut: the D fills the
-   left third and crops, the year takes the top-right, the wordmark crosses
-   the middle on −21°, and the long name bleeds off the bottom edge exactly
-   as Miedinger's does. */
-@media (max-width: 56rem) {
-  .plate-d {
-    --x: 24%;
-    --y: 52%;
-    --pose: -7deg;
-    font-size: 118vw;
+.title-card-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  will-change: transform;
+}
+
+/* the black wash the photograph develops out of. The class defaults to 0 so
+   the reduced-motion still has no wash at all; the scrub's first frame sets
+   the inline 1 (see TitleCard). */
+.title-card-develop {
+  position: absolute;
+  inset: 0;
+  background: var(--card-stage);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- portrait: the card fills the screen ------------------------------------
+   A 3:4 card, not a 16:9 sliver: the red field keeps the top half, the
+   photograph crops to the bottom half around the figure. Insets and type
+   sizes leave cqw and use real sizes, because a 359px card at 1.9cqw would
+   put the labels on top of the corner radius. */
+@media (max-width: 48rem) {
+  .title-card-shell {
+    width: calc(100vw - 2.25rem);
+    height: min(85svh, 46rem);
   }
 
-  .plate-year {
-    --x: 63%;
-    --y: 26%;
-    --pose: 56deg;
-    font-size: 12.5vw;
+  .title-card {
+    height: 100%;
+    border-radius: 1.25rem;
   }
 
-  .plate-wordmark {
-    --x: 50%;
-    --y: 55%;
-    --pose: -21deg;
-    font-size: 11.4vw;
-    letter-spacing: -0.045em;
+  .title-card-red {
+    flex: 0 0 52%;
+    height: auto;
+    padding: 1.15rem 1.1rem;
   }
 
-  .plate-name {
-    --x: 66%;
-    --y: 82%;
-    --pose: 55deg;
-    font-size: 4.1vw;
+  /* the portrait card spans phones to portrait tablets, so the type scales
+     with the viewport instead of sitting at one phone-tuned rem */
+  .title-card-label {
+    font-size: clamp(0.62rem, 1.55vw, 0.95rem);
+    letter-spacing: 0.02em;
   }
 
-  .plate-alphabet {
-    --x: 78%;
-    --y: 66%;
-    --pose: -21deg;
-    font-size: 3.4vw;
+  .title-card-label--numeral {
+    letter-spacing: 0.14em;
+    margin-inline-end: -0.14em;
   }
 
-  .plate-paragraph {
-    --x: 30%;
-    --y: 20%;
-    --pose: 23deg;
-    width: 18ch;
-    font-size: 3vw;
+  /* the field is tall on a phone, so the type centres in the space under the
+     labels instead of dropping to the seam the way the landscape card does */
+  .title-card-type {
+    width: 100%;
+    margin-block: auto;
+    gap: 1.05rem;
   }
 
-  .plate-numerals {
-    --x: 78%;
-    --y: 9%;
-    --pose: -22deg;
-    font-size: 3.2vw;
+  .title-card-wordmark {
+    width: 100%;
   }
 
-  .plate-amp {
-    --x: 92%;
-    --y: 94%;
-    --pose: -8deg;
-    font-size: 40vw;
+  .title-card-tagline {
+    font-size: clamp(0.62rem, 3.1vw, 1.05rem);
+    letter-spacing: 0.04em;
   }
 
-  .plate-colophon {
-    /* centred enough that the crest + line never clip the left edge */
-    --x: 40%;
-    --y: 93%;
-    --pose: 0deg;
-    gap: 0.9em;
-    font-size: 2.7vw;
-    letter-spacing: 0.1em;
+  .title-card-photo {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .title-card-photo img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 45%;
   }
 }

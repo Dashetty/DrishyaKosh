@@ -95,13 +95,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           as="image"
           crossOrigin="anonymous"
         />
-        {/* Title plate (ACT I): Nimbus Sans regular is the plate's only face
-            (the reference is Helvetica Regular) and it is display: block — a
-            fallback flash on the poster's giant letterform would read as a
-            layout error, so preload it. */}
+        {/* The opening card's wordmark, tagline and labels are all P22
+            Parrish — display-sized type, so preload it rather than let the
+            swap land after the compose has started. */}
         <link
           rel="preload"
-          href="/fonts/nimbus-sans-regular.woff2"
+          href="/fonts/p22-parrish-roman.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

@@ -11,26 +11,29 @@ import { WordsStagger } from "@/components/WordsStagger";
 /**
  * Prelude — the pre-hero introduction (ADR-0007).
  *
- * One beat panel between the intro overlay and the Title Plate (ADR-0015):
+ * One beat panel between the intro overlay and the Opening Card (ADR-0017):
  * the curator says hello, a portrait arrives dead centre, collage nodes land
- * around it, and "WELCOME TO" arrives on the visitor's first scroll — the
- * plate's red field takes over below (site mark left, the page's one nav
- * shortcut right).
+ * around it, and "WELCOME TO" closes the beat — the card's red type field
+ * takes over below (site mark left, the page's one nav shortcut right).
+ *
+ * The card rides *over* this panel (ADR-0018). When the intro fits the screen
+ * the panel pins for one viewport and the black stage climbs it; the elements
+ * here drift a little against each other over that same span, then the card
+ * has the screen. On a phone, where the intro is taller than the viewport,
+ * and under reduced motion, the panel just scrolls.
  *
  * Motion borrows Spell UI's blur-reveal / words-stagger techniques but runs
- * on the house GSAP engine. Chrome, "Hello there", the arrow, the portrait
+ * on the house GSAP engine. Chrome, "Hello there", the smiley, the portrait
  * ride one master timeline; every run of prose (name, copy, "Welcome to")
  * is a <WordsStagger> with its own delay. Both are gated on
  * started directly on session
- * replays, where the overlay never runs). Per-element scroll drift hands
- * the panel off to the theater as it scrolls out — plain rAF drift, no pin.
- * The Threshold is the exception: it takes no drift, riding glued to the
- * seam so "WELCOME TO" holds across the boundary as the plate's red field
- * rises into view.
+ * replays, where the overlay never runs). The Threshold is the exception to
+ * the drift: it stays put so "WELCOME TO" holds at the bottom edge while the
+ * stage covers it.
  *
  * Every hidden state is in the server markup (inline style), never applied
  * post-hydration — otherwise the SSR paint shows the finished piece first
- * (that is how the arrow used to appear before everything else).
+ * (that is how the label used to appear before everything else).
  *
  * Crispness: every transient `filter: blur()` is cleared when its reveal
  * ends — a resting `blur(0px)` keeps the element on its own filter surface
@@ -41,13 +44,58 @@ import { WordsStagger } from "@/components/WordsStagger";
  */
 export function Prelude() {
   const rootRef = useRef<HTMLElement>(null);
-  const arrowRef = useRef<SVGSVGElement>(null);
   const reduced = useReducedMotion();
   const lenis = useLenisInstance();
 
+  /* Should the card ride over this panel? Only if the panel is one viewport
+     tall — that is, if the intro fits the screen. Measured, not guessed: on a
+     phone the intro is ~40% taller than the viewport, and pinning it would
+     park its last lines under the incoming card where nobody could read
+     them. Reduced motion gets no pin either: a scroll-locked panel is exactly
+     the kind of scroll-driven movement that setting exists to remove, so
+     there the intro simply scrolls. The attribute moves both sections
+     (globals.css), so flipping it never moves the card: its top stays at the
+     panel's natural height. */
+  useEffect(() => {
+    const panel = rootRef.current?.firstElementChild as HTMLElement | null;
+    if (!panel) return;
+    const root = document.documentElement;
+    let frame = 0;
+
+    const apply = (on: boolean) => {
+      if (on === ("introCover" in root.dataset)) return;
+      if (on) root.dataset.introCover = "";
+      else delete root.dataset.introCover;
+      // the flip changes the document's height, so the scrubs must re-measure
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    };
+
+    const measure = () => {
+      frame = 0;
+      // scrollHeight, not offsetHeight: once the cover is on, the panel is
+      // pinned to exactly one viewport and offsetHeight would always "fit"
+      apply(!reduced && panel.scrollHeight <= window.innerHeight + 1);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+
+    measure();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(panel);
+    window.addEventListener("resize", schedule);
+    document.fonts?.ready.then(schedule);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+      delete root.dataset.introCover;
+    };
+  }, [reduced]);
+
   useEffect(() => {
     const root = rootRef.current;
-    const arrow = arrowRef.current;
 
     // water-tight reduced account: wipe any gsap residue from a committed
     // pre-reduced pass (hydration runs the effect with the server snapshot
@@ -55,13 +103,13 @@ export function Prelude() {
     if (reduced) {
       gsap.set(
         root?.querySelectorAll(
-          "[data-prelude-in], [data-prelude-node], [data-prelude-drift], [data-prelude-arrow], [data-prelude-arrow] path",
+          "[data-prelude-in], [data-prelude-node], [data-prelude-drift]",
         ) ?? [],
         { clearProps: "all" },
       );
       return;
     }
-    if (!root || !arrow) return;
+    if (!root) return;
 
     gsap.registerPlugin(ScrollTrigger);
 
@@ -78,10 +126,12 @@ export function Prelude() {
       tl.play();
     };
 
-    // per-element drift as the panel scrolls away beneath the hero — same
-    // span for every element, different distances = differential depth.
-    // Distances are data-prelude-drift, in yPercent of the element itself.
-    // Scoped to this section: selector strings outside a scope are global.
+    // per-element drift while the card rides over the panel — same span for
+    // every element, different distances = differential depth. The span is
+    // the half of the section the panel is pinned for, so the drift is over
+    // exactly when the card has the screen. Distances are data-prelude-drift,
+    // in yPercent of the element itself. Scoped to this section: selector
+    // strings outside a scope are global.
     gsap.utils.toArray<HTMLElement>("[data-prelude-drift]", root).forEach((el) => {
       const dist = Number(el.dataset.preludeDrift ?? "-12");
       const tw = gsap.fromTo(
@@ -93,8 +143,8 @@ export function Prelude() {
           scrollTrigger: {
             trigger: root,
             start: "top top",
-            end: "bottom top",
-            scrub: 0.6,
+            end: "50% top",
+            scrub: 0.8,
             invalidateOnRefresh: true,
           },
         },
@@ -105,35 +155,9 @@ export function Prelude() {
       });
     });
 
-    // the beat group also fades on the way out — but late, and only on the
-    // final approach: the Threshold rides glued to the seam for the whole
-    // theater entry, composing "WELCOME TO / DRISHYAKOSH" across the
-    // section boundary as the plate's red field rises into view, and fades
-    // once the poster has the stage to itself
-    const welcome = root.querySelector("[data-prelude-welcome]");
-    if (welcome) {
-      const wf = gsap.to(welcome, {
-        opacity: 0,
-        ease: "none",
-        scrollTrigger: {
-          trigger: root,
-          start: "40% top",
-          end: "90% top",
-          scrub: 0.4,
-          invalidateOnRefresh: true,
-        },
-      });
-      cleanups.push(() => {
-        wf.scrollTrigger?.kill();
-        wf.kill();
-      });
-    }
-
     // arrival — initial states. The server markup already renders every one
-    // of these hidden (see `fade` / `arrowHidden` below); re-asserting them
-    // here just re-arms the timeline after a Strict Mode remount.
-    const arrowPaths = arrow.querySelectorAll<SVGPathElement>("path");
-    const [arrowStroke, arrowHead] = Array.from(arrowPaths);
+    // of these hidden (see `fade` below); re-asserting them here just re-arms
+    // the timeline after a Strict Mode remount.
     gsap.set(root.querySelectorAll("[data-prelude-in]"), {
       opacity: 0,
       y: 10,
@@ -143,15 +167,12 @@ export function Prelude() {
       opacity: 0,
       scale: 0.92,
     });
-    gsap.set(arrowPaths, { strokeDasharray: 1, strokeDashoffset: 1 });
-    gsap.set(arrow, { opacity: 0 });
-
     const firsts = root.querySelectorAll("[data-prelude-first]");
     const nodes = root.querySelectorAll("[data-prelude-node]");
     const card = root.querySelector<HTMLElement>("[data-prelude-card]");
 
-    // the words land first ("Hello", "there"), only then does the arrow draw
-    // itself from the label into the card: shaft, then head
+    // the words land first ("Hello", "there"), and the smiley arrives with
+    // them as the third piece of the label
     tl.to(
       firsts,
       {
@@ -163,17 +184,6 @@ export function Prelude() {
       },
       0,
     )
-      .set(arrow, { opacity: 1 }, 0.5)
-      .to(
-        arrowStroke,
-        { strokeDashoffset: 0, duration: 0.45, ease: "power1.inOut" },
-        0.5,
-      )
-      .to(
-        arrowHead,
-        { strokeDashoffset: 0, duration: 0.2, ease: "power1.out" },
-        0.92,
-      )
       .to(
         card,
         {
@@ -238,20 +248,19 @@ export function Prelude() {
   // pre-effect paint guard: dark until the timeline takes over (reduced
   // motion users get everything visible statically)
   const fade = reduced ? undefined : 0;
-  // the arrow is a drawn stroke: hidden by a normalised dash (pathLength=1)
-  // so the SSR paint needs no measuring — and the head hides with the shaft
-  const arrowHidden: CSSProperties | undefined = reduced
-    ? undefined
-    : { strokeDasharray: 1, strokeDashoffset: 1 };
-
   return (
     <section
       ref={rootRef}
       id="prelude"
       aria-label="Introduction"
-      className="relative isolate z-10 flex min-h-[100svh] flex-col bg-ink"
+      className="prelude relative isolate z-10 bg-ink"
     >
-      <div className="relative z-10 flex min-h-[100svh] flex-col px-6 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-8 md:px-10">
+      {/* The card below rides over this panel, and the panel stays put for
+          exactly that one viewport of travel (see the `data-intro-cover`
+          rules in globals.css). That only happens when the panel fits the
+          screen; a phone's intro is taller than the viewport, so there it
+          just scrolls. */}
+      <div className="prelude-panel flex min-h-[100svh] flex-col px-6 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-8 md:px-10">
         {/* corner chrome — decorative site mark left, the page's one nav
             shortcut right (ADR-0007) */}
         <header className="flex h-11 items-center justify-between md:h-16">
@@ -294,8 +303,10 @@ export function Prelude() {
           </button>
         </header>
 
-        {/* the beat: hello → portrait → name → copy */}
-        <div className="flex flex-1 items-center justify-center py-10">
+        {/* the beat: hello → portrait → name → copy. The vertical padding is
+            fluid so the panel still fits one screen on a short laptop — it has
+            to fit, or the card can't ride over it (see data-intro-cover) */}
+        <div className="flex flex-1 items-center justify-center py-[clamp(0.75rem,3svh,2.5rem)]">
           <div className="grid w-full max-w-[74rem] grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
             {/* name — left of the portrait on desktop */}
             <p
@@ -343,36 +354,22 @@ export function Prelude() {
                 >
                   there
                 </span>
-                {/* hand-drawn arrow pointing the label into the card. Hidden in
-                    the server markup (svg opacity + normalised dash, so the
-                    round caps can't leave a dot) and drawn after the words */}
-                <svg
-                  ref={arrowRef}
+                {/* the ruby smiley sits beside the label in place of the old
+                    hand-drawn arrow. It is decorative; the sr-only line above
+                    carries the accessible name */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   aria-hidden
-                  data-prelude-arrow=""
-                  className="relative -top-2 h-14 w-10 rotate-[14deg]"
-                  viewBox="0 0 40 56"
-                  fill="none"
+                  data-prelude-first=""
+                  src="/hero/ruby-smiley.webp"
+                  alt=""
+                  width={192}
+                  height={192}
+                  loading="eager"
+                  decoding="async"
+                  className="-mt-1 ms-1 size-10 rotate-6 object-contain md:size-12"
                   style={{ opacity: fade }}
-                >
-                  <path
-                    d="M34 4C38 16 26 38 10 48"
-                    pathLength={1}
-                    stroke="var(--color-signal)"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    style={arrowHidden}
-                  />
-                  <path
-                    d="M10 48L19 44M10 48L12 38"
-                    pathLength={1}
-                    stroke="var(--color-signal)"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    style={arrowHidden}
-                  />
-                </svg>
+                />
               </p>
 
               <div
@@ -463,19 +460,16 @@ export function Prelude() {
           </div>
         </div>
 
-        {/* last beat — hands off to the Title Plate below. No drift on
-            purpose: the Threshold rides with the page at the same rate the
-            plate rises, holding a constant gap above the red field across
-            the seam */}
+        {/* last beat — the panel's parting line, and no drift on purpose: it
+            holds at the bottom edge so the card's stage can ride up over it.
+            It sits at rest (the panel completes itself before you scroll);
+            gating it on the first scroll would have the card eat it mid-word,
+            because the stage covers the bottom edge within the first notch */}
         <div data-prelude-welcome="" className="text-center">
           <p className="font-display text-[clamp(1.35rem,3.2vw,2.2rem)] tracking-[0.18em] text-bone uppercase">
-            {/* ps = the trailing letter-spacing, so the line centres optically.
-                Held back until the visitor's first scroll. */}
-            <WordsStagger
-              startOnScroll={6}
-              stagger={0.14}
-              className="block ps-[0.18em]"
-            >
+            {/* ps = the trailing letter-spacing, so the line centres
+                optically. Lands after the copy has finished its cascade. */}
+            <WordsStagger delay={3.2} stagger={0.14} className="block ps-[0.18em]">
               Welcome to
             </WordsStagger>
           </p>

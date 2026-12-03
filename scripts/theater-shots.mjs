@@ -1,4 +1,8 @@
 /**
+ * RETIRED (ADR-0017) — the `.plate-*` poster this samples no longer renders.
+ * The opening card replaced it; its beats are covered by
+ * tests/flash-detection.spec.ts. Kept for history.
+ *
  * Title-plate QA shots — desktop + mobile, intro skipped, sampling the
  * poster's scroll composition: compose → hold → a direct handoff to the
  * Archive, plus the finished still under reduced motion. There is no lift

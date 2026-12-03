@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Theater } from "@/components/Theater";
+import { TitleCard } from "@/components/TitleCard";
 import { Prelude } from "@/components/Prelude";
 import { ReelIndex } from "@/components/ReelIndex";
 import { Footer } from "@/components/Footer";
@@ -9,7 +9,7 @@ import { categories, videos } from "@/data/videos";
 import type { Category } from "@/types";
 
 /**
- * The page composition: Prelude → Theater (ACT I) → ReelIndex → Footer.
+ * The page composition: intro panel → opening card → the video list → footer.
  * The carousel, linear strip (ReelStrip/Intertitle), taffy Hero, chooser and
  * fixed SiteNav are unwired; those files remain for history.
  * Selection state lives here so the header tabs, ?category= deep links and
@@ -40,7 +40,7 @@ export default function Home() {
   return (
     <>
       <Prelude />
-      <Theater />
+      <TitleCard />
       <main>
         <ReelIndex
           videos={shown}

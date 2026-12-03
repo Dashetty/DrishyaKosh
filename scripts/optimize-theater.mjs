@@ -1,4 +1,8 @@
 /**
+ * RETIRED (ADR-0017) — the Swiss poster no longer renders. The opening card
+ * ships public/hero/curated-frame@2x.* from scripts/optimize-hero-frame.mjs.
+ * Kept for history.
+ *
  * Theater hero asset pipeline (one-shot, re-runnable).
  *
  * public/HeroSection/*.png are the curator's raw generations (~4.4MB total).
