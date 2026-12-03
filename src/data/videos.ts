@@ -30,6 +30,8 @@ export const videos: Video[] = [
     category: "category-01",
     duration: "2:19",
     curatorNote: "The typeface that became the atmosphere we all breathe.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-001",
   },
   {
@@ -42,6 +44,8 @@ export const videos: Video[] = [
     category: "category-01",
     duration: "1:46",
     curatorNote: "Every object in your room was decided by someone.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-002",
   },
   {
@@ -54,6 +58,8 @@ export const videos: Video[] = [
     category: "category-01",
     duration: "21:30",
     curatorNote: "Serious work made with a grin — the whole craft in one talk.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-003",
   },
 
@@ -68,6 +74,8 @@ export const videos: Video[] = [
     category: "category-02",
     duration: "3:53",
     curatorNote: "A pencil sketch that learned to dance.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-004",
   },
   {
@@ -80,6 +88,8 @@ export const videos: Video[] = [
     category: "category-02",
     duration: "5:07",
     curatorNote: "Stop-motion as a love language.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-005",
   },
   {
@@ -92,6 +102,8 @@ export const videos: Video[] = [
     category: "category-02",
     duration: "13:42",
     curatorNote: "The night the music video grew a screenplay.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-006",
   },
 
@@ -106,6 +118,8 @@ export const videos: Video[] = [
     category: "category-03",
     duration: "8:29",
     curatorNote: "Where the camera stops is where the meaning starts.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-007",
   },
   {
@@ -118,6 +132,8 @@ export const videos: Video[] = [
     category: "category-03",
     duration: "8:17",
     curatorNote: "Stunts no insurer would approve today, done with a straight face.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-008",
   },
   {
@@ -130,6 +146,8 @@ export const videos: Video[] = [
     category: "category-03",
     duration: "9:25",
     curatorNote: "Editing is rhythm before it is technique.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-009",
   },
   {
@@ -142,6 +160,8 @@ export const videos: Video[] = [
     category: "category-03",
     duration: "1:59",
     curatorNote: "An elevator of blood as a marketing strategy.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-010",
   },
 
@@ -156,6 +176,8 @@ export const videos: Video[] = [
     category: "category-04",
     duration: "11:10",
     curatorNote: "A deadpan prophecy — the sky as an unpaid car-wash critic.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-011",
   },
   {
@@ -168,6 +190,8 @@ export const videos: Video[] = [
     category: "category-04",
     duration: "8:27",
     curatorNote: "One question, and a whole life quietly unspooling from it.",
+    note: "",
+    subgenre: "",
     catalogNumber: "DK-012",
   },
 ];

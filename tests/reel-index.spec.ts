@@ -405,10 +405,45 @@ test.describe("ReelIndex", () => {
       "rel",
       "noopener noreferrer",
     );
-    await expect(dialog.locator(".ri-ticket-paper .ticket-stub")).toHaveAttribute(
-      "href",
-      /youtube\.com\/watch/,
-    );
+    const paperWatch = dialog.locator(".ri-ticket-paper .ri-take-watch");
+    await expect(paperWatch).toHaveAttribute("href", /youtube\.com\/watch/);
+    await expect(paperWatch).toHaveAttribute("target", "_blank");
+    await expect(paperWatch).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(paperWatch).toHaveAccessibleName(/opens in a new tab/);
+  });
+
+  test("the opened paper panel follows the Category and never prints below 12px", async ({
+    page,
+  }) => {
+    await openIndex(page);
+    const cases = [
+      { tab: "01 DESIGN", label: "SPEAKER", code: "DK-001", count: 3 },
+      { tab: "02 MUSIC", label: "ARTIST", code: "DK-004", count: 3 },
+      { tab: "03 CINEMA", label: "DIRECTOR", code: "DK-007", count: 4 },
+      { tab: "04 SHORT FILMS", label: "CREATOR", code: "DK-011", count: 2 },
+    ];
+
+    for (const c of cases) {
+      const tab = page.getByRole("button", { name: c.tab });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".ri-row")).toHaveCount(c.count);
+      await page.locator(".ri-row").first().click();
+      const dialog = page.locator("dialog[open]");
+      await expect(dialog.locator(".ri-take-code")).toHaveText(c.code);
+      await expect(dialog.locator(".ri-take-meta-dt").first()).toHaveText(c.label);
+      await expect(dialog.locator(".ri-take-label")).toHaveText("MY TAKE");
+
+      const tooSmall = await dialog.locator(".ri-ticket-paper").evaluate((paper) =>
+        [...paper.querySelectorAll<HTMLElement>("*")]
+          .map((el) => Number.parseFloat(getComputedStyle(el).fontSize))
+          .filter((size) => size < 12),
+      );
+      expect(tooSmall).toEqual([]);
+
+      await page.keyboard.press("Escape");
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+    }
   });
 
   test.describe("reduced motion", () => {

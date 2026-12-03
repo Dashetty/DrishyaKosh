@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { thumbnailUrl, youtubeUrl, type Category, type Video } from "@/types";
 import { categories } from "@/data/videos";
-import { CATEGORY_SPINE } from "@/lib/reelTokens";
+import { CATEGORY_CREDIT_LABEL, CATEGORY_SPINE } from "@/lib/reelTokens";
 
 /**
  * TicketFrame — a Frame rendered as the MUMO-style ticket, in linear flow.
@@ -61,6 +61,9 @@ function TicketFrameBase({
   const spine = CATEGORY_SPINE[video.category];
   const cat =
     category ?? categories.find((c) => c.slug === video.category) ?? categories[0];
+  const note = video.note.trim() || video.curatorNote;
+  const subgenre = video.subgenre.trim() || video.genre;
+  const creditLabel = CATEGORY_CREDIT_LABEL[video.category];
   const ref = useRef<HTMLElement>(null);
 
   /**
@@ -97,23 +100,6 @@ function TicketFrameBase({
 
   const watchBtn = (extra: string, label: string) => {
     const stub = `ticket-stub inline-block border border-bone/30 bg-ink/60 font-meta tracking-[0.35em] text-bone ${extra}`;
-
-    // The modal ticket is a printed stub, not a player: its WATCH mark is a
-    // plain link out to YouTube (the same destination as the picture above
-    // it). No lightbox mounts from here any more.
-    if (isModal) {
-      return (
-        <a
-          href={youtubeUrl(video.youtubeId)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${stub} transition-[color,background-color,border-color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-amber hover:bg-amber hover:text-ink active:scale-[0.97]`}
-          aria-label={`${label} — opens YouTube in a new tab`}
-        >
-          <span className="-me-[0.35em]">▶ WATCH</span>
-        </a>
-      );
-    }
 
     // Deck tickets behind the front card: the stub is a printed mark, not a
     // control. A background click is the "bring this ticket forward" gesture,
@@ -186,6 +172,67 @@ function TicketFrameBase({
     </>
   );
 
+  /**
+   * The opened ticket's paper half is the curator's page, not a duplicate of
+   * the list row: the note leads, the facts sit small under it, and one
+   * YouTube link closes the panel. The fallbacks keep an unwritten note and
+   * an unapproved sub-genre legible until the curator fills them in.
+   */
+  const modalBody = (
+    <div className="ri-take">
+      <div className="ri-take-main">
+        <div className="ri-take-head">
+          <h3 className="ri-take-label">MY TAKE</h3>
+          <span aria-hidden className="ri-take-rule" />
+          <span className="ri-take-code">{video.catalogNumber}</span>
+        </div>
+
+        <blockquote className="ri-take-quote">
+          <p className="ri-take-note">
+            <span aria-hidden className="ri-take-mark">
+              &ldquo;
+            </span>
+            {note}
+          </p>
+        </blockquote>
+
+        <hr className="ri-take-divider" />
+
+        <dl className="ri-take-meta">
+          {[
+            [creditLabel, video.creator],
+            ["YEAR", String(video.year)],
+            ["SUB-GENRE", subgenre],
+            ["RUNTIME", video.duration],
+          ].map(([k, v]) => (
+            <div key={k} className="ri-take-meta-cell">
+              <dt className="ri-take-meta-dt">{k}</dt>
+              <dd className="ri-take-meta-dd">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="ri-take-foot">
+        <span className="ri-take-watch-shell">
+          <a
+            href={youtubeUrl(video.youtubeId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ri-take-watch"
+            aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
+          >
+            <span>WATCH ON YOUTUBE</span>
+            <span aria-hidden className="ri-take-watch-arrow">
+              ↗
+            </span>
+          </a>
+        </span>
+        <p className="ri-take-hint">Opens on YouTube</p>
+      </div>
+    </div>
+  );
+
   return (
     <article
       ref={ref}
@@ -209,7 +256,7 @@ function TicketFrameBase({
             target="_blank"
             rel="noopener noreferrer"
             className="ri-ticket-half ri-ticket-video duotone-paper"
-            aria-label={`Watch ${video.title} on YouTube — opens in a new tab`}
+            aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -235,7 +282,7 @@ function TicketFrameBase({
                 CATEGORY {cat.number} · {cat.title.toUpperCase()}
               </span>
             </div>
-            {stubBody}
+            {modalBody}
           </div>
 
           <span aria-hidden className="ri-ticket-seam" />

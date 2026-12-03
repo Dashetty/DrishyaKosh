@@ -29,6 +29,18 @@ export interface Video {
   duration: string;
   /** the curator's one-line reason this was saved (the pull-quote) */
   curatorNote: string;
+  /**
+   * the curator's personal take, shown on the opened ticket's paper panel.
+   * Empty until the curator writes it; the panel falls back to curatorNote.
+   * Designed for 2 to 6 lines (about 280 characters).
+   */
+  note: string;
+  /**
+   * the finer genre under the Category (for example synth-pop or comedy).
+   * Empty until the curator approves the suggestions; the panel falls back
+   * to genre.
+   */
+  subgenre: string;
   /** DK-001 … — printed on the frame, never derived at runtime */
   catalogNumber: string;
 }

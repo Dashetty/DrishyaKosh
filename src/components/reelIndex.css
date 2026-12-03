@@ -21,6 +21,72 @@
   margin: auto;
 }
 
+/* The card's step controls. A long-stem arrow reads as direction, not a
+   keyboard glyph, and the gold fill ties the controls to the paper button. */
+.ri-dialog-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ri-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-bone) 22%, transparent);
+  background: color-mix(in oklab, var(--color-ink) 60%, transparent);
+  color: var(--color-bone);
+  transition:
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ri-nav-arrow {
+  width: 2rem;
+  height: 1rem;
+  overflow: visible;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) {
+  .ri-nav-btn:hover {
+    background: var(--color-amber);
+    border-color: var(--color-amber);
+    color: var(--color-ink);
+  }
+
+  .ri-nav-btn[data-dir="prev"]:hover .ri-nav-arrow {
+    transform: translateX(-3px);
+  }
+
+  .ri-nav-btn[data-dir="next"]:hover .ri-nav-arrow {
+    transform: translateX(3px);
+  }
+}
+
+.ri-nav-btn:focus-visible {
+  outline: 2px solid var(--color-bone);
+  outline-offset: 3px;
+}
+
+.ri-nav-btn:active {
+  scale: 0.96;
+}
+
+.ri-nav-count {
+  font-family: var(--font-meta);
+  font-size: 0.75rem;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  color: var(--color-smoke);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------------------------------------------------------------------------
    The modal ticket — one die-cut piece of card (ADR-0019).
 
@@ -76,6 +142,8 @@
   background: var(--color-ink-2);
 }
 
+/* The play mark is a plain circle: the paper panel already carries the
+   WATCH ON YOUTUBE button, so the picture only needs to say "play". */
 .ri-ticket-play {
   position: absolute;
   left: 50%;
@@ -83,34 +151,268 @@
   translate: -50% -50%;
   display: grid;
   place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 3.5rem;
+  height: 3.5rem;
   padding-left: 0.15em; /* optical centre of the triangle */
   border-radius: 999px;
   border: 1px solid var(--color-bone-dim);
-  background: oklch(0.06 0.015 240 / 0.55);
+  background: oklch(0.06 0.015 240 / 0.6);
   color: var(--color-bone);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   line-height: 1;
   opacity: 0;
-  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  scale: 0.92;
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ri-ticket-video:hover .ri-ticket-play,
+@media (hover: hover) {
+  .ri-ticket-video:hover .ri-ticket-play {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 .ri-ticket-video:focus-visible .ri-ticket-play {
   opacity: 1;
+  scale: 1;
 }
 
 .ri-ticket-paper {
+  /* one inset for the left, top and bottom of the panel; the right inset
+     clears the Category spine and keeps a little air beside it */
+  --ri-pad: clamp(1.25rem, 2.4cqw, 2rem);
   left: 66%;
   right: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 3.4% 12% 3.4% 4.5%;
+  padding: var(--ri-pad) calc(2.9cqw + 1.1rem) var(--ri-pad) var(--ri-pad);
   /* clean interior slice of the designed plate: texture and edge shading
      only, no baked perforation or punched holes (see the generator script) */
   background: url("/card/ticket-paper@2x.webp") center / cover no-repeat #ded7c7;
+}
+
+/* The opened paper panel: the curator's take leads, the facts sit under it,
+   and one YouTube link closes the page. Everything shares the left edge. */
+.ri-take {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--color-ink);
+}
+
+.ri-take-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ri-take-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--font-meta);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  /* 75% ink measured at 6.1:1 on the darkest sampled paper pixel and
+     7.2:1 on the base paper, so the quiet label still passes 4.5:1 */
+  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+}
+
+.ri-take-label {
+  margin: 0;
+  font: inherit;
+  letter-spacing: 0.28em;
+  white-space: nowrap;
+}
+
+.ri-take-rule {
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-amber) 60%, transparent);
+}
+
+.ri-take-code {
+  white-space: nowrap;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-take-quote {
+  margin: 0.55rem 0 0;
+  padding: 0;
+}
+
+/* The opening mark hangs on the first line, so it costs no line of its own. */
+.ri-take-mark {
+  display: inline;
+  margin-right: 0.06em;
+  font-family: var(--font-quote);
+  font-size: 1.1em;
+  line-height: 1;
+  color: var(--color-amber);
+}
+
+.ri-take-note {
+  margin: 0;
+  font-family: var(--font-quote);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--color-ink);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.ri-take-divider {
+  margin: 0.7rem 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
+}
+
+.ri-take-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  column-gap: 1.5rem;
+  row-gap: 0.45rem;
+  margin: 0.6rem 0 0;
+}
+
+.ri-take-meta-cell {
+  min-width: 0;
+}
+
+.ri-take-meta-dt {
+  font-family: var(--font-meta);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+}
+
+.ri-take-meta-dd {
+  margin: 0.18rem 0 0;
+  font-family: var(--font-meta);
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-ink) 85%, transparent);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Spare height lands here, between the facts and the link, never between
+   the note and the facts. */
+.ri-take-foot {
+  margin-top: auto;
+  padding-top: 0.625rem;
+}
+
+/* WATCH ON YOUTUBE borrows the outlined ticket-stub button from the footer:
+   transparent paper, a fine ink border, and side notches punched through the
+   mask. Hover and focus fill it with gold. The wrapper carries the focus ring
+   so the notched mask cannot clip it. */
+.ri-take-watch-shell {
+  display: inline-flex;
+}
+
+.ri-take-watch-shell:has(.ri-take-watch:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.ri-take-watch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 32%, transparent);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-meta);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-decoration: none;
+  mask-image:
+    radial-gradient(circle 4px at 0 50%, transparent 98%, black),
+    radial-gradient(circle 4px at 100% 50%, transparent 98%, black);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    radial-gradient(circle 4px at 0 50%, transparent 98%, black),
+    radial-gradient(circle 4px at 100% 50%, transparent 98%, black);
+  -webkit-mask-composite: source-in;
+  transition:
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) {
+  .ri-take-watch:hover {
+    background: var(--color-amber);
+    border-color: var(--color-amber);
+    color: var(--color-ink);
+  }
+
+  .ri-take-watch:hover .ri-take-watch-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+
+.ri-take-watch:focus-visible {
+  background: var(--color-amber);
+  border-color: var(--color-amber);
+  color: var(--color-ink);
+}
+
+.ri-take-watch:focus-visible .ri-take-watch-arrow {
+  transform: translate(2px, -2px);
+}
+
+.ri-take-watch:active {
+  scale: 0.98;
+}
+
+.ri-take-watch-arrow {
+  font-size: 1em;
+  line-height: 1;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ri-take-hint {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-meta);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+}
+
+/* On the shorter desktop cards the note needs every line it can get, and the
+   button already names the destination. The quiet line is the first thing to
+   go; the note itself never shrinks or truncates. */
+@media (max-width: 80rem) {
+  .ri-take-hint {
+    display: none;
+  }
 }
 
 /* The category spine moves from the card's outer left edge to the stub's
@@ -129,6 +431,9 @@
 
 .ri-ticket-spine .tk-spine-type {
   font-size: 0.9cqw;
+  /* the vertical line sits 1.5px high and prints in the darkest ink token */
+  top: -1.5px;
+  color: var(--color-ink);
 }
 
 /* Dashed tear line, centred on the seam and stopping where the bites begin.
@@ -510,7 +815,12 @@
   .ri-nudge,
   .ri-bar,
   .ri-arrow,
-  .ri-preview {
+  .ri-preview,
+  .ri-take-watch,
+  .ri-take-watch-arrow,
+  .ri-nav-btn,
+  .ri-nav-arrow,
+  .ri-ticket-play {
     transition: none !important;
   }
 

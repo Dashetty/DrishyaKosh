@@ -19,3 +19,15 @@ export const CATEGORY_SPINE: Record<
   "category-03": { chip: "bg-teal", chipText: "text-ink", accent: "text-teal" },
   "category-04": { chip: "bg-rust", chipText: "text-ink", accent: "text-rust" },
 };
+
+/**
+ * The details row names the person by the part they play in the Category:
+ * a designer speaks, a musician is the artist, a filmmaker directs, and a
+ * short-film maker is the creator.
+ */
+export const CATEGORY_CREDIT_LABEL: Record<CategorySlug, string> = {
+  "category-01": "SPEAKER",
+  "category-02": "ARTIST",
+  "category-03": "DIRECTOR",
+  "category-04": "CREATOR",
+};

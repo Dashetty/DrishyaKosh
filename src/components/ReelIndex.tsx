@@ -129,6 +129,26 @@ function ReelRow({
   );
 }
 
+function NavArrow({ dir }: { dir: "prev" | "next" }) {
+  return (
+    <svg
+      className="ri-nav-arrow"
+      viewBox="0 0 32 16"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d={dir === "prev" ? "M31 8H2M9 1 2 8l7 7" : "M1 8h29M23 1l7 7-7 7"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
+
 function TicketDialog({
   videos,
   index,
@@ -201,27 +221,29 @@ function TicketDialog({
         <div className="flex flex-col items-center gap-4">
           <TicketFrame video={video} variant="modal" />
           <nav
-            className="ri-dialog-nav flex items-center gap-3"
+            className="ri-dialog-nav"
             aria-label="Move through the Reels"
           >
             <button
               type="button"
               onClick={() => step(-1)}
               aria-label="Previous Reel"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
+              data-dir="prev"
+              className="ri-nav-btn"
             >
-              <span aria-hidden>←</span>
+              <NavArrow dir="prev" />
             </button>
-            <span className="font-meta text-[0.6rem] tracking-[0.35em] text-smoke tabular-nums">
+            <span className="ri-nav-count">
               {String(index + 1).padStart(2, "0")} / {String(videos.length).padStart(2, "0")}
             </span>
             <button
               type="button"
               onClick={() => step(1)}
               aria-label="Next Reel"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-hairline bg-ink/60 font-meta text-bone transition-[background-color,border-color,color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-signal hover:bg-signal hover:text-bone active:scale-[0.97]"
+              data-dir="next"
+              className="ri-nav-btn"
             >
-              <span aria-hidden>→</span>
+              <NavArrow dir="next" />
             </button>
           </nav>
         </div>

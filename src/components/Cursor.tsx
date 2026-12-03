@@ -13,6 +13,13 @@ export function Cursor() {
     const dot = dotRef.current;
     const ring = ringRef.current;
     if (!dot || !ring) return;
+    if (typeof dot.showPopover !== "function") return;
+
+    // A modal dialog lives in the browser's top layer, above every z-index.
+    // The cursor uses the manual popover top layer instead, so it can sit
+    // over the opened ticket rather than behind its dimmed backdrop.
+    dot.showPopover();
+    ring.showPopover();
 
     // Only hide the native cursor once the aperture is actually wired up, so a
     // slow/failed hydration never leaves fine pointers with no cursor at all.
@@ -24,6 +31,24 @@ export function Cursor() {
     const ringY = gsap.quickTo(ring, "y", { duration: 0.32, ease: "power3" });
     const dotX = gsap.quickTo(dot, "x", { duration: 0.12, ease: "power2" });
     const dotY = gsap.quickTo(dot, "y", { duration: 0.12, ease: "power2" });
+
+    // A dialog opened after the cursor was shown lands on top of it. Re-showing
+    // each popover moves it back to the end of the top layer, above the dialog.
+    const raise = () => {
+      for (const el of [dot, ring]) {
+        if (el.matches(":popover-open")) {
+          el.hidePopover();
+          el.showPopover();
+        }
+      }
+    };
+    const onToggle = (event: Event) => {
+      const target = event.target;
+      if (target instanceof HTMLDialogElement && target.open) {
+        requestAnimationFrame(raise);
+      }
+    };
+    document.addEventListener("toggle", onToggle, true);
 
     let shown = false;
     const onMove = (e: MouseEvent) => {
@@ -39,14 +64,14 @@ export function Cursor() {
 
     const onOver = (e: MouseEvent) => {
       const target = e.target as Element | null;
-      if (target?.closest?.("a, button, [data-frame], dialog, .ri-row")) {
+      if (target?.closest?.("a, button, [data-frame], .ri-row")) {
         gsap.to(ring, { scale: 0.55, duration: 0.3, ease: "power3" });
         gsap.to(dot, { scale: 0.5, duration: 0.3 });
       }
     };
     const onOut = (e: MouseEvent) => {
       const target = e.target as Element | null;
-      if (target?.closest?.("a, button, [data-frame], dialog, .ri-row")) {
+      if (target?.closest?.("a, button, [data-frame], .ri-row")) {
         gsap.to(ring, { scale: 1, duration: 0.4, ease: "power3" });
         gsap.to(dot, { scale: 1, duration: 0.4 });
       }
@@ -59,6 +84,10 @@ export function Cursor() {
       window.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseover", onOver, true);
       document.removeEventListener("mouseout", onOut, true);
+      document.removeEventListener("toggle", onToggle, true);
+      for (const el of [dot, ring]) {
+        if (el.matches(":popover-open")) el.hidePopover();
+      }
       delete root.dataset.cursor;
     };
   }, []);
@@ -67,13 +96,15 @@ export function Cursor() {
     <>
       <div
         ref={dotRef}
+        popover="manual"
         aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-[90] h-1 w-1 rounded-full bg-bone opacity-0"
+        className="aperture aperture-dot"
       />
       <div
         ref={ringRef}
+        popover="manual"
         aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-[90] h-7 w-7 rounded-full border border-bone/80 opacity-0 mix-blend-difference"
+        className="aperture aperture-ring"
       />
     </>
   );

@@ -182,6 +182,44 @@ summary,
   }
 }
 
+/* The cursor is a manual popover so it can sit in the top layer above an
+   opened ticket. These rules undo the popover defaults and keep it inert. */
+.aperture {
+  position: fixed;
+  inset: auto;
+  left: 0;
+  top: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.aperture::backdrop {
+  display: none;
+}
+
+.aperture-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-bone);
+  mix-blend-mode: difference;
+}
+
+.aperture-ring {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-bone) 80%, transparent);
+  mix-blend-mode: difference;
+}
+
 /* ---------------------------------------------------------------------------
    Projector motion
 --------------------------------------------------------------------------- */
