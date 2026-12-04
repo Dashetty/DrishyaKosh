@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Category, Video } from "@/types";
+import { thumbnailUrl } from "@/types";
 import { categories } from "@/data/videos";
 import { CATEGORY_SPINE } from "@/lib/reelTokens";
 import { useLenisInstance } from "@/lib/smooth-scroll";
 import { useReducedMotion } from "@/lib/useReducedMotion";
-import { TicketFrame, useThumbFallback } from "./TicketFrame";
+import { TicketFrame } from "./TicketFrame";
 import "./reelIndex.css";
 
 /**
@@ -62,9 +63,16 @@ function ReelRow({
   onOpen: (index: number) => void;
   onFocus: (index: number) => void;
 }) {
-  const { src, onError } = useThumbFallback(video.youtubeId);
+  const [preview, setPreview] = useState<string | null>(null);
   const cat = categoryBySlug.get(video.category) ?? categories[0];
   const spine = CATEGORY_SPINE[video.category];
+
+  // The preview is invisible until the row is hovered or focused, so loading
+  // stills for every row on page load was pure waste: eight requests, five of
+  // them 1280×720, decoded to show a 96–144px box. Fetch the 320px still on
+  // intent instead; that is the box's own 2x size, so it stays sharp.
+  const armPreview = () =>
+    setPreview((current) => current ?? thumbnailUrl(video.youtubeId, "mq"));
 
   return (
     <li>
@@ -72,7 +80,11 @@ function ReelRow({
         type="button"
         data-ri-row=""
         onClick={() => onOpen(index)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") armPreview();
+        }}
         onFocus={(e) => {
+          armPreview();
           if (e.currentTarget.matches(":focus-visible")) onFocus(index);
         }}
         aria-label={`Open ticket for ${video.title}, ${video.creator}`}
@@ -102,16 +114,17 @@ function ReelRow({
           </span>
 
           <span className="ri-trail flex items-center justify-end gap-[clamp(0.6rem,1vw,1rem)]">
-            <span className="ri-preview block w-[clamp(6rem,8vw,9rem)] shrink-0 opacity-0 transition-opacity duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                onError={onError}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="aspect-video w-full object-cover"
-              />
+            <span className="ri-preview block aspect-video w-[clamp(6rem,8vw,9rem)] shrink-0 opacity-0 transition-opacity duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100">
+              {preview && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={preview}
+                  alt=""
+                  loading="eager"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              )}
             </span>
             <span className={`ri-tag ${spine.accent}`}>
               {cat.number} {cat.title.toUpperCase()}
