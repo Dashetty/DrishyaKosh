@@ -10,5 +10,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project rules
 
+- Always use the `simple-english` skill for all chat replies and document writing.
 - Never remove existing content, branded display type, typography treatments, named labels, category colours, icons, or other recognisable design elements during a refactor unless the user explicitly asks for that change. If a change seems to require removal, stop and ask first.
 - Preserve explicit branded-font utilities in markup, such as `font-display`, when moving or restructuring elements. Do not rely only on a CSS class to carry that intent.
