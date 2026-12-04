@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     // sRGB equivalent of --color-ink; manifests parse hex, not CSS colors
-    background_color: "#0d0a07",
-    theme_color: "#0d0a07",
+    background_color: "#140c07",
+    theme_color: "#140c07",
     lang: "en",
     icons: [
       {

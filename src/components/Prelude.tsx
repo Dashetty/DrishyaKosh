@@ -253,7 +253,7 @@ export function Prelude() {
       ref={rootRef}
       id="prelude"
       aria-label="Introduction"
-      className="prelude relative isolate z-10 bg-ink"
+      className="prelude relative isolate z-10 bg-landing"
     >
       {/* The card below rides over this panel, and the panel stays put for
           exactly that one viewport of travel (see the `data-intro-cover`

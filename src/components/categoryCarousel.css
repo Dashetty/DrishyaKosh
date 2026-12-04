@@ -193,7 +193,7 @@
   font: inherit;
   cursor: pointer;
   color: var(--color-bone);
-  background: oklch(0.148 0.009 65 / 0.6);
+  background: oklch(0.165 0.018 60 / 0.6);
   border: 1px solid var(--color-hairline);
   border-radius: 50%;
   font-size: 18px;

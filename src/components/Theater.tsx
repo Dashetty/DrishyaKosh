@@ -175,7 +175,7 @@ export function Theater() {
       ref={rootRef}
       data-hero-scrub=""
       aria-label="DrishyaKosh — the archive's opening title plate"
-      className={`relative isolate z-10 bg-ink ${
+      className={`relative isolate z-10 bg-landing ${
         staticCard ? "min-h-[100svh]" : "min-h-[200svh]"
       }`}
     >

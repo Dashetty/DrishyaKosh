@@ -94,23 +94,29 @@
 }
 
 @theme {
-  --color-ink: oklch(0.148 0.009 65);
-  --color-ink-2: oklch(0.2 0.022 70);
-  --color-bone: oklch(0.915 0.04 88);
+  --color-ink: oklch(0.165 0.018 60);
+  --color-ink-2: oklch(0.235 0.028 62);
+  --color-bone: oklch(0.925 0.055 85);
   --color-bone-dim: oklch(0.74 0.052 80);
-  /* 6.07:1 on ink (WCAG AA for the 0.55–0.75rem meta labels it dresses;
-     APCA −46.5 — was oklch(0.6 …) = 5.0:1 / −39, dissolving on the near-black ground) */
-  --color-smoke: oklch(0.65 0.05 75);
+  /* 6.70:1 on ink (WCAG AA for the 0.55–0.75rem meta labels it dresses;
+     APCA was not remeasured for this palette experiment) */
+  --color-smoke: oklch(0.68 0.062 72);
   --color-amber: oklch(0.775 0.13 78);
   --color-signal: oklch(0.628 0.258 29.2);
+  /* the label red lifted for the red ground: 6.20:1 on landing, where the
+     base signal measures 4.16:1 and only holds at large size */
+  --color-signal-lift: oklch(0.72 0.174 22);
   /* CINEMA / SHORT FILMS spines — teal and terracotta-leaning rust (ADR:
      4 distinct saturated hues at one L, 60–80% of each hue's max chroma) */
   --color-teal: oklch(0.66 0.099 195);
   --color-rust: oklch(0.66 0.125 42);
   --color-hairline: oklch(0.915 0.04 88 / 0.16);
+  /* Experiment 3: landing ground, "Red whisper" #3b0f16 — chosen from the
+     nine-ground board. Bone 13.31:1, smoke 5.72:1 on it. */
+  --color-landing: oklch(0.245 0.07 14);
 
   /* Paper shadows — a deeper, cooler black than the page (hue 240 vs the
-     ink's 65), so tickets float above the warm charcoal. One place to tune. */
+     ink's 60), so tickets float above the warm charcoal. One place to tune. */
   --shadow-paper:
     0 44px 90px -26px oklch(0.06 0.015 240 / 0.92),
     0 14px 38px -14px oklch(0.06 0.015 240 / 0.72);
@@ -366,8 +372,8 @@ html.projector-hold-native {
   background: radial-gradient(
     120% 90% at 50% 45%,
     transparent 52%,
-    oklch(0.148 0.009 65 / 0.65) 88%,
-    oklch(0.148 0.009 65 / 0.9) 100%
+    oklch(0.165 0.018 60 / 0.65) 88%,
+    oklch(0.165 0.018 60 / 0.9) 100%
   );
   pointer-events: none;
 }
@@ -377,9 +383,9 @@ html.projector-hold-native {
 .frame-scrim {
   background: linear-gradient(
     to top,
-    oklch(0.148 0.009 65 / 0.92) 0%,
-    oklch(0.148 0.009 65 / 0.78) 28%,
-    oklch(0.148 0.009 65 / 0.35) 62%,
+    oklch(0.165 0.018 60 / 0.92) 0%,
+    oklch(0.165 0.018 60 / 0.78) 28%,
+    oklch(0.165 0.018 60 / 0.35) 62%,
     transparent 100%
   );
 }
@@ -407,8 +413,8 @@ html.projector-hold-native {
   background: radial-gradient(
     120% 90% at 50% 45%,
     transparent 52%,
-    oklch(0.148 0.009 65 / 0.6) 88%,
-    oklch(0.148 0.009 65 / 0.88) 100%
+    oklch(0.165 0.018 60 / 0.6) 88%,
+    oklch(0.165 0.018 60 / 0.88) 100%
   );
   pointer-events: none;
 }
@@ -706,7 +712,7 @@ html.intro-pending [data-intro-overlay] {
 
 /* Watch lightbox backdrop */
 dialog::backdrop {
-  background: oklch(0.148 0.009 65 / 0.85);
+  background: oklch(0.165 0.018 60 / 0.85);
   backdrop-filter: blur(4px);
 }
 
@@ -747,7 +753,7 @@ dialog::backdrop {
   }
   @starting-style {
     dialog[open]::backdrop {
-      background-color: oklch(0.148 0.009 65 / 0);
+      background-color: oklch(0.165 0.018 60 / 0);
       backdrop-filter: blur(0);
     }
   }
