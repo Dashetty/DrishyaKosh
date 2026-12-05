@@ -27,6 +27,22 @@ The full table, the reason for each value and the revert steps live in
 `docs/color-experiment.md`, section "Experiment 3". Read that first. Do not
 duplicate the numbers here, because two copies drift.
 
+## Landing texture (waiting for sign off)
+
+The landing ground now carries a printed texture, drawn in CSS with two grey
+turbulence layers mixed at soft light: a 200px fine tooth and a 700px paper
+fibre. It is scoped to `.prelude::before`, so it never touches the rest of the
+page.
+
+Measured: the ground's mean stays at 64.9 against 64.4 without, while single
+pixels move between `rgb(50, 15, 21)` and `rgb(81, 31, 41)`. Worst-case text
+contrast on the lightest patch: `smoke` 4.61, `bone-dim` 5.76, `amber` 6.46,
+`hand-mark` 7.01, `bone` 10.64.
+
+TEMPORARY: `?tex=off|fine|fibre|both` picks a layer. Both is the default. The
+query effect in `Prelude.tsx` and the `[data-tex]` selectors go once the owner
+picks.
+
 ## Cleanup and grain (this round)
 
 Ten files left the tree because no route reached them: `Hero`, `ReelCarousel`

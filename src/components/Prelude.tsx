@@ -47,6 +47,14 @@ export function Prelude() {
   const reduced = useReducedMotion();
   const lenis = useLenisInstance();
 
+  /* TEMPORARY: ?tex=off|fine|fibre|both picks the ground texture layer, so the
+     owner can judge the choices on the real page instead of on swatches.
+     Delete this effect with the `.prelude::before` rules in globals.css. */
+  useEffect(() => {
+    const tex = new URLSearchParams(window.location.search).get("tex");
+    if (tex) rootRef.current?.setAttribute("data-tex", tex);
+  }, []);
+
   /* Should the card ride over this panel? Only if the panel is one viewport
      tall — that is, if the intro fits the screen. Measured, not guessed: on a
      phone the intro is ~40% taller than the viewport, and pinning it would
@@ -253,6 +261,7 @@ export function Prelude() {
       ref={rootRef}
       id="prelude"
       aria-label="Introduction"
+      data-tex="both"
       className="prelude relative isolate z-10 bg-landing"
     >
       {/* The card below rides over this panel, and the panel stays put for
