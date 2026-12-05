@@ -10,10 +10,9 @@ import type { Category } from "@/types";
 
 /**
  * The page composition: intro panel → opening card → the video list → footer.
- * The carousel, linear strip (ReelStrip/Intertitle), taffy Hero, chooser and
- * fixed SiteNav are unwired; those files remain for history.
  * Selection state lives here so the header tabs, ?category= deep links and
- * the Footer's category rows all drive the same filter — no scroll gliding.
+ * the Footer's category rows all drive the same filter, with no scroll
+ * gliding.
  */
 export default function Home() {
   const [active, setActive] = useState<Category | null>(null);

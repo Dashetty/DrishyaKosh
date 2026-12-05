@@ -20,8 +20,7 @@ import "./reelIndex.css";
  * are written to each row's content from the pin's single onUpdate, and the
  * coloured spine stays outside that content so it never blurs.
  *
- * The Reel Mark lives in this header now, one instance in flow, and the
- * fixed SiteNav stays unwired.
+ * The Reel Mark lives in this header, one instance in flow.
  */
 
 const FADE_ZONE = 0.30;
