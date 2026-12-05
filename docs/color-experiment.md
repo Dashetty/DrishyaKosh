@@ -213,3 +213,60 @@ Revert: set the three spans in `Prelude.tsx` back to `text-signal`, remove
 The simplest revert is to restore the files changed after `d8c7560`. The exact
 baseline values are listed above. The experiment deliberately avoids touching
 content, type, layout or motion, so reverting the color values is sufficient.
+
+---
+
+## Experiment 5: one hue, two exposures
+
+Status: not started. This is the next colour task.
+
+The page should run on two grounds that trade places. The landing and the
+loader take ground A. The archive, the ticket and the footer take ground B.
+Both grounds come from one hue, so the page reads as one film stock at two
+exposures, not as two colours.
+
+### Fixed
+
+- Hue `H` stays constant across both grounds.
+- Ground A carries `bone`, `bone-dim`, `smoke`, `amber` and `hand-mark`.
+- Ground B carries `bone`, `bone-dim`, `smoke` and `amber`.
+- Signal red stays on the plate only, so it does not enter this test.
+
+### Variants
+
+Six pairs, built from three separations and two directions.
+
+| Pair | Separations | Direction |
+| --- | --- | --- |
+| 1 | `ΔL 0.05` | A lighter than B |
+| 2 | `ΔL 0.05` | A darker than B |
+| 3 | `ΔL 0.12` | A lighter than B |
+| 4 | `ΔL 0.12` | A darker than B |
+| 5 | `ΔL 0.20` | A lighter than B |
+| 6 | `ΔL 0.20` | A darker than B |
+
+Chroma moves with lightness, not against it, so the higher step keeps its
+colour instead of washing out.
+
+### What the board shows
+
+Each pair is one row with three parts.
+
+1. A landing block on ground A, carrying the hand marks, the meta labels and a
+   body line.
+2. An archive block on ground B, carrying a category chip, a title and a
+   meta line.
+3. A hard 1:1 boundary where the two grounds meet. The seam is the failure
+   point: a bad pair reads as two pages stapled together.
+
+Each row reports the rendered ratio for every text step on both grounds, and
+the `ΔL` in L* terms, so the pair that reads as two exposures shows its number.
+
+### What decides it
+
+- Every text step passes large-text AA on its own ground.
+- The seam reads as a change of exposure, not a change of colour.
+- The pair holds at hue `H` chosen by eye on the rendered page, not on a chart.
+
+Revert: the board is a temporary component; delete it and the block that mounts
+it, and keep the two ground tokens it settles.

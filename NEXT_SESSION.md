@@ -36,6 +36,12 @@ because `ReelIndex` renders it. `public/hero/ruby-smiley.webp` is gone with the
 smiley. Dead CSS went too: the Nimbus faces, `--font-plate`, `.duotone*`,
 `.frame-scrim`, `.deg-slot`, `.anim-flicker`, `.anim-leak`.
 
+The loader now sits on `landing`, so the first paint and the page share one
+ground. Measured, the loader renders `rgb(59, 15, 22)`, which is `#3b0f16`.
+
+`scripts/optimize-theater.mjs` and `scripts/optimize-hero-frame.mjs` are
+deleted; both only produced assets for the removed components.
+
 `Grain.tsx` now runs at 9 percent with the `anim-grain` step animation, on a
 sheet that overhangs every edge by 8 percent. It lifts the page by about five
 levels out of 255, so it is visible. The decision to keep or drop it is open.
@@ -75,7 +81,9 @@ levels out of 255, so it is visible. The decision to keep or drop it is open.
    Reduced motion uses opacity only for 120ms. `holdManaged` and focus return
    stay as they are. This was not touched today.
 
-5. **Colour system for the next pass.** The intent is two grounds that trade
+5. **Colour system for the next pass.** Build the board in
+   `docs/color-experiment.md` Experiment 5 first: one hue, six lightness pairs,
+   measured on rendered pixels. Choose the hue from that board, not from a chart. The intent is two grounds that trade
    places: the landing and the loader share one, the title card and the archive
    share the other. A second idea is to make the two grounds one hue at two
    lightness steps. Today the loader is `ink` (`#140c07`) and the landing is

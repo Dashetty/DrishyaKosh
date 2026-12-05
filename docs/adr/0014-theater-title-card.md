@@ -56,7 +56,7 @@ the way one title card follows another.
   than the `--color-amber` UI accent — lit metal, not interface gold).
 - Assets live in `public/HeroSection/` (raw generations) and
   `public/HeroSection/opt/` (AVIF/WebP delivery files, ~450 KB total,
-  emitted by `scripts/optimize-theater.mjs`; the curtain is preloaded).
+  emitted by `scripts/optimize-theater.mjs` (script removed with the Theater component in the 2026-12 cleanup); the curtain is preloaded).
 - The card owns `[data-hero-scrub]`, so the Reel Mark's zone ladder carries
   over — but the `scrub` zone parks again (like the footer), and the mark's
   home over the theater is the card's own crest (`.theater-crest`, same

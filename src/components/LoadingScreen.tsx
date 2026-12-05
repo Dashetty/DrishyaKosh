@@ -259,7 +259,11 @@ export function LoadingScreen() {
     >
       <span className="sr-only">Loading Drishyakosh</span>
 
-      <div data-loader-bg aria-hidden className="absolute inset-0 bg-ink" />
+      <div
+        data-loader-bg
+        aria-hidden
+        className="absolute inset-0 bg-landing"
+      />
 
       <div className="loader-stage" aria-hidden>
         <div
