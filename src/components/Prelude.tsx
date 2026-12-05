@@ -273,18 +273,19 @@ export function Prelude() {
           >
             Drishyakosh
           </p>
-          {/* solid bone pill + signal-red arrow disc: the same ink / bone / red
-              grammar as the hero below, and as tall as the centre mark */}
+          {/* solid bone pill, warming to amber on hover, over an ink arrow
+              disc. Amber is the page's second accent (the hand marks), so the
+              pill lights up in the palette instead of jumping to signal red */}
           <button
             type="button"
             onClick={goToArchive}
             data-prelude-in=""
             data-prelude-first=""
-            className="group inline-flex h-11 items-center gap-2 rounded-full bg-bone ps-3.5 pe-1.5 font-display text-[0.64rem] leading-none font-medium tracking-[0.16em] text-ink uppercase transition-[background-color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-signal active:scale-[0.97] md:h-12 md:gap-4 md:ps-6 md:pe-1.5 md:text-[0.82rem] md:tracking-[0.22em]"
+            className="group inline-flex h-11 items-center gap-2 rounded-full bg-bone ps-3.5 pe-1.5 font-display text-[0.64rem] leading-none font-medium tracking-[0.16em] text-ink uppercase transition-[background-color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-amber active:scale-[0.97] md:h-12 md:gap-4 md:ps-6 md:pe-1.5 md:text-[0.82rem] md:tracking-[0.22em]"
             style={{ opacity: fade }}
           >
             Archive
-            <span className="grid size-8 place-items-center rounded-full bg-ink text-bone transition-colors duration-200 group-hover:text-signal md:size-9">
+            <span className="grid size-8 place-items-center rounded-full bg-ink text-bone transition-colors duration-200 group-hover:text-amber md:size-9">
               <svg
                 aria-hidden
                 viewBox="0 0 16 16"

@@ -311,14 +311,6 @@ html.projector-hold-native {
   -webkit-mask-composite: source-in;
 }
 
-/* Hairline rules */
-.hairline-t {
-  border-top: 1px solid var(--color-hairline);
-}
-.hairline-b {
-  border-bottom: 1px solid var(--color-hairline);
-}
-
 /* Hand-written marks on the red ground — the mark colour comes from the
    token utilities, this class only seats the letterform. The shadow darkens
    the ground under the stroke by about 24%, which is what gives it an edge. */
@@ -671,32 +663,6 @@ dialog::backdrop {
   }
 }
 
-@layer utilities {
-  .animation-delay-400 {
-    animation-delay: 0.4s;
-  }
-  .animation-delay-800 {
-    animation-delay: 0.8s;
-  }
-}
-
-/* Halftone in the hero — a screen-printed poster tooth on the signal wall
-   (ADR-0013): a fine ink dot matrix, static per ADR-0004's texture rules.
-   Sits at -z-10 inside the hero's isolate: above the wall's own red,
-   below the wedge and the wordmark composition. */
-.hero-halftone {
-  position: absolute;
-  inset: 0;
-  z-index: -10;
-  pointer-events: none;
-  background-image: radial-gradient(
-    circle,
-    var(--color-ink) 1.05px,
-    transparent 1.65px
-  );
-  background-size: 10px 10px;
-  opacity: 0.08;
-}
 
 /* Top offset: the Archive's header row and the Prelude's corner chrome
    (wordmark left, ARCHIVE right) hang from the same guideline. */

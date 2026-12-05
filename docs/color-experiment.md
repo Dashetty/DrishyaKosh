@@ -270,3 +270,22 @@ the `ΔL` in L* terms, so the pair that reads as two exposures shows its number.
 
 Revert: the board is a temporary component; delete it and the block that mounts
 it, and keep the two ground tokens it settles.
+
+## Hover grammar
+
+Signal red stays on the plate and on the first Category spine. It never
+appears as a response to a pointer, because at `4.16:1` on the ground it clips
+to pure red and shouts louder than the content it belongs to.
+
+Interactive hover moves inside the warm family instead. The Archive pill rests
+on `bone` and warms to `amber`, and its arrow disc takes the same amber.
+
+| State | Pill | Ink text on pill | Pill against the ground |
+| --- | --- | --- | --- |
+| Rest | `bone` | `15.47:1` | `13.26:1` |
+| Hover | `amber` | `9.39:1` | `8.05:1` |
+
+The arrow disc sits at `ink`, one step off the ground, so it reads as a hole in
+the pill rather than as a second shape. Its glyph measures `15.47:1` at rest
+and `9.39:1` on hover, which are the same two numbers as the pill's own text
+because the glyph takes the pill's colour on each state.
