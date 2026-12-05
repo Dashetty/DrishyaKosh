@@ -79,8 +79,8 @@ export default function FrameLab() {
             Four ways to put the viewfinder on the portrait
           </h1>
           <p className="mt-4 max-w-[38rem] text-[0.86rem] leading-[1.6] text-smoke">
-            Each card below is the live portrait block at the size it has on
-            this screen: 255 by 319 pixels on a phone, 336 by 420 pixels from
+            Each card below is the live portrait block at its real size on this
+            screen: about 255 by 320 pixels on a phone, 336 by 420 pixels from
             768 wide. The red ground, the portrait grade and the tape strips
             are the real ones.
           </p>

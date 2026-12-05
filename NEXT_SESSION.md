@@ -27,21 +27,19 @@ The full table, the reason for each value and the revert steps live in
 `docs/color-experiment.md`, section "Experiment 3". Read that first. Do not
 duplicate the numbers here, because two copies drift.
 
-## Landing texture (waiting for sign off)
+## Landing texture (signed off)
 
-The landing ground now carries a printed texture, drawn in CSS with two grey
-turbulence layers mixed at soft light: a 200px fine tooth and a 700px paper
-fibre. It is scoped to `.prelude::before`, so it never touches the rest of the
-page.
+The landing ground carries a printed tooth, drawn in CSS: one grey turbulence
+tile at 200px, mixed at soft light under the content, so the red keeps its hue
+and only its exposure moves. It is scoped to `.prelude::before` and never
+touches the rest of the page. The owner picked this one from four mixes.
 
-Measured: the ground's mean stays at 64.9 against 64.4 without, while single
-pixels move between `rgb(50, 15, 21)` and `rgb(81, 31, 41)`. Worst-case text
-contrast on the lightest patch: `smoke` 4.61, `bone-dim` 5.76, `amber` 6.46,
-`hand-mark` 7.01, `bone` 10.64.
+Measured at the shipped strength of 0.55: single pixels move between
+`rgb(49, 16, 21)` and `rgb(80, 30, 40)`, a 31 level swing, where the old grain
+managed 7. Worst-case text contrast on the lightest patch: `smoke` 4.67,
+`bone-dim` 5.83, `amber` 6.54, `hand-mark` 7.10, `bone` 10.78. All pass.
 
-TEMPORARY: `?tex=off|fine|fibre|both` picks a layer. Both is the default. The
-query effect in `Prelude.tsx` and the `[data-tex]` selectors go once the owner
-picks.
+One lever, `--tex-strength` on `.prelude`, currently 0.55.
 
 ## Cleanup and grain (this round)
 
