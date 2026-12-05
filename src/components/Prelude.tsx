@@ -315,7 +315,7 @@ export function Prelude() {
             >
               <WordsStagger
                 delay={1.1}
-                className="block -me-[0.14em] font-hand text-[clamp(1.35rem,2.4vw,2rem)] text-signal"
+                className="block -me-[0.14em] font-hand hand-mark text-hand-mark text-[clamp(1.35rem,2.4vw,2rem)]"
               >
                 i am
               </WordsStagger>
@@ -341,7 +341,7 @@ export function Prelude() {
                 <span
                   aria-hidden
                   data-prelude-first=""
-                  className="-rotate-6 font-hand text-[clamp(1.3rem,2.4vw,2rem)] text-signal"
+                  className="-rotate-6 font-hand hand-mark text-hand-mark text-[clamp(1.3rem,2.4vw,2rem)]"
                   style={{ opacity: fade }}
                 >
                   Hello
@@ -349,27 +349,11 @@ export function Prelude() {
                 <span
                   aria-hidden
                   data-prelude-first=""
-                  className="-rotate-2 font-hand text-[clamp(1.3rem,2.4vw,2rem)] text-signal"
+                  className="-rotate-2 font-hand hand-mark text-hand-mark text-[clamp(1.3rem,2.4vw,2rem)]"
                   style={{ opacity: fade }}
                 >
                   there
                 </span>
-                {/* the ruby smiley sits beside the label in place of the old
-                    hand-drawn arrow. It is decorative; the sr-only line above
-                    carries the accessible name */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  aria-hidden
-                  data-prelude-first=""
-                  src="/hero/ruby-smiley.webp"
-                  alt=""
-                  width={192}
-                  height={192}
-                  loading="eager"
-                  decoding="async"
-                  className="-mt-1 ms-1 size-10 rotate-6 object-contain md:size-12"
-                  style={{ opacity: fade }}
-                />
               </p>
 
               <div
@@ -389,21 +373,6 @@ export function Prelude() {
                   data-prelude-node=""
                   className="absolute -right-6 -bottom-4 z-20 block h-6 w-20 rotate-[6deg] bg-bone/25"
                 />
-                {/* hand-drawn 8-point star on the bottom-left corner */}
-                <svg
-                  aria-hidden
-                  data-prelude-node=""
-                  className="absolute -bottom-5 -left-7 z-20 h-14 w-14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                >
-                  <path
-                    d="M12 1.5V22.5M1.5 12H22.5M4.7 4.7L19.3 19.3M19.3 4.7L4.7 19.3"
-                    stroke="var(--color-signal)"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
 
                 <div className="relative z-10 w-[min(19rem,66vw)] overflow-hidden rounded-[1.9rem] border border-bone/25 shadow-paper md:w-[21rem]">
                   <picture>

@@ -27,13 +27,26 @@ The full table, the reason for each value and the revert steps live in
 `docs/color-experiment.md`, section "Experiment 3". Read that first. Do not
 duplicate the numbers here, because two copies drift.
 
+## Cleanup and grain (this round)
+
+Ten files left the tree because no route reached them: `Hero`, `ReelCarousel`
+and `categoryCarousel.css`, `SiteNav`, `ReelStrip`, `Intertitle`,
+`CategoryChooser`, `Theater`, `Sprockets`, `WatchModal`. `TicketFrame` stays
+because `ReelIndex` renders it. `public/hero/ruby-smiley.webp` is gone with the
+smiley. Dead CSS went too: the Nimbus faces, `--font-plate`, `.duotone*`,
+`.frame-scrim`, `.deg-slot`, `.anim-flicker`, `.anim-leak`.
+
+`Grain.tsx` now runs at 9 percent with the `anim-grain` step animation, on a
+sheet that overhangs every edge by 8 percent. It lifts the page by about five
+levels out of 255, so it is visible. The decision to keep or drop it is open.
+
 ## New and changed files
 
 | File | Role |
 | --- | --- |
 | `src/app/globals.css` | Ground token, neutral tokens, new `--color-signal-lift` |
-| `src/components/PaletteBoard.tsx` | **Temporary** palette sheet, no picker logic |
-| `src/components/Footer.tsx` | One marked block mounts the sheet |
+| `src/components/SectionPaletteBoard.tsx` | **Temporary** section-palette study, three directions |
+| `src/components/Footer.tsx` | One marked block mounts the study |
 | `src/components/Prelude.tsx` | `bg-ink` to `bg-landing` on the intro section |
 | `src/components/Theater.tsx` | `bg-ink` to `bg-landing` (still unwired) |
 | `src/app/layout.tsx`, `src/app/manifest.ts` | Theme colour follows the new ink |
@@ -44,21 +57,16 @@ duplicate the numbers here, because two copies drift.
 
 ## Open decisions
 
-1. **Which red for the hand-written labels.** `i am`, `Hello` and `there` use
-   `--color-signal`. On the red ground that measures `4.16:1`, so it holds only
-   at large size and reads as tone on tone. `--color-signal-lift`
-   (`oklch(0.72 0.174 22)`, `#ff7072`, `6.20:1`) is the proposed swap for those
-   three labels only. The plate and the category chips keep the base signal.
-   The scale and the hairline numbers come from `docs/color-experiment.md`.
-   To apply: change `text-signal` to `text-signal-lift` on the three spans in
-   `Prelude.tsx` (around lines 318, 344 and 352 at the time of writing).
+1. **Hand-written marks: settled.** All three marks use one token,
+   `--color-hand-mark` (`oklch(0.791 0.134 79.5)`, `#e8b04a`), with the
+   `.hand-mark` shadow. Rendered `8.24:1` on the ground. The lifted red, the
+   ruby smiley and the hand-drawn star are gone.
 2. **Two proposed ground steps.** `--color-landing-deep` (`#24080c`) and
    `--color-landing-raised` (`#4d1a22`) appear on the sheet, but no markup
    consumes them yet. Add them to `globals.css` only when a role needs them.
-3. **Remove the sheet.** It is temporary and ships with the page. When the
-   palette is signed off, delete `src/components/PaletteBoard.tsx` and the
-   block marked `TEMPORARY palette test` in `Footer.tsx`. Then drop the
-   "Experiment 3" section from the doc.
+3. **Remove the study.** It is temporary and ships with the page. When a
+   direction is chosen, delete `src/components/SectionPaletteBoard.tsx` and the
+   marked block in `Footer.tsx`. Then drop experiments 3 and 4 from the doc.
 4. **Carried over: plan 0013, dialog exit.** A CSS-only exit still does not
    fade in Chromium, because opacity freezes at `1` after `dialog[open]` goes
    false. The plan is a JS close class: intercept Esc and backdrop, add
@@ -66,6 +74,13 @@ duplicate the numbers here, because two copies drift.
    `cubic-bezier(0.23, 1, 0.32, 1)`, then call `dlg.close()` and `onClose()`.
    Reduced motion uses opacity only for 120ms. `holdManaged` and focus return
    stay as they are. This was not touched today.
+
+5. **Colour system for the next pass.** The intent is two grounds that trade
+   places: the landing and the loader share one, the title card and the archive
+   share the other. A second idea is to make the two grounds one hue at two
+   lightness steps. Today the loader is `ink` (`#140c07`) and the landing is
+   `red whisper` (`#3b0f16`), while the title card plate is cream paper and the
+   archive is `ink`. Nothing changes until the pairing is chosen.
 
 ## Verification state at handoff
 

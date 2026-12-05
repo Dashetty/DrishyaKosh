@@ -19,22 +19,6 @@
   font-style: normal;
   font-display: swap;
 }
-/* Nimbus Sans — retained for the retired Swiss poster (ADR-0015). The
-   opening card (ADR-0017) does not use it, so nothing downloads it. */
-@font-face {
-  font-family: "Nimbus Sans";
-  src: url("/fonts/nimbus-sans-regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: "Nimbus Sans";
-  src: url("/fonts/nimbus-sans-bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: block;
-}
 /* P22 Parrish Roman ships one face; the italic face is registered against the
    same file so italic text resolves to a real face instead of a synthesized
    oblique — that lets font-synthesis: none stay global below. */
@@ -106,6 +90,11 @@
   /* the label red lifted for the red ground: 6.20:1 on landing, where the
      base signal measures 4.16:1 and only holds at large size */
   --color-signal-lift: oklch(0.72 0.174 22);
+  /* the hand-written marks on the red ground. #e8b04a, 8.48:1 on #3b0f16,
+     one step above --color-amber so the hand writing on the landing ground
+     reads brighter than the amber used inside the copy. Chosen on review:
+     the lifted red (#f77586) read pink. */
+  --color-hand-mark: oklch(0.791 0.134 79.5);
   /* CINEMA / SHORT FILMS spines — teal and terracotta-leaning rust (ADR:
      4 distinct saturated hues at one L, 60–80% of each hue's max chroma) */
   --color-teal: oklch(0.66 0.099 195);
@@ -124,9 +113,6 @@
   --shadow-dialog: 0 40px 120px oklch(0.06 0.015 240 / 0.9);
 
   --font-display: "Unbounded", sans-serif;
-  /* Retained for the retired Swiss poster (ADR-0015); the opening card
-     (ADR-0017) sets P22 Parrish instead */
-  --font-plate: "Nimbus Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-meta: "NeueBrucke", "Arial Narrow", "Helvetica Neue", sans-serif;
   --font-body: "NB International", "Helvetica Neue", Arial, sans-serif;
   --font-quote: "P22 Parrish Roman", Palatino, Georgia, serif;
@@ -170,7 +156,6 @@ body {
 a,
 button,
 summary,
-.deg-slot,
 [data-frame] {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -259,60 +244,9 @@ summary,
   }
 }
 
-/* Projector lamp breathes — slow, irregular, never smooth */
-@keyframes flicker {
-  0% {
-    opacity: 1;
-  }
-  7% {
-    opacity: 0.992;
-  }
-  9% {
-    opacity: 1;
-  }
-  23% {
-    opacity: 0.985;
-  }
-  24% {
-    opacity: 0.996;
-  }
-  38% {
-    opacity: 1;
-  }
-  53% {
-    opacity: 0.988;
-  }
-  54% {
-    opacity: 1;
-  }
-  71% {
-    opacity: 0.986;
-  }
-  72% {
-    opacity: 0.995;
-  }
-  88% {
-    opacity: 0.99;
-  }
-  89% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.anim-grain {
-  animation: grain 0.9s steps(8, end) infinite;
-}
-.anim-flicker {
-  animation: flicker 9s linear infinite;
-}
 
 /* Projector hold — the film stops while the lightbox is open */
-.projector-hold .anim-grain,
-.projector-hold .anim-flicker,
-.projector-hold .anim-leak {
+.projector-hold .anim-grain {
   animation-play-state: paused;
 }
 
@@ -326,9 +260,7 @@ html.projector-hold-native {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-grain,
-  .anim-flicker,
-  .anim-leak {
+  .anim-grain {
     animation: none !important;
   }
 }
@@ -337,58 +269,6 @@ html.projector-hold-native {
    Film treatments
 --------------------------------------------------------------------------- */
 
-/* Duotone grade — one film stock across the whole archive; lifts on hover */
-.duotone img {
-  filter: grayscale(1) sepia(0.32) contrast(1.05) brightness(0.8) saturate(0.92);
-  transition:
-    filter 0.55s ease,
-    transform 0.8s cubic-bezier(0.2, 0.6, 0.2, 1);
-}
-.duotone:hover img,
-.duotone:focus-within img {
-  filter: none;
-  transform: scale(1.015);
-}
-
-/* Paper-ticket variant — the art panel sits flush on cream (stub → wedge
-   boundary) and the ticket's top/bottom edges, edge-to-edge — no edge
-   melt; the cream paper's own texture provides any needed seam.
-   Same grade + hover lift as .duotone. */
-.duotone-paper img {
-  filter: grayscale(1) sepia(0.32) contrast(1.05) brightness(0.8) saturate(0.92);
-  transition:
-    filter 0.55s ease,
-    transform 0.8s cubic-bezier(0.2, 0.6, 0.2, 1);
-}
-.duotone-paper:hover img,
-.duotone-paper:focus-within img {
-  filter: none;
-  transform: scale(1.015);
-}
-.duotone::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    120% 90% at 50% 45%,
-    transparent 52%,
-    oklch(0.165 0.018 60 / 0.65) 88%,
-    oklch(0.165 0.018 60 / 0.9) 100%
-  );
-  pointer-events: none;
-}
-
-/* Title scrim — dark gradient rising from the frame's bottom edge so the
-   NeueBrucke title reads over any thumbnail */
-.frame-scrim {
-  background: linear-gradient(
-    to top,
-    oklch(0.165 0.018 60 / 0.92) 0%,
-    oklch(0.165 0.018 60 / 0.78) 28%,
-    oklch(0.165 0.018 60 / 0.35) 62%,
-    transparent 100%
-  );
-}
 
 /* ---------------------------------------------------------------------------
    Prelude treatments (ADR-0007)
@@ -405,7 +285,7 @@ html.projector-hold-native {
 .portrait-grade:hover {
   transform: scale(1.015);
 }
-/* the duotone's radial vignette, so the graded photo melts into the ink */
+/* the radial vignette, so the graded photo melts into the ground */
 .portrait-grade::after {
   content: "";
   position: absolute;
@@ -437,6 +317,13 @@ html.projector-hold-native {
 }
 .hairline-b {
   border-bottom: 1px solid var(--color-hairline);
+}
+
+/* Hand-written marks on the red ground — the mark colour comes from the
+   token utilities, this class only seats the letterform. The shadow darkens
+   the ground under the stroke by about 24%, which is what gives it an edge. */
+.hand-mark {
+  text-shadow: 0 1px 2px oklch(0.14 0.06 14 / 0.5);
 }
 
 /* ---------------------------------------------------------------------------

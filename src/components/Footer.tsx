@@ -3,7 +3,7 @@
 import type { Category } from "@/types";
 import { CATEGORY_SPINE } from "@/lib/reelTokens";
 import { useLenisInstance } from "@/lib/smooth-scroll";
-import { PaletteBoard } from "@/components/PaletteBoard";
+import { SectionPaletteBoard } from "@/components/SectionPaletteBoard";
 
 // Module scope: evaluated once per runtime (server render + client hydration
 // both re-evaluate the module fresh, then never again) — so the two agree
@@ -22,7 +22,7 @@ export function Footer({
   onPickCategory,
 }: {
   categories: Category[];
-  /** drives CategoryChooser's pick — re-keys the deck and glides to it */
+  /** re-keys the deck and glides to the picked category */
   onPickCategory?: (category: Category) => void;
 }) {
   const lenis = useLenisInstance();
@@ -99,10 +99,10 @@ export function Footer({
         A personal archive curated by Hardeep Dilip Shetty · {YEAR}
       </p>
 
-      {/* TEMPORARY palette test — delete this line and PaletteBoard.tsx once a
-          landing ground is chosen */}
+      {/* TEMPORARY section-palette study — delete this block and
+          SectionPaletteBoard.tsx once a direction is chosen */}
       <div className="w-full max-w-3xl border-t border-hairline pt-10">
-        <PaletteBoard />
+        <SectionPaletteBoard />
       </div>
     </footer>
   );

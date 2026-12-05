@@ -118,6 +118,96 @@ Revert: set `--color-landing` back to `oklch(0.404 0.143 27.6)` for the old red
 ground, or to `none` and change the two `bg-landing` classes back to `bg-ink`.
 Delete `--color-signal-lift` if the lift is not used.
 
+## Experiment 4: the hand-written marks, measured
+
+The three hand-written marks (`i am`, `Hello`, `there`) used `--color-signal`
+on the red ground. The token pair promised `4.16:1`. The rendered pixels told a
+different story, because the grain sheet covers the page and the hand font has
+thin strokes that antialias into the ground.
+
+Measured glyph core against the rendered ground `#3c1118`, from screenshots at
+3x:
+
+| Mark | Size | Old rendered ink | Old ratio |
+| --- | --- | --- | --- |
+| `i am` | 1.35rem | `#db0606` | 3.14:1 |
+| `Hello` | 1.3rem | `#fe0404` | 4.07:1 |
+| `there` | 1.3rem | `#fe0404` | 4.07:1 |
+
+So the widest word passed large-text AA at the token level and only by a
+whisker on screen, and `i am` sat below it. The complaint that the words
+vanish into the ground was correct.
+
+### What the page uses now
+
+A new token, `--color-hand-mark: oklch(0.72 0.16 14)`, `#f77586`. It keeps the
+ground's own hue (14) and lifts the lightness, so the mark is the same red with
+more light rather than a new colour. Declared against the ground it is
+`6.22:1`; rendered it measures `6.05:1` at 1.35rem and `6.15:1` at 1.3rem.
+
+A `.hand-mark` class in `globals.css` sets that colour and a soft shadow,
+`0 1px 2px oklch(0.14 0.06 14 / 0.5)`. The shadow does not change the glyph
+contrast. It darkens the ground under the stroke by 24%, which is what gives
+the letterform an edge.
+
+The plate, the category chips and the small star beside the portrait keep the
+base `--color-signal`. Only red text on a red ground moved.
+
+### Alternatives shown in the footer study
+
+Six reds, all measured as rendered pixels on the real ground at 2rem:
+
+| Name | Hex | oklch | Rendered |
+| --- | --- | --- | --- |
+| Signal (previous) | `#ff0001` | `0.628 0.258 29.2` | 4.07:1 |
+| Ground lift (chosen) | `#f77586` | `0.72 0.16 14` | 6.15:1 |
+| Lift 22 | `#ff7172` | `0.72 0.174 22` | 6.16:1 |
+| Vermilion | `#fe6652` | `0.70 0.19 30` | 5.67:1 |
+| Ash rose | `#d08789` | `0.70 0.09 18` | 5.89:1 |
+| Rose | `#fd93a7` | `0.78 0.13 8` | 7.73:1 |
+
+Five shadow treatments were measured by comparing the ground under a stroke
+with the open ground beside it:
+
+| Treatment | Shadow | Ground under the stroke |
+| --- | --- | --- |
+| None | `none` | unchanged |
+| Soft (chosen) | `0 1px 2px oklch(0.14 0.06 14 / 0.5)` | 24% darker |
+| Deep | `0 2px 5px oklch(0.10 0.05 14 / 0.75)` | 24% darker, wider |
+| Press | `0 1px 0 oklch(0.11 0.05 14 / 0.85)` | 82% darker, crisp |
+| Halo | `0 0 14px oklch(0.45 0.15 16 / 0.5)` | 12% lighter |
+
+Soft and Deep tie on the number. Soft was chosen because the wider blur of Deep
+reached the letters beside it. Halo brightens the surround, which softens the
+letterform instead of seating it.
+
+### Warm trial on `i am`
+
+On review the lifted red read pink. `i am` now uses
+`--color-hand-mark-warm: oklch(0.791 0.134 79.5)`, `#e8b04a`, which is one
+step above `--color-amber` and joins the amber hand-writing inside the copy.
+The other two marks keep the red.
+
+Measured on the rendered ground: `i am` `8.24:1` in place and `8.33:1` in the
+study at the same size, where the wider words measure `8.34:1`. The two red
+marks stay at `6.11:1` and `6.15:1`. The soft shadow is unchanged.
+
+The footer study now also shows three mixes: red for all three, amber for
+`i am`, and amber for all three.
+
+### Final marks
+
+On review the goldie won for every mark, so all three use one token,
+`--color-hand-mark: oklch(0.791 0.134 79.5)`, `#e8b04a`, at `8.24:1` rendered
+on the ground. `--color-hand-mark-warm` and the lifted red are gone. The shadow
+stays.
+
+The ruby smiley and the hand-drawn star beside the portrait were removed at the
+same time, because both were red marks competing with the ground.
+
+Revert: set the three spans in `Prelude.tsx` back to `text-signal`, remove
+`--color-hand-mark` and `.hand-mark`.
+
 ## Revert
 
 The simplest revert is to restore the files changed after `d8c7560`. The exact
