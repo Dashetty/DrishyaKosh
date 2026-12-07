@@ -41,6 +41,34 @@ managed 7. Worst-case text contrast on the lightest patch: `smoke` 4.67,
 
 One lever, `--tex-strength` on `.prelude`, currently 0.55.
 
+## Portrait frame (signed off)
+
+The landing portrait is now a print inside the viewfinder ring from
+`public/Retro Analog Viewfinder Overlay.png`. The owner picked route 1 from four
+live previews at real size: the cream card of the scan becomes a 4:5 mat with a
+soft inner edge, so the photo melts into the paper. The exposure scale from the
+scan's right margin stays as a decorative strip on the mat's right rim.
+
+The mat is `public/portrait-frame@3x.webp`, 1008 by 1260, 40 KB. It is the cream
+card of the scan (980 by 950 at 66,200) stretched to 4:5, with a window 78 px in
+from the edge and a 9 px blur on the inner edge. The scale is
+`public/portrait-scale@3x.webp`, 36 by 577, 4.8 KB, cut at 1069,471 with an alpha
+edge. It renders 20 by 320 inside a 336 by 420 card, so 5.95% of the width and
+76.2% of the height, and 15 by 245 on a 257 by 321 phone card.
+
+The card keeps its 1.9rem radius and the paper shadow. The `border-bone/25`
+hairline is gone because the mat carries the edge. Both tape strips are gone at
+the owner's request; a different tape comes later. The `.portrait-grade::after`
+vignette is deleted: a pseudo element never renders on an img, so it had never
+painted, and the mat now does that work.
+
+The mat and the scale are decorative and `aria-hidden`. The photo's alt text is
+unchanged. The ring and the scale are not text, so no new contrast pair was
+measured; the copy is untouched.
+
+Open: the scale sits on the mat's right rim. The first preview hung it outside
+the card, where it crowded the paragraph, so the owner accepted the rim.
+
 ## Cleanup and grain (this round)
 
 Ten files left the tree because no route reached them: `Hero`, `ReelCarousel`
@@ -115,6 +143,8 @@ levels out of 255, so it is visible. The decision to keep or drop it is open.
 - Playwright suite was not run this session. Run it before the next deploy.
 - The palette sheet was checked by loading the page: 12 rows, no console
   errors, no sideways scroll at 390px, and the intro ground paints `#3b0f16`.
+- The portrait frame was checked at 1440 and 390: no console errors, no
+  sideways scroll, and the frame is crisp at 2x.
 
 ## How to see the work
 

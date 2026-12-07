@@ -363,37 +363,49 @@ export function Prelude() {
                 className="relative"
                 style={{ opacity: fade }}
               >
-                {/* tape strips */}
-                <span
-                  aria-hidden
-                  data-prelude-node=""
-                  className="absolute -top-3 left-8 z-20 block h-6 w-24 rotate-[-7deg] bg-bone/30"
-                />
-                <span
-                  aria-hidden
-                  data-prelude-node=""
-                  className="absolute -right-6 -bottom-4 z-20 block h-6 w-20 rotate-[6deg] bg-bone/25"
-                />
-
-                <div className="relative z-10 w-[min(19rem,66vw)] overflow-hidden rounded-[1.9rem] border border-bone/25 shadow-paper md:w-[21rem]">
-                  <picture>
-                    <source
-                      type="image/avif"
-                      srcSet="/curator-portrait@2x.avif"
-                    />
-                    <source
-                      type="image/webp"
-                      srcSet="/curator-portrait@2x.webp"
-                    />
+                <div className="relative w-[min(19rem,66vw)] md:w-[21rem]">
+                  {/* The viewfinder ring from the scan sits over the print.
+                      It is a cream mat with a soft inner edge, so the photo
+                      melts into the paper. The ring replaces the old card
+                      border and the dead vignette. */}
+                  <div className="relative overflow-hidden rounded-[1.9rem] shadow-paper">
+                    <picture>
+                      <source
+                        type="image/avif"
+                        srcSet="/curator-portrait@2x.avif"
+                      />
+                      <source
+                        type="image/webp"
+                        srcSet="/curator-portrait@2x.webp"
+                      />
+                      <img
+                        src="/curator-portrait@2x.webp"
+                        alt="Hardeep Dilip Shetty, smiling in front of a massive tree"
+                        width={1400}
+                        height={1750}
+                        loading="eager"
+                        className="portrait-grade block aspect-4/5 w-full object-cover"
+                      />
+                    </picture>
                     <img
-                      src="/curator-portrait@2x.webp"
-                      alt="Hardeep Dilip Shetty, smiling in front of a massive tree"
-                      width={1400}
-                      height={1750}
-                      loading="eager"
-                      className="portrait-grade block aspect-4/5 w-full object-cover"
+                      src="/portrait-frame@3x.webp"
+                      alt=""
+                      aria-hidden
+                      width={1008}
+                      height={1260}
+                      className="pointer-events-none absolute inset-0 z-10 block h-full w-full select-none"
                     />
-                  </picture>
+                    {/* The exposure scale, cut from the right margin of the
+                        scan, printed on the frame's right rim. Decorative. */}
+                    <img
+                      src="/portrait-scale@3x.webp"
+                      alt=""
+                      aria-hidden
+                      width={36}
+                      height={577}
+                      className="pointer-events-none absolute top-1/2 right-[1.8%] z-20 h-[76.2%] w-[5.95%] -translate-y-1/2 select-none"
+                    />
+                  </div>
                 </div>
               </div>
             </figure>

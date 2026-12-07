@@ -6,6 +6,14 @@ so it stopped here instead of guessing.
 Owner: Hardeep. Repo: `/home/hardeepshetty/CurrTest/DrishyaKosh`. Branch `main`,
 last commit `8e367af`. Dev server on port 3000; only one can run at a time.
 
+## Done (2026-12-05)
+
+Route 1 shipped, with the exposure scale from the scan kept on the mat's right
+rim. The tape strips are removed for now, and a different tape comes later.
+`.portrait-grade::after` was deleted because it never painted. The four-route
+comparison page and its assets are gone. The measurements and the asset geometry
+live in `NEXT_SESSION.md`, section "Portrait frame (signed off)".
+
 ## Read first
 
 - `AGENTS.md`, including the `simple-english` rule. Every chat reply and every

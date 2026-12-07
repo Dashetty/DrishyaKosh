@@ -303,19 +303,6 @@ html.projector-hold-native {
 .portrait-grade:hover {
   transform: scale(1.015);
 }
-/* the radial vignette, so the graded photo melts into the ground */
-.portrait-grade::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    120% 90% at 50% 45%,
-    transparent 52%,
-    oklch(0.165 0.018 60 / 0.6) 88%,
-    oklch(0.165 0.018 60 / 0.88) 100%
-  );
-  pointer-events: none;
-}
 
 /* Ticket-stub notches on the WATCH button */
 .ticket-stub {
