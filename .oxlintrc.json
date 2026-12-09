@@ -1,64 +1,11 @@
 {
-  // systomic: design-system rules. Trimmed to the rules that have a target in
-  // this repo. Every rule left on the preset but off here is switched off with
-  // a reason, so a future agent does not "helpfully" re-enable it.
-  "extends": ["./node_modules/systomic/configs/recommended.json"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
     "perf": "warn"
   },
-  "ignorePatterns": [".next", "node_modules", "Inspo", "scripts/*.mjs"],
-  "settings": {
-    "systomic": {
-      // tsconfig paths: "@/*" -> "./src/*"
-      "alias": { "@/": "src/" },
-      // Hand-written stylesheets whose class names are used in markup.
-      "stylesheets": ["src/app/globals.css", "src/components/reelIndex.css"]
-    }
-  },
+  "ignorePatterns": [".next", "node_modules", "scripts/*.mjs"],
   "rules": {
-    "unicorn/no-new-array": "warn",
-
-    // ---- on: real target, or a cheap guard that fires zero times today ----
-    "systomic/focus-visible": "error",
-    "systomic/no-hardcoded-values": "warn",
-    "systomic/hit-slop": "warn",
-    "systomic/concentric-radius": "warn",
-
-    // ---- off: the rule argues with a decision recorded in an ADR ----
-    // Autofixes 0.28em/0.3em tracking to 0. That is the value the brand is
-    // built on (ADR-0010, CONTEXT.md "Display face"), so it must not run.
-    "systomic/letter-spacing": "off",
-    // Hides the native cursor behind an aperture (Cursor.tsx, `cursor: none`),
-    // so `cursor-pointer` is not the product's affordance.
-    "systomic/interactive-cursor": "off",
-
-    // ---- off: motion is GSAP. These rules only read CSS classes and keys. ----
-    // 16 GSAP tweens drive the choreography; the 4 CSS hits are the cinematic
-    // loader (850ms) and a 240ms chrome transition (ADR-0016, ADR-0019).
-    "systomic/animation-duration": "off",
-    "systomic/prefer-transition": "off",
-    "systomic/origin-aware-scale": "off",
-    "systomic/animated-icon-swap": "off",
-    "systomic/animated-text-swap": "off",
-
-    // ---- off: no target in this codebase ----
-    "systomic/prefer-temporal": "off", // 1 Date, and Temporal does not ship
-    "systomic/prefer-temporal-over-libraries": "off", // no date library
-    "systomic/input-font-size": "off", // zero <input> elements
-    "systomic/enforce-skeleton": "off", // no data-fetching UI
-    "systomic/tabular-nums": "off",
-    "systomic/dropdown-scroll-padding": "off", // no selects or menus
-    "systomic/interactive-select-none": "off", // open question, not a rule
-
-    // ---- off: these describe a component kit, and there is none ----
-    // 12 bespoke components, 0 cva/cn, 1 variant prop, no `open`-driven
-    // overlays. They need @systomic-* annotations to mean anything.
-    "systomic/component-overrides": "off",
-    "systomic/required-parent": "off",
-    "systomic/required-parts": "off",
-    "systomic/no-conditional-overlay": "off",
-    "systomic/no-conditional-exit-content": "off"
+    "unicorn/no-new-array": "warn"
   }
 }

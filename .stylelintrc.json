@@ -1,5 +1,5 @@
 {
-  "extends": ["stylelint-config-standard", "systomic/configs/stylelint.mjs"],
+  "extends": "stylelint-config-standard",
   "ignoreFiles": [".next/**", "node_modules/**", "Inspo/**"],
   "rules": {
     "at-rule-no-unknown": [
@@ -17,21 +17,26 @@
         ]
       }
     ],
+
     "rule-empty-line-before": null,
     "at-rule-empty-line-before": null,
     "comment-empty-line-before": null,
     "declaration-empty-line-before": null,
     "custom-property-empty-line-before": null,
+
     "import-notation": "string",
     "media-feature-range-notation": "prefix",
+
     "no-descending-specificity": null,
     "no-duplicate-selectors": null,
+
     "selector-class-pattern": [
       "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:--[a-z0-9]+)*$",
       {
         "message": "Class names are kebab-case; a BEM modifier uses a double dash (title-card-label--numeral)."
       }
     ],
+
     "property-no-vendor-prefix": [
       true,
       {
@@ -44,8 +49,6 @@
           "-webkit-box-decoration-break"
         ]
       }
-    ],
-    "systomic/letter-spacing": null,
-    "systomic/animation-duration": null
+    ]
   }
 }
