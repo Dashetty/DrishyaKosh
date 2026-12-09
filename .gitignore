@@ -60,3 +60,6 @@ next-env.d.ts
 /public/HeroSection/*.png
 /public/HeroSection/MAIN IMAGE
 /public/Glossy Marbled Ruby Smiley Icon.png
+
+# Local session handoff — never commit
+SESSION-HANDOFF.md
