@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 /**
  * TEMPORARY — where the rest of the page's colour can go.
@@ -12,18 +12,18 @@
  */
 
 const T = {
-  ink: "#140c07",
-  ink2: "#281b10",
-  landing: "#3b0f16",
-  bone: "#f7e4bd",
-  boneDim: "#bca886",
-  smoke: "#b1936e",
-  amber: "#e3ab4a",
-  hand: "#e8b04a",
-  signal: "#ff0000",
-  teal: "#33a5a5",
-  rust: "#d17652",
-  paper: "#ded7c7",
+  ink: '#140c07',
+  ink2: '#281b10',
+  landing: '#3b0f16',
+  bone: '#f7e4bd',
+  boneDim: '#bca886',
+  smoke: '#b1936e',
+  amber: '#e3ab4a',
+  hand: '#e8b04a',
+  signal: '#ff0000',
+  teal: '#33a5a5',
+  rust: '#d17652',
+  paper: '#ded7c7',
 };
 
 type Swatch = { color: string; label: string };
@@ -46,176 +46,176 @@ type Option = {
 
 const OPTIONS: Option[] = [
   {
-    id: "as-built",
-    name: "As built",
-    accents: "5 accent hues",
-    verdict: "Vivid, and busy",
-    note: "Every Category owns a hue. The page carries five accents before any content arrives.",
+    id: 'as-built',
+    name: 'As built',
+    accents: '5 accent hues',
+    verdict: 'Vivid, and busy',
+    note: 'Every Category owns a hue. The page carries five accents before any content arrives.',
     sections: [
       {
-        name: "Landing",
+        name: 'Landing',
         ground: T.landing,
-        groundName: "landing",
+        groundName: 'landing',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.smoke, label: "smoke" },
-          { color: T.hand, label: "hand" },
+          { color: T.bone, label: 'bone' },
+          { color: T.smoke, label: 'smoke' },
+          { color: T.hand, label: 'hand' },
         ],
       },
       {
-        name: "Title card",
+        name: 'Title card',
         ground: T.paper,
-        groundName: "paper",
+        groundName: 'paper',
         swatches: [
-          { color: T.ink, label: "ink" },
-          { color: T.signal, label: "signal" },
+          { color: T.ink, label: 'ink' },
+          { color: T.signal, label: 'signal' },
         ],
       },
       {
-        name: "Archive",
+        name: 'Archive',
         ground: T.ink,
-        groundName: "ink",
+        groundName: 'ink',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.signal, label: "01" },
-          { color: T.amber, label: "02" },
-          { color: T.teal, label: "03" },
-          { color: T.rust, label: "04" },
+          { color: T.bone, label: 'bone' },
+          { color: T.signal, label: '01' },
+          { color: T.amber, label: '02' },
+          { color: T.teal, label: '03' },
+          { color: T.rust, label: '04' },
         ],
       },
       {
-        name: "Ticket",
+        name: 'Ticket',
         ground: T.ink2,
-        groundName: "ink-2",
+        groundName: 'ink-2',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.signal, label: "signal" },
-          { color: T.amber, label: "amber" },
+          { color: T.bone, label: 'bone' },
+          { color: T.signal, label: 'signal' },
+          { color: T.amber, label: 'amber' },
         ],
       },
       {
-        name: "Footer",
+        name: 'Footer',
         ground: T.ink,
-        groundName: "ink",
+        groundName: 'ink',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.smoke, label: "smoke" },
-          { color: T.amber, label: "amber" },
+          { color: T.bone, label: 'bone' },
+          { color: T.smoke, label: 'smoke' },
+          { color: T.amber, label: 'amber' },
         ],
       },
     ],
   },
   {
-    id: "two",
-    name: "Two accents",
-    accents: "amber + signal",
-    verdict: "Clean, still colour-coded",
-    note: "Teal and rust retire. Categories stay apart by number, order and title, not by hue.",
+    id: 'two',
+    name: 'Two accents',
+    accents: 'amber + signal',
+    verdict: 'Clean, still colour-coded',
+    note: 'Teal and rust retire. Categories stay apart by number, order and title, not by hue.',
     sections: [
       {
-        name: "Landing",
+        name: 'Landing',
         ground: T.landing,
-        groundName: "landing",
+        groundName: 'landing',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.smoke, label: "smoke" },
-          { color: T.hand, label: "hand" },
+          { color: T.bone, label: 'bone' },
+          { color: T.smoke, label: 'smoke' },
+          { color: T.hand, label: 'hand' },
         ],
       },
       {
-        name: "Title card",
+        name: 'Title card',
         ground: T.paper,
-        groundName: "paper",
+        groundName: 'paper',
         swatches: [
-          { color: T.ink, label: "ink" },
-          { color: T.signal, label: "signal" },
+          { color: T.ink, label: 'ink' },
+          { color: T.signal, label: 'signal' },
         ],
       },
       {
-        name: "Archive",
+        name: 'Archive',
         ground: T.ink,
-        groundName: "ink",
+        groundName: 'ink',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.signal, label: "01" },
-          { color: T.amber, label: "02-04" },
+          { color: T.bone, label: 'bone' },
+          { color: T.signal, label: '01' },
+          { color: T.amber, label: '02-04' },
         ],
       },
       {
-        name: "Ticket",
+        name: 'Ticket',
         ground: T.ink2,
-        groundName: "ink-2",
+        groundName: 'ink-2',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.signal, label: "signal" },
-          { color: T.amber, label: "amber" },
+          { color: T.bone, label: 'bone' },
+          { color: T.signal, label: 'signal' },
+          { color: T.amber, label: 'amber' },
         ],
       },
       {
-        name: "Footer",
+        name: 'Footer',
         ground: T.ink,
-        groundName: "ink",
+        groundName: 'ink',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.smoke, label: "smoke" },
-          { color: T.amber, label: "amber" },
+          { color: T.bone, label: 'bone' },
+          { color: T.smoke, label: 'smoke' },
+          { color: T.amber, label: 'amber' },
         ],
       },
     ],
   },
   {
-    id: "one",
-    name: "One accent",
-    accents: "amber only",
-    verdict: "Quietest, most editorial",
-    note: "Red leaves the chrome and stays on the plate and on destructive actions. Spines turn neutral, numbered.",
+    id: 'one',
+    name: 'One accent',
+    accents: 'amber only',
+    verdict: 'Quietest, most editorial',
+    note: 'Red leaves the chrome and stays on the plate and on destructive actions. Spines turn neutral, numbered.',
     sections: [
       {
-        name: "Landing",
+        name: 'Landing',
         ground: T.landing,
-        groundName: "landing",
+        groundName: 'landing',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.smoke, label: "smoke" },
-          { color: T.hand, label: "hand" },
+          { color: T.bone, label: 'bone' },
+          { color: T.smoke, label: 'smoke' },
+          { color: T.hand, label: 'hand' },
         ],
       },
       {
-        name: "Title card",
+        name: 'Title card',
         ground: T.paper,
-        groundName: "paper",
+        groundName: 'paper',
         swatches: [
-          { color: T.ink, label: "ink" },
-          { color: T.signal, label: "plate" },
+          { color: T.ink, label: 'ink' },
+          { color: T.signal, label: 'plate' },
         ],
       },
       {
-        name: "Archive",
+        name: 'Archive',
         ground: T.ink,
-        groundName: "ink",
+        groundName: 'ink',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.boneDim, label: "01-04" },
-          { color: T.amber, label: "active" },
+          { color: T.bone, label: 'bone' },
+          { color: T.boneDim, label: '01-04' },
+          { color: T.amber, label: 'active' },
         ],
       },
       {
-        name: "Ticket",
+        name: 'Ticket',
         ground: T.ink2,
-        groundName: "ink-2",
+        groundName: 'ink-2',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.boneDim, label: "meta" },
+          { color: T.bone, label: 'bone' },
+          { color: T.boneDim, label: 'meta' },
         ],
       },
       {
-        name: "Footer",
+        name: 'Footer',
         ground: T.ink,
-        groundName: "ink",
+        groundName: 'ink',
         swatches: [
-          { color: T.bone, label: "bone" },
-          { color: T.smoke, label: "smoke" },
-          { color: T.amber, label: "amber" },
+          { color: T.bone, label: 'bone' },
+          { color: T.smoke, label: 'smoke' },
+          { color: T.amber, label: 'amber' },
         ],
       },
     ],
@@ -224,10 +224,7 @@ const OPTIONS: Option[] = [
 
 export function SectionPaletteBoard() {
   return (
-    <section
-      aria-labelledby="section-palette-label"
-      className="w-full max-w-3xl text-left"
-    >
+    <section aria-labelledby="section-palette-label" className="w-full max-w-3xl text-left">
       <h2
         id="section-palette-label"
         className="font-meta text-[0.6rem] tracking-[0.5em] text-smoke uppercase"
@@ -236,9 +233,9 @@ export function SectionPaletteBoard() {
       </h2>
 
       <p className="mt-3 max-w-lg font-body text-[0.75rem] leading-relaxed text-bone-dim">
-        The landing ground and the hand marks are settled. What is still open is
-        how many accent hues the other sections carry. Each strip shows a
-        section&apos;s ground, its text steps and its accents.
+        The landing ground and the hand marks are settled. What is still open is how many accent
+        hues the other sections carry. Each strip shows a section&apos;s ground, its text steps and
+        its accents.
       </p>
 
       <ul className="mt-6 grid grid-cols-1 gap-px border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-3">
@@ -311,16 +308,16 @@ export function SectionPaletteBoard() {
         </p>
         <ul className="mt-2 flex flex-col gap-1.5">
           <li className="font-body text-[0.72rem] leading-snug text-bone-dim">
-            Teal and rust as Category hues. Two tokens, four chip classes and a
-            second meaning for colour.
+            Teal and rust as Category hues. Two tokens, four chip classes and a second meaning for
+            colour.
           </li>
           <li className="font-body text-[0.72rem] leading-snug text-bone-dim">
-            Signal red in chrome: the pill hover, the arrow disc and the star.
-            One red, used as the plate, not as a button state.
+            Signal red in chrome: the pill hover, the arrow disc and the star. One red, used as the
+            plate, not as a button state.
           </li>
           <li className="font-body text-[0.72rem] leading-snug text-bone-dim">
-            ink-2 as a second ground. The ticket can sit on ink with a paper
-            face, which the paper image already gives it.
+            ink-2 as a second ground. The ticket can sit on ink with a paper face, which the paper
+            image already gives it.
           </li>
         </ul>
       </div>

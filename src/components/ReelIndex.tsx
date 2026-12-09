@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { Category, Video } from "@/types";
-import { thumbnailUrl } from "@/types";
-import { categories } from "@/data/videos";
-import { CATEGORY_SPINE } from "@/lib/reelTokens";
-import { useLenisInstance } from "@/lib/smooth-scroll";
-import { useReducedMotion } from "@/lib/useReducedMotion";
-import { TicketFrame } from "./TicketFrame";
-import "./reelIndex.css";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import type { Category, Video } from '@/types';
+import { thumbnailUrl } from '@/types';
+import { categories } from '@/data/videos';
+import { CATEGORY_SPINE } from '@/lib/reelTokens';
+import { useLenisInstance } from '@/lib/smooth-scroll';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { TicketFrame } from './TicketFrame';
+import './reelIndex.css';
 
 /**
  * ReelIndex — the Archive as an uncut sheet of ticket stubs.
@@ -23,7 +23,7 @@ import "./reelIndex.css";
  * The Reel Mark lives in this header, one instance in flow.
  */
 
-const FADE_ZONE = 0.30;
+const FADE_ZONE = 0.3;
 const MAX_BLUR = 10;
 const MIN_OPACITY = 0.3;
 const MAX_OFFSET_Y = 12;
@@ -42,8 +42,8 @@ type CachedRow = {
 
 const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
 
-const TABS: Array<{ slug: Category["slug"] | null; label: string; accent: string }> = [
-  { slug: null, label: "ALL", accent: "bg-bone" },
+const TABS: Array<{ slug: Category['slug'] | null; label: string; accent: string }> = [
+  { slug: null, label: 'ALL', accent: 'bg-bone' },
   ...categories.map((c) => ({
     slug: c.slug,
     label: `${c.number} ${c.title.toUpperCase()}`,
@@ -70,8 +70,7 @@ function ReelRow({
   // stills for every row on page load was pure waste: eight requests, five of
   // them 1280×720, decoded to show a 96–144px box. Fetch the 320px still on
   // intent instead; that is the box's own 2x size, so it stays sharp.
-  const armPreview = () =>
-    setPreview((current) => current ?? thumbnailUrl(video.youtubeId, "mq"));
+  const armPreview = () => setPreview((current) => current ?? thumbnailUrl(video.youtubeId, 'mq'));
 
   return (
     <li>
@@ -80,11 +79,11 @@ function ReelRow({
         data-ri-row=""
         onClick={() => onOpen(index)}
         onPointerEnter={(e) => {
-          if (e.pointerType === "mouse") armPreview();
+          if (e.pointerType === 'mouse') armPreview();
         }}
         onFocus={(e) => {
           armPreview();
-          if (e.currentTarget.matches(":focus-visible")) onFocus(index);
+          if (e.currentTarget.matches(':focus-visible')) onFocus(index);
         }}
         aria-label={`Open ticket for ${video.title}, ${video.creator}`}
         className="ri-row group hover:bg-bone/[0.045] focus-visible:bg-bone/[0.045] active:bg-bone/[0.08]"
@@ -141,16 +140,11 @@ function ReelRow({
   );
 }
 
-function NavArrow({ dir }: { dir: "prev" | "next" }) {
+function NavArrow({ dir }: { dir: 'prev' | 'next' }) {
   return (
-    <svg
-      className="ri-nav-arrow"
-      viewBox="0 0 32 16"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <svg className="ri-nav-arrow" viewBox="0 0 32 16" aria-hidden="true" focusable="false">
       <path
-        d={dir === "prev" ? "M31 8H2M9 1 2 8l7 7" : "M1 8h29M23 1l7 7-7 7"}
+        d={dir === 'prev' ? 'M31 8H2M9 1 2 8l7 7' : 'M1 8h29M23 1l7 7-7 7'}
         fill="none"
         stroke="currentColor"
         strokeWidth="1.5"
@@ -183,14 +177,14 @@ function TicketDialog({
     const returnFocus = document.activeElement as HTMLElement | null;
     if (!dlg.open) dlg.showModal();
     const root = document.documentElement;
-    root.classList.add("projector-hold");
+    root.classList.add('projector-hold');
     const nativeLock = !lenis;
-    if (nativeLock) root.classList.add("projector-hold-native");
+    if (nativeLock) root.classList.add('projector-hold-native');
     lenis?.stop();
 
     return () => {
       if (dlg.open) dlg.close();
-      root.classList.remove("projector-hold", "projector-hold-native");
+      root.classList.remove('projector-hold', 'projector-hold-native');
       lenis?.start();
       returnFocus?.focus?.();
     };
@@ -207,16 +201,16 @@ function TicketDialog({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
+      if (e.key === 'ArrowRight') {
         e.preventDefault();
         step(1);
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         step(-1);
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, step]);
 
   return (
@@ -232,10 +226,7 @@ function TicketDialog({
       {video && (
         <div className="flex flex-col items-center gap-4">
           <TicketFrame video={video} variant="modal" />
-          <nav
-            className="ri-dialog-nav"
-            aria-label="Move through the Reels"
-          >
+          <nav className="ri-dialog-nav" aria-label="Move through the Reels">
             <button
               type="button"
               onClick={() => step(-1)}
@@ -246,7 +237,7 @@ function TicketDialog({
               <NavArrow dir="prev" />
             </button>
             <span className="ri-nav-count">
-              {String(index + 1).padStart(2, "0")} / {String(videos.length).padStart(2, "0")}
+              {String(index + 1).padStart(2, '0')} / {String(videos.length).padStart(2, '0')}
             </span>
             <button
               type="button"
@@ -288,12 +279,12 @@ export function ReelIndex({
   const reduced = useReducedMotion();
 
   const [ticket, setTicket] = useState<{
-    slug: Category["slug"] | null;
+    slug: Category['slug'] | null;
     index: number;
   } | null>(null);
 
   const activeSlug = category?.slug ?? null;
-  const filterKey = activeSlug ?? "all";
+  const filterKey = activeSlug ?? 'all';
   const ticketIndex = ticket?.slug === activeSlug ? ticket.index : -1;
 
   useEffect(() => {
@@ -314,29 +305,28 @@ export function ReelIndex({
 
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
-    ScrollTrigger.getById("archive-pin")?.kill();
+    ScrollTrigger.getById('archive-pin')?.kill();
 
     let alive = true;
     const cache: CachedRow[] = [];
 
-    const distance = () =>
-      Math.max(0, list.offsetHeight - viewport.clientHeight);
+    const distance = () => Math.max(0, list.offsetHeight - viewport.clientHeight);
 
     const measure = () => {
       cache.length = 0;
       rowCacheRef.current = cache;
-      section.style.setProperty("--header-h", `${header.offsetHeight}px`);
-      const rows = list.querySelectorAll<HTMLElement>("[data-ri-row]");
+      section.style.setProperty('--header-h', `${header.offsetHeight}px`);
+      const rows = list.querySelectorAll<HTMLElement>('[data-ri-row]');
       rows.forEach((el) => {
-        const content = el.querySelector<HTMLElement>("[data-ri-content]");
+        const content = el.querySelector<HTMLElement>('[data-ri-content]');
         if (!content) return;
         cache.push({
           el,
           top: el.offsetTop,
           height: el.offsetHeight,
-          setBlur: gsap.quickSetter(content, "--ri-blur", "px") as (v: number) => void,
-          setOpacity: gsap.quickSetter(content, "--ri-opacity") as (v: number) => void,
-          setY: gsap.quickSetter(content, "--ri-y", "px") as (v: number) => void,
+          setBlur: gsap.quickSetter(content, '--ri-blur', 'px') as (v: number) => void,
+          setOpacity: gsap.quickSetter(content, '--ri-opacity') as (v: number) => void,
+          setY: gsap.quickSetter(content, '--ri-y', 'px') as (v: number) => void,
           last: -1,
           active: false,
         });
@@ -350,7 +340,7 @@ export function ReelIndex({
       row.setOpacity(1);
       row.setY(0);
       if (row.active) {
-        row.el.classList.remove("is-revealing");
+        row.el.classList.remove('is-revealing');
         row.active = false;
       }
     };
@@ -360,7 +350,7 @@ export function ReelIndex({
       const zone = viewport.clientHeight * FADE_ZONE;
       if (zone <= 0) return;
       const zoneStart = viewport.clientHeight - zone;
-      const currentY = Number(gsap.getProperty(list, "y")) || 0;
+      const currentY = Number(gsap.getProperty(list, 'y')) || 0;
 
       for (const row of cache) {
         const rowTop = row.top + currentY;
@@ -371,10 +361,7 @@ export function ReelIndex({
           continue;
         }
 
-        const progress = Math.max(
-          0,
-          Math.min(1, (centre - zoneStart) / zone),
-        );
+        const progress = Math.max(0, Math.min(1, (centre - zoneStart) / zone));
         if (progress === row.last) continue;
         if (progress === 0) {
           setSharp(row);
@@ -388,7 +375,7 @@ export function ReelIndex({
         row.setY(MAX_OFFSET_Y * eased);
 
         if (!row.active) {
-          row.el.classList.add("is-revealing");
+          row.el.classList.add('is-revealing');
           row.active = true;
         }
       }
@@ -396,11 +383,11 @@ export function ReelIndex({
 
     const tween = gsap.to(list, {
       y: () => -distance(),
-      ease: "none",
+      ease: 'none',
       scrollTrigger: {
-        id: "archive-pin",
+        id: 'archive-pin',
         trigger: section,
-        start: "top top",
+        start: 'top top',
         end: () => `+=${Math.max(1, distance())}`,
         pin: true,
         scrub: true,
@@ -426,8 +413,8 @@ export function ReelIndex({
       alive = false;
       tween.scrollTrigger?.kill();
       tween.kill();
-      gsap.set(list, { clearProps: "transform" });
-      cache.forEach((row) => row.el.classList.remove("is-revealing"));
+      gsap.set(list, { clearProps: 'transform' });
+      cache.forEach((row) => row.el.classList.remove('is-revealing'));
       cache.length = 0;
       triggerRef.current = null;
     };
@@ -444,7 +431,7 @@ export function ReelIndex({
     if (filterKeyRef.current === filterKey) return;
     filterKeyRef.current = filterKey;
 
-    const contents = listRef.current?.querySelectorAll("[data-ri-content]");
+    const contents = listRef.current?.querySelectorAll('[data-ri-content]');
     if (!reduced && contents?.length) {
       gsap.killTweensOf(contents);
       gsap.fromTo(
@@ -454,8 +441,8 @@ export function ReelIndex({
           opacity: 1,
           duration: 0.18,
           stagger: 0.006,
-          ease: "power1.out",
-          clearProps: "opacity",
+          ease: 'power1.out',
+          clearProps: 'opacity',
         },
       );
     }
@@ -476,16 +463,16 @@ export function ReelIndex({
   const closeTicket = useCallback(() => setTicket(null), []);
 
   const pick = (next: Category | null) => {
-    const nextKey = next?.slug ?? "all";
+    const nextKey = next?.slug ?? 'all';
     if (nextKey === filterKeyRef.current) return;
-    const contents = listRef.current?.querySelectorAll("[data-ri-content]");
+    const contents = listRef.current?.querySelectorAll('[data-ri-content]');
     if (!reducedRef.current && contents?.length) {
       gsap.killTweensOf(contents);
       gsap.to(contents, {
         opacity: 0,
         duration: 0.12,
         stagger: 0.006,
-        ease: "power1.in",
+        ease: 'power1.in',
         onComplete: () => onPickCategory(next),
       });
     } else {
@@ -500,22 +487,19 @@ export function ReelIndex({
     const row = rowCacheRef.current[index];
     if (!trigger || !viewport || !list || !row) return;
 
-    const currentY = Number(gsap.getProperty(list, "y")) || 0;
+    const currentY = Number(gsap.getProperty(list, 'y')) || 0;
     const top = row.top + currentY;
     const bottom = top + row.height;
     const limit = viewport.clientHeight;
     if (top >= 0 && bottom <= limit) return;
 
     const delta = top < 0 ? top - 24 : bottom - limit + 24;
-    const target = Math.max(
-      trigger.start,
-      Math.min(trigger.end, trigger.scroll() + delta),
-    );
+    const target = Math.max(trigger.start, Math.min(trigger.end, trigger.scroll() + delta));
 
     if (lenisRef.current) {
       lenisRef.current.scrollTo(target, { duration: 0.45 });
     } else {
-      window.scrollTo({ top: target, behavior: "auto" });
+      window.scrollTo({ top: target, behavior: 'auto' });
     }
   };
 
@@ -523,7 +507,7 @@ export function ReelIndex({
     <section
       ref={sectionRef}
       id="section-carousel"
-      aria-label={category ? `${category.title} — the Archive` : "The Archive"}
+      aria-label={category ? `${category.title} — the Archive` : 'The Archive'}
       className="ri-root"
     >
       <header ref={headerRef} className="ri-header">
@@ -535,18 +519,16 @@ export function ReelIndex({
               const isActive = activeSlug === tab.slug;
               return (
                 <button
-                  key={tab.slug ?? "all"}
+                  key={tab.slug ?? 'all'}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() =>
-                    pick(tab.slug ? categoryBySlug.get(tab.slug) ?? null : null)
-                  }
+                  onClick={() => pick(tab.slug ? (categoryBySlug.get(tab.slug) ?? null) : null)}
                   className="ri-tab"
                 >
                   {tab.label}
                   <span
                     aria-hidden
-                    className={`ri-tab-indicator ${isActive ? tab.accent : "bg-transparent"}`}
+                    className={`ri-tab-indicator ${isActive ? tab.accent : 'bg-transparent'}`}
                   />
                 </button>
               );
@@ -570,7 +552,7 @@ export function ReelIndex({
               ))}
             </ol>
             <p className="ri-hint">
-              Scroll for more ({videos.length} {videos.length === 1 ? "reel" : "reels"})
+              Scroll for more ({videos.length} {videos.length === 1 ? 'reel' : 'reels'})
             </p>
           </div>
         ) : (

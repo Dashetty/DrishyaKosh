@@ -6,8 +6,6 @@ public
 test-results
 playwright-report
 *.md
-src
-tests
 Inspo
 .agents
 scripts

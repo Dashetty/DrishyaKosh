@@ -1,15 +1,9 @@
-"use client";
+'use client';
 
-import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 const LenisContext = createContext<Lenis | null>(null);
 
@@ -23,10 +17,10 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const instance = new Lenis({ lerp: 0.09 });
-    instance.on("scroll", ScrollTrigger.update);
+    instance.on('scroll', ScrollTrigger.update);
 
     const raf = (time: number) => instance.raf(time * 1000);
     gsap.ticker.add(raf);
@@ -42,7 +36,5 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return (
-    <LenisContext.Provider value={lenis}>{children}</LenisContext.Provider>
-  );
+  return <LenisContext.Provider value={lenis}>{children}</LenisContext.Provider>;
 }

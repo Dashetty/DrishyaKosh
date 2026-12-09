@@ -1,19 +1,16 @@
-import type { Metadata, Viewport } from "next";
-import "./globals.css";
-import { SmoothScroll } from "@/lib/smooth-scroll";
-import { Grain } from "@/components/Grain";
-import { Cursor } from "@/components/Cursor";
-import { LoadingScreen } from "@/components/LoadingScreen";
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { SmoothScroll } from '@/lib/smooth-scroll';
+import { Grain } from '@/components/Grain';
+import { Cursor } from '@/components/Cursor';
+import { LoadingScreen } from '@/components/LoadingScreen';
 
-const title = "DrishyaKosh — A Personal Archive of Moving Pictures";
+const title = 'DrishyaKosh — A Personal Archive of Moving Pictures';
 const description =
-  "Handpicked, not algorithmic. A curated film archive of YouTube videos, presented as one continuous reel — curated by Hardeep Dilip Shetty.";
+  'Handpicked, not algorithmic. A curated film archive of YouTube videos, presented as one continuous reel — curated by Hardeep Dilip Shetty.';
 
 const siteUrl = (() => {
-  const raw =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.VERCEL_URL ??
-    "http://localhost:3000";
+  const raw = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.VERCEL_URL ?? 'http://localhost:3000';
   return /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
 })();
 
@@ -23,17 +20,17 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   icons: {
     icon: [
-      { url: "/favicons/favicon.ico", sizes: "any", type: "image/x-icon" },
+      { url: '/favicons/favicon.ico', sizes: 'any', type: 'image/x-icon' },
       ...[16, 32, 48, 64, 128, 192, 512].map((size) => ({
         url: `/favicons/favicon-${size}x${size}.png`,
         sizes: `${size}x${size}`,
-        type: "image/png",
+        type: 'image/png',
       })),
     ],
     apple: {
-      url: "/favicons/favicon-180x180.png",
-      sizes: "180x180",
-      type: "image/png",
+      url: '/favicons/favicon-180x180.png',
+      sizes: '180x180',
+      type: 'image/png',
     },
   },
 };
@@ -41,19 +38,19 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // #140c07 is the sRGB equivalent of --color-ink (oklch(0.165 0.018 60));
   // metadata parsers expect a plain hex
-  themeColor: "#140c07",
-  colorScheme: "dark",
+  themeColor: '#140c07',
+  colorScheme: 'dark',
   // cover viewports report real env(safe-area-inset-*) values — without it
   // the fixed-chrome insets (the mark, the loader's skip button) read 0
   // and do nothing. The page is edge-to-edge ink, so bleeding under the
   // notch is harmless.
-  viewportFit: "cover",
+  viewportFit: 'cover',
 };
 
 /** Runs before first paint: flags the intro for this session only. */
 const introFlagScript = `try{if(!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <head>
@@ -83,18 +80,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           type="font/woff2"
           crossOrigin="anonymous"
         />
-        <link
-          rel="preload"
-          href="/loader/mark-chest.svg"
-          as="image"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/loader/mark-ring.svg"
-          as="image"
-          crossOrigin="anonymous"
-        />
+        <link rel="preload" href="/loader/mark-chest.svg" as="image" crossOrigin="anonymous" />
+        <link rel="preload" href="/loader/mark-ring.svg" as="image" crossOrigin="anonymous" />
         {/* The opening card's wordmark, tagline and labels are all P22
             Parrish — display-sized type, so preload it rather than let the
             swap land after the compose has started. */}

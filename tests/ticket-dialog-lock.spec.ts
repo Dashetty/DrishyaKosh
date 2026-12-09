@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
-import { openReelIndex, quietWindow } from "./harness";
+import { test, expect, type Page } from '@playwright/test';
+import { openReelIndex, quietWindow } from './harness';
 
 /**
  * Ticket dialog scroll lock (ReelIndex).
@@ -16,19 +16,19 @@ import { openReelIndex, quietWindow } from "./harness";
 
 const openTicket = async (page: Page) => {
   await openReelIndex(page);
-  await page.locator(".ri-row").first().click();
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  await page.locator('.ri-row').first().click();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
 };
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 const hasClass = (page: Page, name: string) =>
   page.evaluate((c) => document.documentElement.classList.contains(c), name);
 
-test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
-  test.describe("reduced motion (native scroll)", () => {
-    test.use({ reducedMotion: "reduce" });
+test.describe('Ticket dialog scroll lock (ReelIndex)', () => {
+  test.describe('reduced motion (native scroll)', () => {
+    test.use({ reducedMotion: 'reduce' });
 
-    test("wheel cannot scroll the page behind the ticket", async ({ page }) => {
+    test('wheel cannot scroll the page behind the ticket', async ({ page }) => {
       await openTicket(page);
       const before = await scrollY(page);
 
@@ -40,7 +40,7 @@ test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
 
       expect(await scrollY(page)).toBe(before);
       // the document-level fallback is the no-Lenis path only
-      expect(await hasClass(page, "projector-hold-native")).toBe(true);
+      expect(await hasClass(page, 'projector-hold-native')).toBe(true);
       // ...and it really puts the document in a non-scrollable state while
       // reserving the scrollbar gutter (no sideways stage shift on close)
       expect(
@@ -48,20 +48,18 @@ test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
           const style = getComputedStyle(document.documentElement);
           return { overflow: style.overflow, gutter: style.scrollbarGutter };
         }),
-      ).toEqual({ overflow: "hidden", gutter: "stable" });
+      ).toEqual({ overflow: 'hidden', gutter: 'stable' });
     });
 
-    test("closing the ticket releases native scrolling", async ({ page }) => {
+    test('closing the ticket releases native scrolling', async ({ page }) => {
       await openTicket(page);
 
-      await page.keyboard.press("Escape");
-      await expect(page.locator("dialog[open]")).toHaveCount(0);
-      expect(await hasClass(page, "projector-hold-native")).toBe(false);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      expect(await hasClass(page, 'projector-hold-native')).toBe(false);
       expect(
-        await page.evaluate(
-          () => getComputedStyle(document.documentElement).overflow,
-        ),
-      ).not.toBe("hidden");
+        await page.evaluate(() => getComputedStyle(document.documentElement).overflow),
+      ).not.toBe('hidden');
 
       const before = await scrollY(page);
       await page.mouse.move(720, 450);
@@ -71,12 +69,12 @@ test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
     });
   });
 
-  test("Lenis keeps owning the lock", async ({ page }) => {
+  test('Lenis keeps owning the lock', async ({ page }) => {
     await openReelIndex(page);
-    await page.locator(".ri-row").first().click();
-    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await page.locator('.ri-row').first().click();
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
 
-    expect(await hasClass(page, "projector-hold")).toBe(true);
-    expect(await hasClass(page, "projector-hold-native")).toBe(false);
+    expect(await hasClass(page, 'projector-hold')).toBe(true);
+    expect(await hasClass(page, 'projector-hold-native')).toBe(false);
   });
 });

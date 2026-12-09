@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, type CSSProperties } from "react";
-import gsap from "gsap";
-import { MARK_ASPECT, MARK_RAYS, MARK_VIEWBOX } from "./loader-mark-rays";
+import { useEffect, useRef, type CSSProperties } from 'react';
+import gsap from 'gsap';
+import { MARK_ASPECT, MARK_RAYS, MARK_VIEWBOX } from './loader-mark-rays';
 
-const INTRO_FLAG = "dk-intro";
+const INTRO_FLAG = 'dk-intro';
 
 // 0–9 then 0 again, so a column can roll 9 → 0 without a visual jump
 const DIGIT_STACK = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
@@ -41,9 +41,9 @@ export function LoadingScreen() {
     const root = rootRef.current;
     if (!root) return;
     const html = document.documentElement;
-    if (!html.classList.contains("intro-pending")) return;
+    if (!html.classList.contains('intro-pending')) return;
 
-    const page = document.getElementById("page-content");
+    const page = document.getElementById('page-content');
 
     // Event + session flag fire once, as early as the exit allows — the
     // Prelude listens for the event, not for the overlay's removal.
@@ -52,38 +52,35 @@ export function LoadingScreen() {
       if (signalled) return;
       signalled = true;
       try {
-        sessionStorage.setItem(INTRO_FLAG, "1");
+        sessionStorage.setItem(INTRO_FLAG, '1');
       } catch {
         /* private mode — intro just replays next visit */
       }
-      window.dispatchEvent(new Event("dk:intro:done"));
+      window.dispatchEvent(new Event('dk:intro:done'));
     };
     const finish = () => {
       signalDone();
-      page?.removeAttribute("inert");
-      html.classList.remove("intro-pending");
+      page?.removeAttribute('inert');
+      html.classList.remove('intro-pending');
     };
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finish();
       return;
     }
 
     // The overlay is the only thing on screen — take the page underneath out
     // of the tab order and the accessibility tree until the intro is done.
-    page?.setAttribute("inert", "");
+    page?.setAttribute('inert', '');
 
-    const q = <T extends HTMLElement>(sel: string) =>
-      root.querySelector<T>(sel);
-    const bg = q("[data-loader-bg]");
-    const markEl = q("[data-loader-mark]");
-    const ring = q("[data-loader-ring]");
-    const count = q("[data-loader-count]");
-    const caption = q("[data-loader-caption]");
-    const skipBtn = q<HTMLButtonElement>("[data-skip]");
-    const stacks = Array.from(
-      root.querySelectorAll<HTMLElement>("[data-loader-stack]"),
-    );
+    const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const bg = q('[data-loader-bg]');
+    const markEl = q('[data-loader-mark]');
+    const ring = q('[data-loader-ring]');
+    const count = q('[data-loader-count]');
+    const caption = q('[data-loader-caption]');
+    const skipBtn = q<HTMLButtonElement>('[data-skip]');
+    const stacks = Array.from(root.querySelectorAll<HTMLElement>('[data-loader-stack]'));
 
     // ── adaptive budget ────────────────────────────────────────────────
     const conn = (
@@ -91,7 +88,7 @@ export function LoadingScreen() {
         connection?: { saveData?: boolean; effectiveType?: string };
       }
     ).connection;
-    const lean = !!conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "");
+    const lean = !!conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '');
     const minMs = lean ? 600 : 1200;
     const capMs = lean ? 1600 : 2800;
 
@@ -104,37 +101,35 @@ export function LoadingScreen() {
       target += WEIGHTS[key];
     };
 
-    void document.fonts.ready.then(() => signal("fonts"));
+    void document.fonts.ready.then(() => signal('fonts'));
 
-    if (document.readyState === "complete") signal("load");
-    else window.addEventListener("load", () => signal("load"), { once: true });
+    if (document.readyState === 'complete') signal('load');
+    else window.addEventListener('load', () => signal('load'), { once: true });
 
     // the loader art is CSS-masked, so probe the same URLs (cache-shared)
     void Promise.all(
-      ["/loader/mark-chest.svg", "/loader/mark-ring.svg"].map(
+      ['/loader/mark-chest.svg', '/loader/mark-ring.svg'].map(
         (src) =>
           new Promise<void>((resolve) => {
             const img = new Image();
             // same CORS mode as the CSS mask fetch, so the preload and the
             // browser cache are shared instead of fetching twice
-            img.crossOrigin = "anonymous";
+            img.crossOrigin = 'anonymous';
             img.onload = img.onerror = () => resolve();
             img.src = src;
           }),
       ),
-    ).then(() => signal("assets"));
+    ).then(() => signal('assets'));
 
     // the Prelude portrait — whichever source <picture> picked
-    const portrait = document.querySelector<HTMLImageElement>(
-      'img[src*="curator-portrait"]',
-    );
+    const portrait = document.querySelector<HTMLImageElement>('img[src*="curator-portrait"]');
     if (portrait) {
       portrait.decode().then(
-        () => signal("portrait"),
-        () => signal("portrait"),
+        () => signal('portrait'),
+        () => signal('portrait'),
       );
     } else {
-      signal("portrait");
+      signal('portrait');
     }
 
     // ── the counter ───────────────────────────────────────────────────
@@ -145,9 +140,7 @@ export function LoadingScreen() {
       // slide across each 9 → 0 carry, and hundreds slide only across 99 → 100.
       const [hundreds, tens, units] = stacks;
       const u = value % 10;
-      const t =
-        Math.floor(value / 10) +
-        smooth(Math.min(Math.max((value % 10) - 9, 0), 1));
+      const t = Math.floor(value / 10) + smooth(Math.min(Math.max((value % 10) - 9, 0), 1));
       const h = Math.min(Math.max(value - 99, 0), 1);
       const set = (el: HTMLElement | undefined, pos: number) => {
         if (el) el.style.transform = `translate3d(0, ${-pos * (100 / 11)}%, 0)`;
@@ -181,7 +174,7 @@ export function LoadingScreen() {
       const whole = Math.floor(value);
       if (whole !== lastInt) {
         lastInt = whole;
-        ring?.style.setProperty("--p", String(whole));
+        ring?.style.setProperty('--p', String(whole));
       }
 
       if (shown === 1 && !exiting) {
@@ -199,15 +192,11 @@ export function LoadingScreen() {
     // in place while the Prelude starts underneath.
     const exit = () => {
       tl = gsap.timeline({ onComplete: finish });
-      tl.to(skipBtn, { opacity: 0, duration: 0.2, ease: "power1.out" }, 0)
-        .to(caption, { opacity: 0, duration: 0.25, ease: "power1.out" }, 0)
-        .to(count, { y: 48, opacity: 0, duration: 0.4, ease: "power3.in" }, 0)
-        .to(
-          markEl,
-          { scale: 0.92, opacity: 0, duration: 0.45, ease: "power2.in" },
-          0.1,
-        )
-        .to(bg, { opacity: 0, duration: 0.4, ease: "power1.inOut" }, 0.25)
+      tl.to(skipBtn, { opacity: 0, duration: 0.2, ease: 'power1.out' }, 0)
+        .to(caption, { opacity: 0, duration: 0.25, ease: 'power1.out' }, 0)
+        .to(count, { y: 48, opacity: 0, duration: 0.4, ease: 'power3.in' }, 0)
+        .to(markEl, { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power2.in' }, 0.1)
+        .to(bg, { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 0.25)
         .call(signalDone, undefined, 0.35);
     };
 
@@ -215,7 +204,7 @@ export function LoadingScreen() {
 
     // Guarded so click, the skip button, and Escape can't finish twice.
     const skip = () => {
-      if (!html.classList.contains("intro-pending")) return;
+      if (!html.classList.contains('intro-pending')) return;
       gsap.ticker.remove(onTick);
       gsap.killTweensOf(exit);
       tl?.kill();
@@ -223,29 +212,29 @@ export function LoadingScreen() {
     };
     // Clicking anywhere on the overlay skips — the skip button's click
     // bubbles up to this same handler.
-    root.addEventListener("click", skip, { once: true });
+    root.addEventListener('click', skip, { once: true });
 
     // Keyboard escape hatch. Escape works anywhere; the page behind is
     // inert, so the skip button is the only tab stop (Enter/Space work
     // natively). It isn't auto-focused: a programmatic focus ring on first
     // paint reads as a glitch for pointer users.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== 'Escape') return;
       // The listener lives for the session; never swallow Escape once the
       // intro is gone.
-      if (!html.classList.contains("intro-pending")) return;
+      if (!html.classList.contains('intro-pending')) return;
       event.preventDefault();
       skip();
     };
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
 
     return () => {
       gsap.ticker.remove(onTick);
       gsap.killTweensOf(exit);
       tl?.kill();
-      root.removeEventListener("click", skip);
-      window.removeEventListener("keydown", onKeyDown);
-      page?.removeAttribute("inert");
+      root.removeEventListener('click', skip);
+      window.removeEventListener('keydown', onKeyDown);
+      page?.removeAttribute('inert');
     };
   }, []);
 
@@ -259,29 +248,20 @@ export function LoadingScreen() {
     >
       <span className="sr-only">Loading Drishyakosh</span>
 
-      <div
-        data-loader-bg
-        aria-hidden
-        className="absolute inset-0 bg-landing"
-      />
+      <div data-loader-bg aria-hidden className="absolute inset-0 bg-landing" />
 
       <div className="loader-stage" aria-hidden>
         <div
           data-loader-mark
           className="loader-mark"
-          style={{ "--mark-aspect": MARK_ASPECT } as CSSProperties}
+          style={{ '--mark-aspect': MARK_ASPECT } as CSSProperties}
         >
           <span className="loader-layer loader-ring-track" />
           <span data-loader-ring className="loader-layer loader-ring-fill" />
           <span className="loader-layer loader-chest" />
-          <svg
-            className="loader-rays"
-            viewBox={MARK_VIEWBOX}
-            fillRule="evenodd"
-            focusable="false"
-          >
+          <svg className="loader-rays" viewBox={MARK_VIEWBOX} fillRule="evenodd" focusable="false">
             {MARK_RAYS.map((d, i) => (
-              <path key={i} d={d} style={{ "--i": i } as CSSProperties} />
+              <path key={i} d={d} style={{ '--i': i } as CSSProperties} />
             ))}
           </svg>
         </div>

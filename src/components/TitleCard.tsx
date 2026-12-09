@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useReducedMotion } from "@/lib/useReducedMotion";
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 
 /**
  * TitleCard — the archive's opening card (ADR-0017).
@@ -43,27 +43,16 @@ export function TitleCard() {
     if (!root) return;
 
     const q = (sel: string) => root.querySelector<HTMLElement>(sel);
-    const shell = q("[data-card-shell]");
-    const card = q("[data-card]");
-    const type = q("[data-card-type]");
-    const wordmark = q("[data-card-wordmark]");
-    const tagline = q("[data-card-tagline]");
-    const media = q("[data-card-media]");
-    const photo = q("[data-card-photo]");
-    const develop = q("[data-card-develop]");
-    const labels = Array.from(
-      root.querySelectorAll<HTMLElement>("[data-card-label]"),
-    );
-    if (
-      !shell ||
-      !card ||
-      !type ||
-      !wordmark ||
-      !tagline ||
-      !media ||
-      !photo ||
-      !develop
-    ) {
+    const shell = q('[data-card-shell]');
+    const card = q('[data-card]');
+    const type = q('[data-card-type]');
+    const wordmark = q('[data-card-wordmark]');
+    const tagline = q('[data-card-tagline]');
+    const media = q('[data-card-media]');
+    const photo = q('[data-card-photo]');
+    const develop = q('[data-card-develop]');
+    const labels = Array.from(root.querySelectorAll<HTMLElement>('[data-card-label]'));
+    if (!shell || !card || !type || !wordmark || !tagline || !media || !photo || !develop) {
       return;
     }
 
@@ -81,8 +70,8 @@ export function TitleCard() {
     const compose = gsap.timeline({
       scrollTrigger: {
         trigger: root,
-        start: "top bottom",
-        end: "top top",
+        start: 'top bottom',
+        end: 'top top',
         scrub: 0.8,
         invalidateOnRefresh: true,
       },
@@ -109,7 +98,7 @@ export function TitleCard() {
           opacity: 1,
           duration: 0.4,
           stagger: 0.06,
-          ease: "power2.out",
+          ease: 'power2.out',
           immediateRender: false,
         },
         0.28,
@@ -117,35 +106,25 @@ export function TitleCard() {
       .fromTo(
         wordmark,
         { opacity: 0 },
-        { opacity: 1, duration: 0.55, ease: "power2.out", immediateRender: false },
+        { opacity: 1, duration: 0.55, ease: 'power2.out', immediateRender: false },
         0.34,
       )
       .fromTo(
         media,
-        { clipPath: "inset(0 0 100% 0)" },
+        { clipPath: 'inset(0 0 100% 0)' },
         {
-          clipPath: "inset(0 0 0% 0)",
+          clipPath: 'inset(0 0 0% 0)',
           duration: 0.55,
-          ease: "power2.inOut",
+          ease: 'power2.inOut',
         },
         0.3,
       )
-      .fromTo(
-        photo,
-        { scale: 1.1 },
-        { scale: 1, duration: 0.6, ease: "power2.out" },
-        0.3,
-      )
-      .fromTo(
-        develop,
-        { opacity: 1 },
-        { opacity: 0, duration: 0.55, ease: "power1.out" },
-        0.34,
-      )
+      .fromTo(photo, { scale: 1.1 }, { scale: 1, duration: 0.6, ease: 'power2.out' }, 0.3)
+      .fromTo(develop, { opacity: 1 }, { opacity: 0, duration: 0.55, ease: 'power1.out' }, 0.34)
       .fromTo(
         tagline,
         { y: 6, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.32, ease: "power2.out", immediateRender: false },
+        { y: 0, opacity: 1, duration: 0.32, ease: 'power2.out', immediateRender: false },
         0.62,
       );
 
@@ -153,17 +132,17 @@ export function TitleCard() {
     const hold = gsap.timeline({
       scrollTrigger: {
         trigger: root,
-        start: "top top",
-        end: "bottom bottom",
+        start: 'top top',
+        end: 'bottom bottom',
         scrub: 0.6,
         invalidateOnRefresh: true,
       },
     });
 
     hold
-      .to(type, { y: -6, ease: "none", duration: 1 }, 0)
-      .to(photo, { yPercent: -2.4, ease: "none", duration: 1 }, 0)
-      .to(card, { scale: 1.004, ease: "none", duration: 1 }, 0);
+      .to(type, { y: -6, ease: 'none', duration: 1 }, 0)
+      .to(photo, { yPercent: -2.4, ease: 'none', duration: 1 }, 0)
+      .to(card, { scale: 1.004, ease: 'none', duration: 1 }, 0);
 
     let alive = true;
     document.fonts?.ready.then(() => {
@@ -177,10 +156,9 @@ export function TitleCard() {
       hold.scrollTrigger?.kill();
       hold.kill();
       // strip exactly the inline styles the scrubs wrote
-      gsap.set(
-        [shell, card, type, wordmark, tagline, media, photo, develop, ...labels],
-        { clearProps: "all" },
-      );
+      gsap.set([shell, card, type, wordmark, tagline, media, photo, develop, ...labels], {
+        clearProps: 'all',
+      });
       // …and put the server paint back. This cleanup also runs between effect
       // passes in development, where a bare clearProps would strip the JSX's
       // hidden state: React never re-applies a style prop it has already
@@ -188,9 +166,9 @@ export function TitleCard() {
       // A live switch to reduced motion is the one case where the finished
       // card is the wanted state, so the guard reads the media query itself
       // rather than the closed-over `reduced`.
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       gsap.set([wordmark, tagline, ...labels], { opacity: 0 });
-      gsap.set(media, { clipPath: "inset(0 0 100% 0)" });
+      gsap.set(media, { clipPath: 'inset(0 0 100% 0)' });
       gsap.set(photo, { scale: 1.1 });
       gsap.set(develop, { opacity: 1 });
     };
@@ -202,9 +180,7 @@ export function TitleCard() {
      over the intro, so it has to be solid from the first pixel of that
      travel. Only what is printed on it waits to be revealed. */
   const labelHidden = reduced ? undefined : { opacity: 0 };
-  const mediaHidden = reduced
-    ? undefined
-    : { clipPath: "inset(0 0 100% 0)" };
+  const mediaHidden = reduced ? undefined : { clipPath: 'inset(0 0 100% 0)' };
 
   return (
     <section
@@ -213,14 +189,13 @@ export function TitleCard() {
       data-title-card=""
       aria-label="DrishyaKosh — the archive's opening card"
       className={`title-card-stage relative isolate z-20 ${
-        reduced ? "min-h-[100svh]" : "min-h-[200svh]"
+        reduced ? 'min-h-[100svh]' : 'min-h-[200svh]'
       }`}
     >
       <div className="sticky top-0 flex h-[100svh] w-full items-center justify-center overflow-hidden">
         <h1 className="sr-only">
-          DrishyaKosh — a personal archive of moving pictures, curated by
-          Hardeep Dilip Shetty. If it&rsquo;s on here, it&rsquo;s worth the
-          watch.
+          DrishyaKosh — a personal archive of moving pictures, curated by Hardeep Dilip Shetty. If
+          it&rsquo;s on here, it&rsquo;s worth the watch.
         </h1>
 
         <div data-card-shell="" className="title-card-shell">
@@ -262,8 +237,8 @@ export function TitleCard() {
                       lengthAdjust="spacingAndGlyphs"
                       fill="currentColor"
                       style={{
-                        fontFamily: "var(--font-quote)",
-                        fontSize: "150px",
+                        fontFamily: 'var(--font-quote)',
+                        fontSize: '150px',
                       }}
                     >
                       DRISHYAKOSH
@@ -271,11 +246,7 @@ export function TitleCard() {
                   </svg>
                 </div>
 
-                <p
-                  data-card-tagline=""
-                  className="title-card-tagline"
-                  style={labelHidden}
-                >
+                <p data-card-tagline="" className="title-card-tagline" style={labelHidden}>
                   IF IT&rsquo;S ON HERE. IT&rsquo;S WORTH THE WATCH
                 </p>
               </div>
@@ -284,14 +255,8 @@ export function TitleCard() {
             {/* the plate */}
             <div data-card-media="" className="title-card-photo" style={mediaHidden}>
               <picture>
-                <source
-                  type="image/avif"
-                  srcSet="/hero/curated-frame@2x.avif"
-                />
-                <source
-                  type="image/webp"
-                  srcSet="/hero/curated-frame@2x.webp"
-                />
+                <source type="image/avif" srcSet="/hero/curated-frame@2x.avif" />
+                <source type="image/webp" srcSet="/hero/curated-frame@2x.webp" />
                 <img
                   data-card-photo=""
                   src="/hero/curated-frame@2x.webp"
@@ -301,9 +266,7 @@ export function TitleCard() {
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
-                  style={
-                    reduced ? undefined : { transform: "scale(1.1)" }
-                  }
+                  style={reduced ? undefined : { transform: 'scale(1.1)' }}
                 />
               </picture>
               {/* the black wash the photo develops out of */}

@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, type CSSProperties } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useReducedMotion } from "@/lib/useReducedMotion";
-import { useLenisInstance } from "@/lib/smooth-scroll";
-import { onIntroDone } from "@/lib/introGate";
-import { WordsStagger } from "@/components/WordsStagger";
+import { useEffect, useRef, type CSSProperties } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { useLenisInstance } from '@/lib/smooth-scroll';
+import { onIntroDone } from '@/lib/introGate';
+import { WordsStagger } from '@/components/WordsStagger';
 
 /**
  * Prelude — the pre-hero introduction (ADR-0007).
@@ -63,8 +63,8 @@ export function Prelude() {
     let frame = 0;
 
     const apply = (on: boolean) => {
-      if (on === ("introCover" in root.dataset)) return;
-      if (on) root.dataset.introCover = "";
+      if (on === 'introCover' in root.dataset) return;
+      if (on) root.dataset.introCover = '';
       else delete root.dataset.introCover;
       // the flip changes the document's height, so the scrubs must re-measure
       requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -83,12 +83,12 @@ export function Prelude() {
     measure();
     const observer = new ResizeObserver(schedule);
     observer.observe(panel);
-    window.addEventListener("resize", schedule);
+    window.addEventListener('resize', schedule);
     document.fonts?.ready.then(schedule);
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener('resize', schedule);
       if (frame) cancelAnimationFrame(frame);
       delete root.dataset.introCover;
     };
@@ -102,10 +102,9 @@ export function Prelude() {
     // first, which can land the initial hidden states), then bail static
     if (reduced) {
       gsap.set(
-        root?.querySelectorAll(
-          "[data-prelude-in], [data-prelude-node], [data-prelude-drift]",
-        ) ?? [],
-        { clearProps: "all" },
+        root?.querySelectorAll('[data-prelude-in], [data-prelude-node], [data-prelude-drift]') ??
+          [],
+        { clearProps: 'all' },
       );
       return;
     }
@@ -118,7 +117,7 @@ export function Prelude() {
     let started = false;
     const tl = gsap.timeline({
       paused: true,
-      defaults: { ease: "power2.out" },
+      defaults: { ease: 'power2.out' },
     });
     const start = () => {
       if (started || tl.progress() > 0) return;
@@ -132,18 +131,18 @@ export function Prelude() {
     // exactly when the card has the screen. Distances are data-prelude-drift,
     // in yPercent of the element itself. Scoped to this section: selector
     // strings outside a scope are global.
-    gsap.utils.toArray<HTMLElement>("[data-prelude-drift]", root).forEach((el) => {
-      const dist = Number(el.dataset.preludeDrift ?? "-12");
+    gsap.utils.toArray<HTMLElement>('[data-prelude-drift]', root).forEach((el) => {
+      const dist = Number(el.dataset.preludeDrift ?? '-12');
       const tw = gsap.fromTo(
         el,
         { yPercent: 0 },
         {
           yPercent: dist,
-          ease: "none",
+          ease: 'none',
           scrollTrigger: {
             trigger: root,
-            start: "top top",
-            end: "50% top",
+            start: 'top top',
+            end: '50% top',
             scrub: 0.8,
             invalidateOnRefresh: true,
           },
@@ -158,18 +157,18 @@ export function Prelude() {
     // arrival — initial states. The server markup already renders every one
     // of these hidden (see `fade` below); re-asserting them here just re-arms
     // the timeline after a Strict Mode remount.
-    gsap.set(root.querySelectorAll("[data-prelude-in]"), {
+    gsap.set(root.querySelectorAll('[data-prelude-in]'), {
       opacity: 0,
       y: 10,
-      filter: "blur(10px)",
+      filter: 'blur(10px)',
     });
-    gsap.set(root.querySelectorAll("[data-prelude-node]"), {
+    gsap.set(root.querySelectorAll('[data-prelude-node]'), {
       opacity: 0,
       scale: 0.92,
     });
-    const firsts = root.querySelectorAll("[data-prelude-first]");
-    const nodes = root.querySelectorAll("[data-prelude-node]");
-    const card = root.querySelector<HTMLElement>("[data-prelude-card]");
+    const firsts = root.querySelectorAll('[data-prelude-first]');
+    const nodes = root.querySelectorAll('[data-prelude-node]');
+    const card = root.querySelector<HTMLElement>('[data-prelude-card]');
 
     // the words land first ("Hello", "there"), and the smiley arrives with
     // them as the third piece of the label
@@ -178,7 +177,7 @@ export function Prelude() {
       {
         opacity: 1,
         y: 0,
-        filter: "blur(0px)",
+        filter: 'blur(0px)',
         duration: 0.6,
         stagger: 0.1,
       },
@@ -189,18 +188,17 @@ export function Prelude() {
         {
           opacity: 1,
           y: 0,
-          filter: "blur(0px)",
+          filter: 'blur(0px)',
           rotate: -0.5,
           duration: 0.85,
-          ease: "power3.out",
+          ease: 'power3.out',
         },
         0.7,
       )
       .to(
         nodes,
         {
-          opacity: (i, el) =>
-            Number((el as HTMLElement).dataset.preludeNodeOpacity ?? "1"),
+          opacity: (i, el) => Number((el as HTMLElement).dataset.preludeNodeOpacity ?? '1'),
           scale: 1,
           duration: 0.7,
           stagger: 0.07,
@@ -209,9 +207,9 @@ export function Prelude() {
       );
 
     // revealed — drop the resting blur(0px) so the text rasterises crisp
-    tl.eventCallback("onComplete", () => {
-      gsap.set(root.querySelectorAll("[data-prelude-in]"), {
-        clearProps: "filter",
+    tl.eventCallback('onComplete', () => {
+      gsap.set(root.querySelectorAll('[data-prelude-in]'), {
+        clearProps: 'filter',
       });
     });
 
@@ -229,19 +227,19 @@ export function Prelude() {
   // the copy's underline draws itself once the last word has landed
   const drawUnderline = () => {
     if (reduced) return;
-    const mark = rootRef.current?.querySelector<HTMLElement>("[data-scribble]");
+    const mark = rootRef.current?.querySelector<HTMLElement>('[data-scribble]');
     if (!mark) return;
-    gsap.to(mark, { "--ul": 1, duration: 0.7, ease: "power2.out" });
+    gsap.to(mark, { '--ul': 1, duration: 0.7, ease: 'power2.out' });
   };
 
   const goToArchive = () => {
-    const main = document.querySelector("main");
+    const main = document.querySelector('main');
     if (!main) return;
     const top = window.scrollY + main.getBoundingClientRect().top;
     if (lenis) {
       lenis.scrollTo(top, { duration: 1.4 });
     } else {
-      window.scrollTo({ top, behavior: "auto" });
+      window.scrollTo({ top, behavior: 'auto' });
     }
   };
 
@@ -333,10 +331,7 @@ export function Prelude() {
             </p>
 
             {/* portrait figure with collage nodes */}
-            <figure
-              data-prelude-drift="-8"
-              className="relative mx-auto order-1 lg:order-2"
-            >
+            <figure data-prelude-drift="-8" className="relative mx-auto order-1 lg:order-2">
               <p className="relative z-10 mb-3 flex items-start justify-center gap-2 md:mb-4">
                 <span className="sr-only">Hello there</span>
                 <span
@@ -370,14 +365,8 @@ export function Prelude() {
                       border and the dead vignette. */}
                   <div className="relative overflow-hidden rounded-[1.9rem] shadow-paper">
                     <picture>
-                      <source
-                        type="image/avif"
-                        srcSet="/curator-portrait@2x.avif"
-                      />
-                      <source
-                        type="image/webp"
-                        srcSet="/curator-portrait@2x.webp"
-                      />
+                      <source type="image/avif" srcSet="/curator-portrait@2x.avif" />
+                      <source type="image/webp" srcSet="/curator-portrait@2x.webp" />
                       <img
                         src="/curator-portrait@2x.webp"
                         alt="Hardeep Dilip Shetty, smiling in front of a massive tree"
@@ -420,25 +409,17 @@ export function Prelude() {
               data-prelude-drift="-18"
               className="order-3 mx-auto max-w-[30rem] text-pretty leading-[1.6] text-bone lg:order-3 lg:mx-0"
             >
-              <WordsStagger
-                delay={1.7}
-                stagger={0.04}
-                onComplete={drawUnderline}
-              >
-                I spend an unreasonable amount of time watching YouTube, which
-                often lands me on a lot of{" "}
-                <span className="font-hand text-[1.3em] leading-none text-amber">
-                  gems.
-                </span>{" "}
-                I&nbsp;usually just send the links to my friends and get done
-                with it. Then I&nbsp;thought, how about I&nbsp;make a curated
-                collection of{" "}
+              <WordsStagger delay={1.7} stagger={0.04} onComplete={drawUnderline}>
+                I spend an unreasonable amount of time watching YouTube, which often lands me on a
+                lot of <span className="font-hand text-[1.3em] leading-none text-amber">gems.</span>{' '}
+                I&nbsp;usually just send the links to my friends and get done with it. Then
+                I&nbsp;thought, how about I&nbsp;make a curated collection of{' '}
                 {/* --ul: 0 in the server markup, so the line can't exist
                     before the words do; drawUnderline() takes it to 1 */}
                 <span
                   data-scribble=""
                   className="scribble-underline font-hand text-[1.35em] leading-none text-amber"
-                  style={{ "--ul": reduced ? 1 : 0 } as CSSProperties}
+                  style={{ '--ul': reduced ? 1 : 0 } as CSSProperties}
                 >
                   these goldies?
                 </span>

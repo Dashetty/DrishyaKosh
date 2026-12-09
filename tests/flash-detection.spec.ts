@@ -38,9 +38,9 @@ const cardState = (page: Page) =>
       photo: read(photo),
       type: read(type),
       tagline: read(tagline),
-      labels: Array.from(
-        root.querySelectorAll('[data-card-label]'),
-      ).map((el) => parseFloat(getComputedStyle(el).opacity)),
+      labels: Array.from(root.querySelectorAll('[data-card-label]')).map((el) =>
+        parseFloat(getComputedStyle(el).opacity),
+      ),
       sectionTop: +root.getBoundingClientRect().top.toFixed(1),
       sectionHeight: root.offsetHeight,
     };
@@ -51,9 +51,7 @@ const panelGeometry = (page: Page) =>
   page.evaluate(() => {
     const intro = document.querySelector('#prelude') as HTMLElement;
     const panel = intro.firstElementChild as HTMLElement;
-    const stage = document
-      .querySelector('[data-title-card]')!
-      .firstElementChild as HTMLElement;
+    const stage = document.querySelector('[data-title-card]')!.firstElementChild as HTMLElement;
     return {
       introTop: +intro.getBoundingClientRect().top.toFixed(1),
       panelTop: +panel.getBoundingClientRect().top.toFixed(1),
@@ -74,9 +72,9 @@ const settle = (page: Page) =>
         const el = document.querySelector<HTMLElement>(selector);
         return el ? parseFloat(getComputedStyle(el).opacity) : -1;
       };
-      const labels = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-card-label]'),
-      ).map((el) => parseFloat(getComputedStyle(el).opacity));
+      const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-card-label]')).map(
+        (el) => parseFloat(getComputedStyle(el).opacity),
+      );
       return (
         opacity('[data-card-develop]') === 0 &&
         opacity('[data-card-wordmark]') === 1 &&
@@ -212,8 +210,7 @@ test.describe('Animation Flash Detection — opening card', () => {
     const identity = 'matrix(1, 0, 0, 1, 0, 0)';
     const held = await settleOn(
       () => cardState(page),
-      (state) =>
-        state.type.transform !== identity && state.photo.transform !== identity,
+      (state) => state.type.transform !== identity && state.photo.transform !== identity,
     );
 
     console.log('Hold transforms:', { type: held.type.transform, photo: held.photo.transform });
@@ -239,14 +236,11 @@ test.describe('Animation Flash Detection — opening card', () => {
 
     const afterRefresh = await page.evaluate(() => ({
       introPending: document.documentElement.classList.contains('intro-pending'),
-      overlayDisplay: getComputedStyle(
-        document.querySelector('[data-intro-overlay]') as Element,
-      ).display,
+      overlayDisplay: getComputedStyle(document.querySelector('[data-intro-overlay]') as Element)
+        .display,
       cards: document.querySelectorAll('[data-hero-scrub] [data-card]').length,
-      photos: document.querySelectorAll('[data-hero-scrub] [data-card-photo]')
-        .length,
-      labels: document.querySelectorAll('[data-hero-scrub] [data-card-label]')
-        .length,
+      photos: document.querySelectorAll('[data-hero-scrub] [data-card-photo]').length,
+      labels: document.querySelectorAll('[data-hero-scrub] [data-card-label]').length,
     }));
     console.log('After refresh:', afterRefresh);
 

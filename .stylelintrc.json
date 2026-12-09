@@ -1,6 +1,6 @@
 {
   "extends": "stylelint-config-standard",
-  "ignoreFiles": [".next/**", "node_modules/**", "src/**/*.css", "Inspo/**"],
+  "ignoreFiles": [".next/**", "node_modules/**", "Inspo/**"],
   "rules": {
     "at-rule-no-unknown": [
       true,
@@ -14,6 +14,39 @@
           "source",
           "plugin",
           "config"
+        ]
+      }
+    ],
+
+    "rule-empty-line-before": null,
+    "at-rule-empty-line-before": null,
+    "comment-empty-line-before": null,
+    "declaration-empty-line-before": null,
+    "custom-property-empty-line-before": null,
+
+    "import-notation": "string",
+    "media-feature-range-notation": "prefix",
+
+    "no-descending-specificity": null,
+    "no-duplicate-selectors": null,
+
+    "selector-class-pattern": [
+      "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:--[a-z0-9]+)*$",
+      {
+        "message": "Class names are kebab-case; a BEM modifier uses a double dash (title-card-label--numeral)."
+      }
+    ],
+
+    "property-no-vendor-prefix": [
+      true,
+      {
+        "ignoreProperties": [
+          "-webkit-mask-image",
+          "-webkit-mask-size",
+          "-webkit-mask-repeat",
+          "-webkit-mask-position",
+          "-webkit-mask-composite",
+          "-webkit-box-decoration-break"
         ]
       }
     ]

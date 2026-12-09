@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   Children,
@@ -11,11 +11,11 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
-} from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useReducedMotion } from "@/lib/useReducedMotion";
-import { onIntroDone } from "@/lib/introGate";
+} from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { onIntroDone } from '@/lib/introGate';
 
 /**
  * WordsStagger — Spell UI's "Words Stagger" (MIT, spell.sh), re-implemented
@@ -67,30 +67,21 @@ type WordsStaggerProps = {
 
 const HIDDEN: CSSProperties = {
   opacity: 0,
-  transform: "translateY(10px)",
-  filter: "blur(10px)",
+  transform: 'translateY(10px)',
+  filter: 'blur(10px)',
 };
 
-function splitWords(
-  node: ReactNode,
-  style: CSSProperties | undefined,
-  path = "w",
-): ReactNode {
-  if (typeof node === "number") node = String(node);
+function splitWords(node: ReactNode, style: CSSProperties | undefined, path = 'w'): ReactNode {
+  if (typeof node === 'number') node = String(node);
 
-  if (typeof node === "string") {
+  if (typeof node === 'string') {
     // split on breakable whitespace only — a non-breaking space (\u00A0)
     // glues two words into one animated unit (keeps a lone "I" off a line end)
     return node.split(/([ \t\r\n]+)/).map((part, i) =>
-      part === "" ? null : /^[ \t\r\n]+$/.test(part) ? (
+      part === '' ? null : /^[ \t\r\n]+$/.test(part) ? (
         part
       ) : (
-        <span
-          key={`${path}-${i}`}
-          data-word=""
-          className="inline-block"
-          style={style}
-        >
+        <span key={`${path}-${i}`} data-word="" className="inline-block" style={style}>
           {part}
         </span>
       ),
@@ -102,21 +93,15 @@ function splitWords(
       isValidElement(child) ? (
         splitWords(child, style, `${path}-${i}`)
       ) : (
-        <span key={`${path}-${i}`}>
-          {splitWords(child, style, `${path}-${i}`)}
-        </span>
+        <span key={`${path}-${i}`}>{splitWords(child, style, `${path}-${i}`)}</span>
       ),
     );
   }
 
   if (isValidElement(node)) {
     const el = node as ReactElement<{ children?: ReactNode }>;
-    if (el.type === "br" || el.props.children == null) return el;
-    return cloneElement(
-      el,
-      undefined,
-      splitWords(el.props.children, style, path),
-    );
+    if (el.type === 'br' || el.props.children == null) return el;
+    return cloneElement(el, undefined, splitWords(el.props.children, style, path));
   }
 
   return node;
@@ -124,7 +109,7 @@ function splitWords(
 
 export function WordsStagger({
   children,
-  as: Tag = "span",
+  as: Tag = 'span',
   className,
   delay = 0,
   stagger = 0.1,
@@ -148,16 +133,16 @@ export function WordsStagger({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const words = root.querySelectorAll<HTMLElement>("[data-word]");
+    const words = root.querySelectorAll<HTMLElement>('[data-word]');
 
     if (reduced) {
       // wipe residue from a pre-reduced hydration pass; render static
-      gsap.set(words, { clearProps: "all" });
+      gsap.set(words, { clearProps: 'all' });
       return;
     }
 
     const cleanups: Array<() => void> = [];
-    gsap.set(words, { opacity: 0, y: 10, filter: "blur(10px)" });
+    gsap.set(words, { opacity: 0, y: 10, filter: 'blur(10px)' });
 
     const tl = gsap.timeline({ paused: true });
     tl.to(
@@ -165,13 +150,13 @@ export function WordsStagger({
       {
         opacity: 1,
         y: 0,
-        filter: "blur(0px)",
+        filter: 'blur(0px)',
         duration: speed,
-        ease: "power2.out",
+        ease: 'power2.out',
         stagger,
         onStart: () => callbacks.current.onStart?.(),
         onComplete: () => {
-          gsap.set(words, { clearProps: "opacity,transform,filter" });
+          gsap.set(words, { clearProps: 'opacity,transform,filter' });
           callbacks.current.onComplete?.();
         },
       },
@@ -187,18 +172,18 @@ export function WordsStagger({
         if (window.scrollY > startOnScroll) return play();
         const onScroll = () => {
           if (window.scrollY <= startOnScroll) return;
-          window.removeEventListener("scroll", onScroll);
+          window.removeEventListener('scroll', onScroll);
           play();
         };
-        window.addEventListener("scroll", onScroll, { passive: true });
-        cleanups.push(() => window.removeEventListener("scroll", onScroll));
+        window.addEventListener('scroll', onScroll, { passive: true });
+        cleanups.push(() => window.removeEventListener('scroll', onScroll));
         return;
       }
       if (!inView) return play();
       gsap.registerPlugin(ScrollTrigger);
       const st = ScrollTrigger.create({
         trigger: root,
-        start: "top 88%",
+        start: 'top 88%',
         once,
         onEnter: play,
       });

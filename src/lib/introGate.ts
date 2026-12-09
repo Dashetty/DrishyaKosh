@@ -8,7 +8,7 @@
  * Returns a cleanup that cancels a pending callback.
  */
 export function introDone() {
-  return !document.documentElement.classList.contains("intro-pending");
+  return !document.documentElement.classList.contains('intro-pending');
 }
 
 export function onIntroDone(cb: () => void): () => void {
@@ -20,7 +20,7 @@ export function onIntroDone(cb: () => void): () => void {
   let fired = false;
 
   const cancel = () => {
-    window.removeEventListener("dk:intro:done", run);
+    window.removeEventListener('dk:intro:done', run);
     clearTimeout(poll);
   };
   const run = () => {
@@ -30,7 +30,7 @@ export function onIntroDone(cb: () => void): () => void {
     cb();
   };
 
-  window.addEventListener("dk:intro:done", run, { once: true });
+  window.addEventListener('dk:intro:done', run, { once: true });
   // safety net if the event fired between hydration passes
   const poll = setTimeout(() => {
     if (introDone()) run();

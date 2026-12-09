@@ -6,7 +6,7 @@
  * sense now called `Category` (see ADR-0006).
  */
 
-export type CategorySlug = "category-01" | "category-02" | "category-03" | "category-04";
+export type CategorySlug = 'category-01' | 'category-02' | 'category-03' | 'category-04';
 
 export interface Category {
   slug: CategorySlug;
@@ -45,7 +45,7 @@ export interface Video {
   catalogNumber: string;
 }
 
-export function thumbnailUrl(youtubeId: string, quality: "maxres" | "hq" | "mq" = "maxres") {
+export function thumbnailUrl(youtubeId: string, quality: 'maxres' | 'hq' | 'mq' = 'maxres') {
   return `https://i.ytimg.com/vi/${youtubeId}/${quality}default.jpg`;
 }
 

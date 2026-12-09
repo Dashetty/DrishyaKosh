@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { type Page } from '@playwright/test';
 
 /**
  * Shared boot + settle helpers.
@@ -31,7 +31,7 @@ export type PinRange = { start: number; end: number };
 const skipIntro = async (page: Page) => {
   await page.addInitScript(() => {
     try {
-      sessionStorage.setItem("dk-intro", "1");
+      sessionStorage.setItem('dk-intro', '1');
     } catch {
       /* private mode — the intro replays, the waits below still resolve */
     }
@@ -40,7 +40,7 @@ const skipIntro = async (page: Page) => {
 
 export const reelIndexPin = (page: Page): Promise<PinRange> =>
   page.evaluate(() => {
-    const section = document.querySelector("#section-carousel") as HTMLElement;
+    const section = document.querySelector('#section-carousel') as HTMLElement;
     return {
       start: Number(section.dataset.archiveStart),
       end: Number(section.dataset.archiveEnd),
@@ -62,7 +62,7 @@ export const waitForReelIndexReady = async (page: Page) => {
         __dkPinStart?: number;
         __dkPinFrames?: number;
       };
-      const section = document.querySelector("#section-carousel");
+      const section = document.querySelector('#section-carousel');
       const start = Number((section as HTMLElement | null)?.dataset.archiveStart);
       if (!Number.isFinite(start) || start <= 0) return false;
       if (state.__dkPinStart !== start) {
@@ -93,8 +93,10 @@ export const waitForScrollSettle = (
           const current = window.scrollY;
           stable = Math.abs(current - last) < 0.5 ? stable + 1 : 0;
           last = current;
-          if ((stable >= quietFrames && performance.now() - started >= minMs) ||
-            performance.now() - started >= timeout) {
+          if (
+            (stable >= quietFrames && performance.now() - started >= minMs) ||
+            performance.now() - started >= timeout
+          ) {
             resolve();
           } else {
             requestAnimationFrame(frame);
@@ -124,10 +126,10 @@ export const scrollToY = async (page: Page, y: number) => {
 };
 
 /** Plain load, then the **Intro Gate**. No `networkidle`. */
-export const gotoHome = async (page: Page, url = "/") => {
-  await page.goto(url, { waitUntil: "load" });
+export const gotoHome = async (page: Page, url = '/') => {
+  await page.goto(url, { waitUntil: 'load' });
   await page.waitForFunction(
-    () => !document.documentElement.classList.contains("intro-pending"),
+    () => !document.documentElement.classList.contains('intro-pending'),
     null,
     { timeout: 20_000 },
   );

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import type { Category } from "@/types";
-import { CATEGORY_SPINE } from "@/lib/reelTokens";
-import { useLenisInstance } from "@/lib/smooth-scroll";
-import { SectionPaletteBoard } from "@/components/SectionPaletteBoard";
+import type { Category } from '@/types';
+import { CATEGORY_SPINE } from '@/lib/reelTokens';
+import { useLenisInstance } from '@/lib/smooth-scroll';
+import { SectionPaletteBoard } from '@/components/SectionPaletteBoard';
 
 // Module scope: evaluated once per runtime (server render + client hydration
 // both re-evaluate the module fresh, then never again) — so the two agree
@@ -31,7 +31,7 @@ export function Footer({
     if (lenis) {
       lenis.scrollTo(0, { duration: 1.6 });
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -39,10 +39,7 @@ export function Footer({
   // same reset + glide as the chooser) when the page provides the handler.
   // The href is the state's URL (?category=slug); modifier clicks and
   // middle-click fall through to the browser so the link stays a link.
-  const toCategory = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    category: Category,
-  ) => {
+  const toCategory = (e: React.MouseEvent<HTMLAnchorElement>, category: Category) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (onPickCategory) {
@@ -50,11 +47,9 @@ export function Footer({
       return;
     }
     if (lenis) {
-      lenis.scrollTo("#section-carousel", { duration: 1.4 });
+      lenis.scrollTo('#section-carousel', { duration: 1.4 });
     } else {
-      document
-        .getElementById("section-carousel")
-        ?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById('section-carousel')?.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
@@ -72,9 +67,7 @@ export function Footer({
       {/* GET THE REEL — one direct line per Category (reel counts live in
           the chooser); spine color on the category number */}
       <nav aria-label="Pick a Category" className="w-full max-w-sm">
-        <p className="font-meta text-[0.6rem] tracking-[0.5em] text-smoke">
-          GET THE REEL —
-        </p>
+        <p className="font-meta text-[0.6rem] tracking-[0.5em] text-smoke">GET THE REEL —</p>
         <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
           {categories.map((category) => (
             <li key={category.slug}>

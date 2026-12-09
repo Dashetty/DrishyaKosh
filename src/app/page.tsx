@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { TitleCard } from "@/components/TitleCard";
-import { Prelude } from "@/components/Prelude";
-import { ReelIndex } from "@/components/ReelIndex";
-import { Footer } from "@/components/Footer";
-import { categories, videos } from "@/data/videos";
-import type { Category } from "@/types";
+import { useState, useEffect } from 'react';
+import { TitleCard } from '@/components/TitleCard';
+import { Prelude } from '@/components/Prelude';
+import { ReelIndex } from '@/components/ReelIndex';
+import { Footer } from '@/components/Footer';
+import { categories, videos } from '@/data/videos';
+import type { Category } from '@/types';
 
 /**
  * The page composition: intro panel → opening card → the video list → footer.
@@ -20,7 +20,7 @@ export default function Home() {
   // Deep link the active Category (?category=slug) — read on mount only,
   // since this route is statically prerendered (no URL at HTML-build time).
   useEffect(() => {
-    const slug = new URLSearchParams(window.location.search).get("category");
+    const slug = new URLSearchParams(window.location.search).get('category');
     if (!slug) return;
     setActive(categories.find((c) => c.slug === slug) ?? null);
   }, []);
@@ -29,7 +29,7 @@ export default function Home() {
     setActive(category);
     history.replaceState(
       null,
-      "",
+      '',
       category ? `?category=${category.slug}` : window.location.pathname,
     );
   };
@@ -41,11 +41,7 @@ export default function Home() {
       <Prelude />
       <TitleCard />
       <main>
-        <ReelIndex
-          videos={shown}
-          category={active}
-          onPickCategory={chooseCategory}
-        />
+        <ReelIndex videos={shown} category={active} onPickCategory={chooseCategory} />
       </main>
       <Footer categories={categories} onPickCategory={chooseCategory} />
     </>

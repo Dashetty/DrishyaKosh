@@ -1,12 +1,7 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
-import { test, expect, type Page } from "@playwright/test";
-import { gotoHome } from "./harness";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, type Page } from '@playwright/test';
+import { gotoHome } from './harness';
 
 /**
  * Zero-screenshot telemetry. Numbers only: runtime errors, image health,
@@ -29,15 +24,15 @@ type Telemetry = {
   layoutCount: number;
 };
 
-const AUDIT_DIR = join(process.cwd(), ".audit");
-const AUDIT_FILE = join(AUDIT_DIR, "telemetry.json");
+const AUDIT_DIR = join(process.cwd(), '.audit');
+const AUDIT_FILE = join(AUDIT_DIR, 'telemetry.json');
 
 function recordTelemetry(payload: Telemetry) {
   mkdirSync(AUDIT_DIR, { recursive: true });
   let records: Telemetry[] = [];
   try {
     if (existsSync(AUDIT_FILE)) {
-      const parsed: unknown = JSON.parse(readFileSync(AUDIT_FILE, "utf8"));
+      const parsed: unknown = JSON.parse(readFileSync(AUDIT_FILE, 'utf8'));
       if (Array.isArray(parsed)) records = parsed as Telemetry[];
     }
   } catch {
@@ -59,14 +54,14 @@ async function installPerfObservers(page: Page) {
           hadRecentInput?: boolean;
           value?: number;
         };
-        if (!shift.hadRecentInput && typeof shift.value === "number") {
+        if (!shift.hadRecentInput && typeof shift.value === 'number') {
           state.cls += shift.value;
         }
       }
-    }).observe({ type: "layout-shift", buffered: true });
+    }).observe({ type: 'layout-shift', buffered: true });
     new PerformanceObserver((list) => {
       state.longTasks += list.getEntries().length;
-    }).observe({ type: "longtask", buffered: true });
+    }).observe({ type: 'longtask', buffered: true });
   });
 }
 
@@ -102,9 +97,9 @@ const imageHealth = (page: Page) =>
       const visible =
         rect.width > 0 &&
         rect.height > 0 &&
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        style.opacity !== "0";
+        style.display !== 'none' &&
+        style.visibility !== 'hidden' &&
+        style.opacity !== '0';
       if (!visible || !img.complete || img.naturalWidth !== 0) continue;
       const src = img.currentSrc || img.src;
       if (new URL(src, window.location.href).origin === window.location.origin) {
@@ -124,40 +119,28 @@ const hiddenLandmarks = (page: Page) =>
   page.evaluate(() => {
     const inViewport = (el: Element) => {
       const rect = el.getBoundingClientRect();
-      return (
-        rect.width > 0 &&
-        rect.height > 0 &&
-        rect.top < window.innerHeight &&
-        rect.bottom > 0
-      );
+      return rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0;
     };
-    return Array.from(document.querySelectorAll("main, [data-card-shell]"))
-      .filter((el) => inViewport(el) && getComputedStyle(el).opacity === "0")
+    return Array.from(document.querySelectorAll('main, [data-card-shell]'))
+      .filter((el) => inViewport(el) && getComputedStyle(el).opacity === '0')
       .map((el) =>
-        el.hasAttribute("data-card-shell")
-          ? "[data-card-shell]"
-          : el.tagName.toLowerCase(),
+        el.hasAttribute('data-card-shell') ? '[data-card-shell]' : el.tagName.toLowerCase(),
       );
   });
 
 const perfSnapshot = (page: Page) =>
   page.evaluate(() => {
-    const state = (
-      window as unknown as { __dkPerf?: { cls: number; longTasks: number } }
-    ).__dkPerf;
+    const state = (window as unknown as { __dkPerf?: { cls: number; longTasks: number } }).__dkPerf;
     return { cls: state?.cls ?? 0, longTasks: state?.longTasks ?? 0 };
   });
 
-test.describe("zero-screenshot motion telemetry", () => {
-  test("runtime, scroll settle, geometry and performance", async (
-    { page },
-    testInfo,
-  ) => {
+test.describe('zero-screenshot motion telemetry', () => {
+  test('runtime, scroll settle, geometry and performance', async ({ page }, testInfo) => {
     const pageErrors: string[] = [];
-    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on('pageerror', (error) => pageErrors.push(error.message));
     await installPerfObservers(page);
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Performance.enable");
+    await cdp.send('Performance.enable');
 
     // the intro gates native scrolling, so scroll settle is meaningless until
     // it has handed over; wait on that signal, never on the clock
@@ -183,14 +166,13 @@ test.describe("zero-screenshot motion telemetry", () => {
     const stuckHidden = await hiddenLandmarks(page);
     const perf = await perfSnapshot(page);
 
-    const result = (await cdp.send("Performance.getMetrics")) as {
+    const result = (await cdp.send('Performance.getMetrics')) as {
       metrics: Array<{ name: string; value: number }>;
     };
-    const layoutCount =
-      result.metrics.find((metric) => metric.name === "LayoutCount")?.value ?? 0;
+    const layoutCount = result.metrics.find((metric) => metric.name === 'LayoutCount')?.value ?? 0;
 
     const payload: Telemetry = {
-      scenario: "runtime-scroll-geometry-performance",
+      scenario: 'runtime-scroll-geometry-performance',
       project: testInfo.project.name,
       viewport,
       pageErrors,
@@ -214,15 +196,12 @@ test.describe("zero-screenshot motion telemetry", () => {
     expect(perf.cls).toBeLessThan(0.1);
   });
 
-  test.describe("reduced motion", () => {
-    test.use({ reducedMotion: "reduce" });
+  test.describe('reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
 
-    test("renders without errors or hidden primary content", async (
-      { page },
-      testInfo,
-    ) => {
+    test('renders without errors or hidden primary content', async ({ page }, testInfo) => {
       const pageErrors: string[] = [];
-      page.on("pageerror", (error) => pageErrors.push(error.message));
+      page.on('pageerror', (error) => pageErrors.push(error.message));
 
       await gotoHome(page);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -231,7 +210,7 @@ test.describe("zero-screenshot motion telemetry", () => {
       const health = await imageHealth(page);
       const stuckHidden = await hiddenLandmarks(page);
       const payload: Telemetry = {
-        scenario: "reduced-motion",
+        scenario: 'reduced-motion',
         project: testInfo.project.name,
         viewport: page.viewportSize(),
         pageErrors,

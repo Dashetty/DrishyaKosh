@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import { memo, useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { thumbnailUrl, youtubeUrl, type Category, type Video } from "@/types";
-import { categories } from "@/data/videos";
-import { CATEGORY_CREDIT_LABEL, CATEGORY_SPINE } from "@/lib/reelTokens";
+import { memo, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { thumbnailUrl, youtubeUrl, type Category, type Video } from '@/types';
+import { categories } from '@/data/videos';
+import { CATEGORY_CREDIT_LABEL, CATEGORY_SPINE } from '@/lib/reelTokens';
 
 /**
  * TicketFrame — a Frame rendered as the MUMO-style ticket, in linear flow.
@@ -26,38 +26,37 @@ import { CATEGORY_CREDIT_LABEL, CATEGORY_SPINE } from "@/lib/reelTokens";
  * old Frame's one-shot rise (reduced-motion gated).
  */
 
-const PAPER = "/card/better-card.webp";
+const PAPER = '/card/better-card.webp';
 
 /** Maxresdefault 404s on some uploads — fall back once, then stop. */
 export function useThumbFallback(youtubeId: string) {
   const first = thumbnailUrl(youtubeId);
   const [src, setSrc] = useState(first);
   const onError = () => {
-    if (src.includes("maxres")) setSrc(thumbnailUrl(youtubeId, "hq"));
+    if (src.includes('maxres')) setSrc(thumbnailUrl(youtubeId, 'hq'));
   };
   return { src, onError };
 }
 
 function TicketFrameBase({
   video,
-  variant = "strip",
+  variant = 'strip',
   category,
   tabbable = true,
 }: {
   video: Video;
   /** "strip" = linear flow; "deck" = carousel slot; "modal" = ticket dialog */
-  variant?: "strip" | "deck" | "modal";
+  variant?: 'strip' | 'deck' | 'modal';
   /** the ticket's category — resolved from the archive when omitted */
   category?: Category;
   /** false for deck tickets behind the front card, which are out of reach */
   tabbable?: boolean;
 }) {
-  const isDeck = variant === "deck";
-  const isModal = variant === "modal";
+  const isDeck = variant === 'deck';
+  const isModal = variant === 'modal';
   const { src, onError } = useThumbFallback(video.youtubeId);
   const spine = CATEGORY_SPINE[video.category];
-  const cat =
-    category ?? categories.find((c) => c.slug === video.category) ?? categories[0];
+  const cat = category ?? categories.find((c) => c.slug === video.category) ?? categories[0];
   const note = video.note.trim() || video.curatorNote;
   const subgenre = video.subgenre.trim() || video.genre;
   const creditLabel = CATEGORY_CREDIT_LABEL[video.category];
@@ -77,7 +76,7 @@ function TicketFrameBase({
     if (isDeck || isModal) return;
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     gsap.registerPlugin(ScrollTrigger);
     const tween = gsap.fromTo(
@@ -85,8 +84,8 @@ function TicketFrameBase({
       { y: 60 },
       {
         y: 0,
-        ease: "power2.out",
-        scrollTrigger: { trigger: el, start: "top 92%", once: true },
+        ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 92%', once: true },
       },
     );
     return () => {
@@ -132,7 +131,10 @@ function TicketFrameBase({
 
       {/* curator's quote */}
       <blockquote data-parallax-rate="25" className="tk-quote-block border-l border-amber/60 pl-4">
-        <span aria-hidden className="tk-quote-mark font-display text-2xl leading-none text-amber/80">
+        <span
+          aria-hidden
+          className="tk-quote-mark font-display text-2xl leading-none text-amber/80"
+        >
           &ldquo;
         </span>
         <p className="tk-quote mt-1 font-quote text-[0.88rem] italic leading-relaxed text-ink/85">
@@ -143,13 +145,15 @@ function TicketFrameBase({
       {/* meta grid — MUMO's logistics rows */}
       <dl className="tk-meta mt-auto grid grid-cols-2 gap-x-4 gap-y-2">
         {[
-          ["ARTIST", video.creator],
-          ["YEAR", String(video.year)],
-          ["GENRE", video.genre],
-          ["RUNTIME", video.duration],
+          ['ARTIST', video.creator],
+          ['YEAR', String(video.year)],
+          ['GENRE', video.genre],
+          ['RUNTIME', video.duration],
         ].map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="tk-meta-dt font-meta text-[0.55rem] tracking-[0.3em] text-ink/70">{k}</dt>
+            <dt className="tk-meta-dt font-meta text-[0.55rem] tracking-[0.3em] text-ink/70">
+              {k}
+            </dt>
             <dd className="tk-meta-dd truncate font-meta text-[0.6rem] tracking-[0.2em] text-ink/85 uppercase tabular-nums">
               {v}
             </dd>
@@ -160,7 +164,10 @@ function TicketFrameBase({
       {/* WATCH — the price tab. It links straight out to the film on
           YouTube (ADR-0019), and stays type-small on purpose: a printed mark.
           The compact mobile ticket passes its own min-h-11. */}
-      {watchBtn("mt-3 self-end px-4 py-2 text-[0.58rem]", `Watch ${video.title} (${video.duration})`)}
+      {watchBtn(
+        'mt-3 self-end px-4 py-2 text-[0.58rem]',
+        `Watch ${video.title} (${video.duration})`,
+      )}
     </>
   );
 
@@ -193,9 +200,9 @@ function TicketFrameBase({
         <dl className="ri-take-meta">
           {[
             [creditLabel, video.creator],
-            ["YEAR", String(video.year)],
-            ["SUB-GENRE", subgenre],
-            ["RUNTIME", video.duration],
+            ['YEAR', String(video.year)],
+            ['SUB-GENRE', subgenre],
+            ['RUNTIME', video.duration],
           ].map(([k, v]) => (
             <div key={k} className="ri-take-meta-cell">
               <dt className="ri-take-meta-dt">{k}</dt>
@@ -229,9 +236,7 @@ function TicketFrameBase({
     <article
       ref={ref}
       className={`relative mx-auto flex justify-center ${
-        isDeck || isModal
-          ? "w-full"
-          : "w-[calc(100vw-2.5rem)] md:w-[calc(100vw-5rem)]"
+        isDeck || isModal ? 'w-full' : 'w-[calc(100vw-2.5rem)] md:w-[calc(100vw-5rem)]'
       }`}
       aria-label={`${video.title} — ${video.creator}, ${video.year}`}
     >
@@ -280,77 +285,77 @@ function TicketFrameBase({
           <span aria-hidden className="ri-ticket-seam" />
         </div>
       ) : (
-      <div
-        className={`relative hidden md:block md:aspect-[3182/1113] ${
-          isDeck
-            ? "w-full max-w-none shadow-paper"
-            : "w-full max-w-[min(1420px,calc((100svh-11.5rem)*2.8589))] shadow-paper"
-        }`}
-        data-deck-paper={isDeck ? "" : undefined}
-        style={isDeck ? { containerType: "inline-size" } : undefined}
-      >
-        {/* Baked-asset geometry (measured @2×, % of 3182×1113):
+        <div
+          className={`relative hidden md:block md:aspect-[3182/1113] ${
+            isDeck
+              ? 'w-full max-w-none shadow-paper'
+              : 'w-full max-w-[min(1420px,calc((100svh-11.5rem)*2.8589))] shadow-paper'
+          }`}
+          data-deck-paper={isDeck ? '' : undefined}
+          style={isDeck ? { containerType: 'inline-size' } : undefined}
+        >
+          {/* Baked-asset geometry (measured @2×, % of 3182×1113):
             stub/crease 0–8.2/8.8%, punch-hole centers −0.66%W @ 12.1/87.0%H
             (r 1.62%W × 4.63%H), perforation slot center 67.3%W, wedge span
             65.9–68.6%W, corners ~square (≤2px @1×). The modal ticket no
             longer uses this inside-out silhouette — it cuts its own. */}
-        {/* paper (die-cut silhouette, perforation slots + wedge cuts baked) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={PAPER}
-          alt=""
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none"
-        />
+          {/* paper (die-cut silhouette, perforation slots + wedge cuts baked) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={PAPER}
+            alt=""
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full select-none"
+          />
 
-        {/* category color spine — multiply tint exactly over the baked stub
+          {/* category color spine — multiply tint exactly over the baked stub
             column, masked with the punch holes. Hole mask is % of this
             wrapper's own box (wrapper = stub) so registration holds at any
             card width; this wrapper is ~8.17% of the shell's width, so
             hole radii rescale: 1.62/8.17 ≈ 19.8% of wrapper width */}
-        <div
-          className="absolute inset-y-0 left-0 w-[8.17%]"
-          style={{
-            maskImage:
-              "radial-gradient(19.8% 4.63% at -8.1% 12.1%, transparent 98%, black 100%), radial-gradient(19.8% 4.63% at -8.1% 87%, transparent 98%, black 100%)",
-            maskComposite: "intersect",
-            WebkitMaskImage:
-              "radial-gradient(19.8% 4.63% at -8.1% 12.1%, transparent 98%, black 100%), radial-gradient(19.8% 4.63% at -8.1% 87%, transparent 98%, black 100%)",
-            WebkitMaskComposite: "source-in",
-          }}
-        >
-          <div className={`${spine.chip} absolute inset-0 mix-blend-multiply`} />
-          {/* live spine type — ink on chip, reads bottom-to-top like the inspo */}
-          <span
-            className={`tk-spine-type absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-meta tracking-[0.35em] ${spine.chipText} [writing-mode:vertical-rl] rotate-180 tabular-nums`}
+          <div
+            className="absolute inset-y-0 left-0 w-[8.17%]"
+            style={{
+              maskImage:
+                'radial-gradient(19.8% 4.63% at -8.1% 12.1%, transparent 98%, black 100%), radial-gradient(19.8% 4.63% at -8.1% 87%, transparent 98%, black 100%)',
+              maskComposite: 'intersect',
+              WebkitMaskImage:
+                'radial-gradient(19.8% 4.63% at -8.1% 12.1%, transparent 98%, black 100%), radial-gradient(19.8% 4.63% at -8.1% 87%, transparent 98%, black 100%)',
+              WebkitMaskComposite: 'source-in',
+            }}
           >
-            CATEGORY {cat.number} · {cat.title.toUpperCase()}
-          </span>
-        </div>
+            <div className={`${spine.chip} absolute inset-0 mix-blend-multiply`} />
+            {/* live spine type — ink on chip, reads bottom-to-top like the inspo */}
+            <span
+              className={`tk-spine-type absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-meta tracking-[0.35em] ${spine.chipText} [writing-mode:vertical-rl] rotate-180 tabular-nums`}
+            >
+              CATEGORY {cat.number} · {cat.title.toUpperCase()}
+            </span>
+          </div>
 
-        {/* artwork — full-bleed across the body panel: the panel IS the
+          {/* artwork — full-bleed across the body panel: the panel IS the
             frame. Bounds: the stub crease (left, ~8.8%, the dark seam stays
             visible as the fold), the die-cut wedge slots (right, 65.9%+),
             full height. duotone-paper vignette separates on the cream edges */}
-        <div className="absolute inset-y-0 left-[8.8%] right-[34.5%]">
-          <div className="duotone-paper relative h-full w-full overflow-hidden outline outline-1 -outline-offset-1 outline-black/10">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={src}
-              onError={onError}
-              alt={`Thumbnail for ${video.title}`}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+          <div className="absolute inset-y-0 left-[8.8%] right-[34.5%]">
+            <div className="duotone-paper relative h-full w-full overflow-hidden outline outline-1 -outline-offset-1 outline-black/10">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                onError={onError}
+                alt={`Thumbnail for ${video.title}`}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
+
+          {/* stub — right of the baked perforation */}
+          <div className="tk-stub absolute bottom-0 left-[67.9%] right-0 top-0 flex flex-col gap-3 py-[3%] pl-[2%] pr-[1.4%]">
+            {stubBody}
           </div>
         </div>
-
-        {/* stub — right of the baked perforation */}
-        <div className="tk-stub absolute bottom-0 left-[67.9%] right-0 top-0 flex flex-col gap-3 py-[3%] pl-[2%] pr-[1.4%]">
-          {stubBody}
-        </div>
-      </div>
       )}
 
       {/* ── mobile: compact dark ticket (landscape asset can't fold) ────── */}
@@ -381,7 +386,7 @@ function TicketFrameBase({
             </div>
 
             {watchBtn(
-              "absolute bottom-3 right-3 z-10 min-h-11 px-4 py-2 text-[0.58rem]",
+              'absolute bottom-3 right-3 z-10 min-h-11 px-4 py-2 text-[0.58rem]',
               `Watch ${video.title} (${video.duration})`,
             )}
           </div>
@@ -394,7 +399,10 @@ function TicketFrameBase({
 
           <details className="group/note">
             <summary className="flex w-fit list-none items-center gap-2 font-meta text-[0.55rem] tracking-[0.3em] text-smoke transition-colors group-open/note:text-amber [&::-webkit-details-marker]:hidden">
-              CURATOR&apos;S NOTE <span aria-hidden className="transition-transform group-open/note:rotate-45">+</span>
+              CURATOR&apos;S NOTE{' '}
+              <span aria-hidden className="transition-transform group-open/note:rotate-45">
+                +
+              </span>
             </summary>
             <p className="mt-2 font-quote text-sm italic leading-relaxed text-bone-dim">
               {video.curatorNote}
@@ -403,10 +411,10 @@ function TicketFrameBase({
 
           <dl className="flex flex-col gap-1.5">
             {[
-              ["ARTIST", video.creator],
-              ["YEAR", String(video.year)],
-              ["GENRE", video.genre],
-              ["RUNTIME", video.duration],
+              ['ARTIST', video.creator],
+              ['YEAR', String(video.year)],
+              ['GENRE', video.genre],
+              ['RUNTIME', video.duration],
             ].map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-3">
                 <dt className="font-meta text-[0.55rem] tracking-[0.3em] text-smoke">{k}</dt>
