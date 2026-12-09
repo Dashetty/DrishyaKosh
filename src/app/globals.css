@@ -525,7 +525,7 @@ html.intro-pending [data-intro-overlay] {
   padding: 0.5rem 0.25rem;
   font-family: var(--font-meta);
   font-size: 0.8125rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: var(--color-bone-dim);
   background: none;
@@ -795,7 +795,7 @@ html[data-intro-cover] .title-card-stage {
 /* the Roman-numeral line is tracked out to the same width as the left
    label, the way the reference aligns both masthead ends */
 .title-card-label--numeral {
-  letter-spacing: 0.18em;
+  letter-spacing: 0;
   margin-inline-end: -0.18em;
 }
 
@@ -842,7 +842,7 @@ html[data-intro-cover] .title-card-stage {
   font-family: var(--font-quote);
   font-size: 2.06cqw;
   line-height: 1.05;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   text-transform: uppercase;
   white-space: nowrap;
   color: #fff;
@@ -899,11 +899,11 @@ html[data-intro-cover] .title-card-stage {
      with the viewport instead of sitting at one phone-tuned rem */
   .title-card-label {
     font-size: clamp(0.62rem, 1.55vw, 0.95rem);
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
   }
 
   .title-card-label--numeral {
-    letter-spacing: 0.14em;
+    letter-spacing: 0;
     margin-inline-end: -0.14em;
   }
 
@@ -921,7 +921,7 @@ html[data-intro-cover] .title-card-stage {
 
   .title-card-tagline {
     font-size: clamp(0.62rem, 3.1vw, 1.05rem);
-    letter-spacing: 0.04em;
+    letter-spacing: 0;
   }
 
   .title-card-photo {
