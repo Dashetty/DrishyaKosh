@@ -1,6 +1,6 @@
 # ADR-0011: Spell UI Recipes Are Ported to GSAP, Not Installed
 
-**Status**: Accepted · **Date**: 2026-10-31 · **Refines**: ADR-0007 (Prelude motion)
+**Date**: 2026-10-31 · **Refines**: ADR-0007 (Prelude motion)
 
 ## Context
 

@@ -87,9 +87,6 @@
   --color-smoke: oklch(0.68 0.062 72);
   --color-amber: oklch(0.775 0.13 78);
   --color-signal: oklch(0.628 0.258 29.2);
-  /* the label red lifted for the red ground: 6.20:1 on landing, where the
-     base signal measures 4.16:1 and only holds at large size */
-  --color-signal-lift: oklch(0.72 0.174 22);
   /* the hand-written marks on the red ground. #e8b04a, 8.48:1 on #3b0f16,
      one step above --color-amber so the hand writing on the landing ground
      reads brighter than the amber used inside the copy. Chosen on review:
@@ -110,7 +107,6 @@
     0 44px 90px -26px oklch(0.06 0.015 240 / 0.92),
     0 14px 38px -14px oklch(0.06 0.015 240 / 0.72);
   --shadow-paper-compact: 0 30px 70px -22px oklch(0.06 0.015 240 / 0.9);
-  --shadow-dialog: 0 40px 120px oklch(0.06 0.015 240 / 0.9);
 
   --font-display: "Unbounded", sans-serif;
   --font-meta: "NeueBrucke", "Arial Narrow", "Helvetica Neue", sans-serif;
@@ -245,13 +241,13 @@ summary,
 }
 
 
-/* Projector hold — the film stops while the lightbox is open */
+/* Projector hold — the film stops while the Ticket dialog is open */
 .projector-hold .anim-grain {
   animation-play-state: paused;
 }
 
 /* Reduced motion runs native scroll (SmoothScroll never builds Lenis), so
-   `lenis.stop()` can't hold the page: the lightbox locks the document itself.
+   `lenis.stop()` can't hold the page: the dialog locks the document itself.
    `stable` keeps the scrollbar's space reserved while the bar is hidden, so
    the stage doesn't shift sideways on open/close. */
 html.projector-hold-native {
@@ -584,23 +580,17 @@ html.intro-pending [data-intro-overlay] {
   }
 }
 
-/* Touch devices: native scroll-snap settling (Lenis stands down on touch) */
-@media (pointer: coarse) {
-  html {
-    scroll-snap-type: y proximity;
-  }
-  [data-snap-point] {
-    scroll-snap-align: center;
-  }
-}
+/* No scroll-snap: the ReelIndex is one continuous scrub, not discrete Frames.
+   The touch snap of the retired film-roll strip went with it (ADR-0016's
+   Considered Options). */
 
-/* Watch lightbox backdrop */
+/* Ticket dialog backdrop */
 dialog::backdrop {
   background: oklch(0.165 0.018 60 / 0.85);
   backdrop-filter: blur(4px);
 }
 
-/* Watch lightbox — a soft lift on open and reverse on close.
+/* Ticket dialog — a soft lift on open and reverse on close.
    The dialog's 8px inner radius stays concentric: 24px outer − 16px padding. */
 @media (prefers-reduced-motion: no-preference) {
   dialog {

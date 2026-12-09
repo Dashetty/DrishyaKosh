@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openReelIndex, quietWindow } from "./harness";
 
 /**
  * Ticket dialog scroll lock (ReelIndex).
@@ -8,22 +9,13 @@ import { test, expect, type Page } from "@playwright/test";
  * Lenis out. Since ADR-0019 the ticket's picture and WATCH stub link out to
  * YouTube instead of opening a nested Watch lightbox, so closing the ticket
  * is the only hand-back point left to check.
+ *
+ * Every test opens the archive from a session where the intro already played
+ * (`openReelIndex`), so none of them pays the loading screen a second time.
  */
 
-const scrollToIndex = async (page: Page) => {
-  await page.evaluate(() => {
-    const section = document.getElementById("section-carousel");
-    if (!section) throw new Error("archive index missing");
-    section.scrollIntoView({ behavior: "instant", block: "start" });
-  });
-  await page.waitForTimeout(600);
-};
-
 const openTicket = async (page: Page) => {
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(600); // reduced motion finishes the intro on mount
-  await scrollToIndex(page);
+  await openReelIndex(page);
   await page.locator(".ri-row").first().click();
   await expect(page.locator("dialog[open]")).toHaveCount(1);
 };
@@ -42,7 +34,9 @@ test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
 
       await page.mouse.move(720, 450);
       await page.mouse.wheel(0, 1600);
-      await page.waitForTimeout(400);
+      // a real elapsed window: this asserts that nothing moves, so a settle
+      // helper (which returns at once when the page is already still) is wrong
+      await quietWindow(page, 400);
 
       expect(await scrollY(page)).toBe(before);
       // the document-level fallback is the no-Lenis path only
@@ -72,17 +66,13 @@ test.describe("Ticket dialog scroll lock (ReelIndex)", () => {
       const before = await scrollY(page);
       await page.mouse.move(720, 450);
       await page.mouse.wheel(0, 1200);
-      await page.waitForTimeout(400);
+      await quietWindow(page, 400);
       expect(await scrollY(page)).not.toBe(before);
     });
   });
 
   test("Lenis keeps owning the lock", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(3000); // intro overlay exit
-
-    await scrollToIndex(page);
+    await openReelIndex(page);
     await page.locator(".ri-row").first().click();
     await expect(page.locator("dialog[open]")).toHaveCount(1);
 

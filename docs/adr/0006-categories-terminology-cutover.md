@@ -1,6 +1,6 @@
 # ADR-0006: Categories Cutover — Reel Means One Video, Linear Strip Replaced by the Category Chooser + Carousel
 
-**Status**: Accepted · **Date**: 2026-10-24 · **Supersedes**: ADR-0005's "the archive is the
+**Date**: 2026-10-24 · **Supersedes**: ADR-0005's "the archive is the
 linear strip, full stop" (decision 4); **redefines** the domain words in CONTEXT.md
 (terminology change noted at the top of that glossary).
 
@@ -12,11 +12,13 @@ requirements came with it:
 
 1. **Words change.** A **Category** is a thematic group of videos ("01 — Design"); a **Reel** is
    *one specific video*. The old sense of "Reel" (a themed group) is retired. Older docs
-   (ADR-0001…0005) still read with the old sense in mind; legacy component names
+   in git history (the ADRs of that era are deleted) still read with the old
+   sense in mind; legacy component names
    (`ReelStrip`, the `reel-mark` CSS class, `SiteNav` "Reel Mark") keep their code names.
 2. **The page changes.** The site becomes a single page: Hero → Category chooser → horizontal
-   carousel of the chosen Category's Reels → footer. The vertical film-roll strip is unwired
-   (sources kept in the repo, not deleted). The strip-only behaviours — Film-roll Scroll,
+   carousel of the chosen Category's Reels → footer. The vertical film-roll strip was
+   unwired at the time and has since been deleted (`347677d`), as has the carousel
+   this ADR describes (ADR-0016). The strip-only behaviours — Film-roll Scroll,
    Intertitle cards, the strip's settle-snap gate, "END OF REEL." — are retired with it.
 
 ## Decision

@@ -105,10 +105,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           type="font/woff2"
           crossOrigin="anonymous"
         />
-        {/* Trailing content domains — ticket thumbnails (ytimg) and the
-            watch lightbox's embed (youtube-nocookie). */}
+        {/* Trailing content domain — ticket thumbnails (ytimg). Nothing
+            embeds a YouTube player, so no nocookie preconnect. */}
         <link rel="preconnect" href="https://i.ytimg.com" />
-        <link rel="preconnect" href="https://www.youtube-nocookie.com" />
       </head>
       <body className="min-h-full overflow-x-clip">
         <SmoothScroll>

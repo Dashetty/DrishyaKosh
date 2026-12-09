@@ -1,6 +1,6 @@
 # ADR-0019: Modal Ticket — One Die-Cut Card
 
-**Status**: Accepted · **Date**: 2026-12-02 · **Amends**: ADR-0008 (edge-to-edge
+**Date**: 2026-12-02 · **Amends**: ADR-0008 (edge-to-edge
 policy for the modal ticket), ADR-0016 (the Ticket dialog's framing)
 
 ## Context
@@ -69,7 +69,7 @@ Three constraints came with it:
 7. **The opened ticket is a link, not a player.** Both the picture and the
    WATCH stub are anchors to `youtubeUrl(...)` with `target="_blank"` and
    `rel="noopener noreferrer"`. `WatchModal` no longer mounts from this
-   dialog; the component stays for the unwired strip and carousel. The
+   dialog and has since been deleted (`347677d`). The
    picture carries a play badge that appears on hover or focus so the link
    reads as playable, placed at its centre — clear of every bite.
 

@@ -42,7 +42,6 @@ function TicketFrameBase({
   video,
   variant = "strip",
   category,
-  onWatch,
   tabbable = true,
 }: {
   video: Video;
@@ -50,8 +49,6 @@ function TicketFrameBase({
   variant?: "strip" | "deck" | "modal";
   /** the ticket's category — resolved from the archive when omitted */
   category?: Category;
-  /** the modal ticket links straight to YouTube, so it never calls this */
-  onWatch?: (video: Video) => void;
   /** false for deck tickets behind the front card, which are out of reach */
   tabbable?: boolean;
 }) {
@@ -114,17 +111,15 @@ function TicketFrameBase({
     }
 
     return (
-      <button
-        type="button"
-        onClick={(e) => {
-          if (isDeck) e.stopPropagation();
-          onWatch?.(video);
-        }}
+      <a
+        href={youtubeUrl(video.youtubeId)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${label}, opens in a new tab`}
         className={`${stub} transition-[color,background-color,border-color,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-amber hover:bg-amber hover:text-ink active:scale-[0.97]`}
-        aria-label={label}
       >
         <span className="-me-[0.35em]">▶ WATCH</span>
-      </button>
+      </a>
     );
   };
 
@@ -162,12 +157,9 @@ function TicketFrameBase({
         ))}
       </dl>
 
-      {/* WATCH — the price tab. Deliberately type-small on the paper
-          ticket: the whole card is the click target (a front press opens
-          the lightbox, see ReelCarousel.onSlotClick), so this stub is an
-          affordance rather than a 44px hit area. The compact mobile
-          ticket, which has no card-level press of its own, carries
-          min-h-11 on the stub instead. */}
+      {/* WATCH — the price tab. It links straight out to the film on
+          YouTube (ADR-0019), and stays type-small on purpose: a printed mark.
+          The compact mobile ticket passes its own min-h-11. */}
       {watchBtn("mt-3 self-end px-4 py-2 text-[0.58rem]", `Watch ${video.title} (${video.duration})`)}
     </>
   );
@@ -432,9 +424,9 @@ function TicketFrameBase({
 
 /**
  * The deck renders every Reel more than once (wrap-around slots), and the
- * carousel re-renders on each Reel step (live-region state). Props are all
- * referentially stable — `video` is a module object, `onWatch` is the
- * setter — so memo skips the tickets that didn't change when only the
- * front slot or its `tabbable` flag did.
+ * carousel re-renders on each Reel step (live-region state). Props are
+ * referentially stable — `video` is a module object — so memo skips the
+ * tickets that didn't change when only the front slot or its `tabbable` flag
+ * did.
  */
 export const TicketFrame = memo(TicketFrameBase);

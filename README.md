@@ -54,33 +54,27 @@ during the build. They are the soul of the site — replace each one in
 
 ## Behaviour notes
 
-- **The Drum (ADR-0002/0003)**: scrolling into the archive crossfades in a
-  full-viewport stage — a pinned sentinel (one viewport-height) at the
-  archive start drives a scroll-mapped fade-in (opacity + scale) over the
-  hero, then pins when fully covered, handing input to wheel/drag/arrow keys
-  that roll the active Reel's loop (its Intertitle + Frames) with infinite
-  wrap, lerped inertia (siena.film constants), siena parallax layers
-  (catalog corner 120%, title+credits 150%, curator quote 25%, poster +
-  WATCH anchored), and velocity motion blur on the frames layer (≤8px,
-  off on touch). Exiting downward (scroll past the sentinel, or the END OF
-  REEL footer jump) crossfades the stage back out to opacity 0 — the stage
-  stays mounted throughout, only Lenis scroll locks/unlocks.
-- **The Rail** (fixed top-center, fused with the HUD): Reel tabs switch
-  reels — landing on the target Reel's Intertitle with a full physics reset.
-  The HUD shows the current card's catalog number and position with
-  progress ticks. "END OF REEL ↓" exits to the footer from any reel;
-  scrolling up on Reel 01's Intertitle unpins back to the hero.
-- **Reduced motion**: the drum never mounts — the real-scrolling archive
-  (Lenis + settle-snap, ADR-0001) serves instead. Discrete mouse-wheel
-  notches get a 0.0032 multiplier (vs siena's 0.0011 for continuous
-  trackpads) so ~3 clicks advance one card.
-- **Watch = embed modal** (`youtube-nocookie`, paused until play, ESC/backdrop
-  closes, "open on YouTube ↗" inside). While open the site enters a
-  **projector hold**: grain and flicker pause, scroll locks.
-- **Mobile**: same drum — vertical swipe rolls it; blur off; curator's note
-  tap-to-reveal below the frame.
-- Verify all of the above: `node scripts/drum-regression.mjs` (needs the dev
-  server running; uses headless Chromium via @playwright/test).
+- **The ReelIndex** (ADR-0016): the archive is one vertical sheet of perforated
+  ticket stubs, pinned for a viewport. The header holds while only the list
+  translates; rows blur in the bottom of the viewport and sharpen as they move
+  up. Header tabs and footer rows filter by Category without scrolling. A row
+  opens that Reel's Ticket in a centered dialog, where the picture and the
+  WATCH stub link out to the Reel on YouTube in a new tab (ADR-0019).
+- **Motion**: one Lenis instance (`lerp: 0.09`) owns the page scroll and feeds
+  ScrollTrigger; every pin, scrub and blur reads from it.
+- **Reduced motion**: Lenis is never built, so scrolling is native. The pin and
+  the list movement stay; the blur is dropped.
+- **Projector hold**: while the Ticket dialog is open the site holds — grain and
+  flicker pause, and scroll locks (Lenis stops; under reduced motion the
+  document locks and reserves the scrollbar gutter).
+- **The intro**: a frame counter climbs from real loading signals, once per
+  session. A reload goes straight to the page (see **Intro Gate** in
+  `CONTEXT.md`).
+- **Retired**: the Drum carousel, the Rail, the HUD, settle-snap and the
+  embedded watch modal. Their components are deleted and their ADRs with them;
+  ADR-0016 and ADR-0020 record what they did and why they went.
+- Verify all of the above: `pnpm test` — Playwright, which starts the dev server
+  itself. Headless, no screenshots.
 
 ## Decisions log
 

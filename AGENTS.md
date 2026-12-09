@@ -19,3 +19,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   slot. The owner will deliver to spec when asked.
 - If the assistant cannot view images, say so and hand the visual judgement to
   the owner or to an agent that can see. Do not guess how an image looks.
+- When you delete a component or a screen, grep its name across `src/`, `docs/`,
+  `scripts/`, `README.md`, `CONTEXT.md` and `public/` in the same commit. The
+  doc drift is never the original mistake — it is the deletion that forgot to
+  look sideways.
+- No handoff docs. State that decays goes in `CONTEXT.md`, an ADR, or `plans/`.
+  A scratch file must be deleted when its work lands.
+- A gate must inspect the code it gates. No `ignoreFiles` or `ignorePatterns`
+  that cover `src/`.
+- Tests: no `waitForLoadState("networkidle")`, no `waitForTimeout` outside a
+  negative assertion, and no test disabled in `playwright.config.ts` (ADR-0021).
+- Never commit a raw asset to `public/` that `src/` does not reference. Sources
+  go to a gitignored folder; delivery files go to `public/`.

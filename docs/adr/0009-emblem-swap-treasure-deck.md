@@ -1,6 +1,6 @@
 # ADR-0009: Emblem Swap — Treasure-Deck Identity, New Favicon Set, New Faces
 
-**Status**: Accepted · **Date**: 2026-10-30 · **Amends**: ADR-0005 (the mark), ADR-0006 §2 (terminology), ADR-0007 §7 (the Prelude's ring sprite)
+**Date**: 2026-10-30 · **Amends**: ADR-0005 (the mark), ADR-0006 §2 (terminology), ADR-0007 §7 (the Prelude's ring sprite)
 
 ## Context
 
@@ -40,8 +40,8 @@ Two font files also landed as part of the rebrand, ahead of their wiring.
    (tape strips, 8-point star) stands on its own meanwhile.
 5. **New faces: adopted.** `Unbounded-Variable.woff2` is wired — registered
    as `--font-unbounded` and font-face "Unbounded" (wght 200–900) and
-   preloaded in `layout.tsx`; the Hero wordmark wears it (ADR-0004's
-   `--font-display` face now covers the word lines instead). GalgoVF
+   preloaded in `layout.tsx`; the display face now covers the word lines
+   everywhere (ADR-0010, ADR-0020). GalgoVF
    is pre-staged for upcoming wiring. Until Galgo lands, treat these
    files as claimed, not orphans — do not purge.
 

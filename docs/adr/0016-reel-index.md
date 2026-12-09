@@ -7,7 +7,8 @@ large uppercase title + creator, the Curator's Note in one aligned serif
 column, and the Category tag with a `↗` affordance. Year and runtime stay on
 the Ticket, not in the list. A closing `Scroll for more (N reels)` line prints
 the sheet's last edge. `ReelCarousel.tsx` and its stylesheet remain in the
-tree unwired, like the other retired components.
+tree, like the other retired components. (That file and the other unreachable
+components were deleted in `347677d`; this record is history.)
 
 ## Header
 
@@ -61,8 +62,35 @@ Clicking a row opens the existing `TicketFrame` (`variant="modal"`) in a
 centered `<dialog>` over the WatchModal backdrop treatment. The dialog owns
 the projector hold and Lenis scroll lock for its lifetime; arrows below the
 ticket wrap through the filtered list, `Esc` and backdrop clicks close, and
-the Ticket's WATCH stub opens the original lightbox on top with
-`holdManaged` so closing it does not release the parent's lock.
+the Ticket's picture and WATCH stub link out to the Reel on YouTube in a new
+tab (ADR-0019), so there is no nested lightbox to inherit the hold.
+
+## Considered Options
+
+Recorded here because the ADRs that described them are deleted; this is the
+only place the dropped approaches are written down now.
+
+- **Keep the Drum and the Rail.** A pinned, infinitely looping carousel with
+  per-frame lerp, idle snap, physics culling beyond ±1.7 and velocity blur on
+  the frame layer, plus a fixed HUD and vertical Rail tabs to change Category.
+  Dropped: the loop showed a handful of Frames and hid the rest behind
+  virtualisation. Twelve handpicked Reels print on one sheet, and the sheet is
+  the archive's argument — you can see how little is here. The Rail went with
+  it: with every Category's rows on screen at once there is nothing to switch
+  between, so the header tabs do that job in one line.
+- **Keep the film-roll settle-snap.** Debounced settle to the nearest Frame
+  centre on fine pointers, native CSS `scroll-snap` on touch. Dropped: the
+  sheet is one continuous scrub, not discrete Frames. There is no per-Frame
+  gate to settle into, and a snap would fight the pin. The residual touch
+  `scroll-snap` CSS is inert — nothing in the tree carries `[data-snap-point]`.
+- **Keep the Intertitle cards.** "REEL 01 — DESIGN" cards between groups.
+  Dropped: the Category tag column does that work in one line per row.
+- **Keep the HUD catalogue readout.** A fixed top-centre `DK-nnn` readout while
+  pinned. Dropped: the catalog number is a fixed column in the sheet, so the
+  readout repeated what was already on screen.
+- **Keep the inner scroll container.** A scrolled list inside the pinned
+  section. Dropped: Lenis keeps ownership of the page, so there is one scroll
+  owner and no nested scroll context to trap the wheel.
 
 ## Consequences
 

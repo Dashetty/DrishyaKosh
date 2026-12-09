@@ -1,8 +1,10 @@
 # Palette experiment: warmer archive, rejected signal red
 
-Status: active experiment from commit `d8c7560`. The warmer neutrals are still
-under trial. The in-gamut red candidate was rejected and reverted. If the
-neutrals do not work either, restore every value in the baseline section below.
+Status: closed. The warmer neutrals and the red-whisper landing ground
+(#3b0f16) both shipped and are live in `src/app/globals.css`; the in-gamut red
+candidate was rejected and reverted. This file is the record of how the values
+were reached, not an open task. The baseline section below is the revert recipe
+if the direction is ever reopened.
 
 ## Baseline palette to restore
 

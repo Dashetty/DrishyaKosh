@@ -49,3 +49,22 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## When a decision changes
+
+The code is the source of truth for what the app does. An ADR only adds the why.
+
+When the code moves on from an ADR:
+
+1. Write a new ADR for the decision the code now follows.
+2. Name the dropped approach in its **Considered Options** — what it was, and why it went. That is often the only reason to keep the old information at all.
+3. Delete the old ADR. Git keeps its history.
+4. Fix every citation to the deleted number in `CONTEXT.md`, `README.md`, `src/`, and the surviving ADRs. `plans/archive/` is history; leave it alone.
+
+Delete an ADR that fails this bar — all three must be true:
+
+1. **Hard to reverse**: changing your mind later costs something real.
+2. **Surprising without context**: a reader would look at the code and wonder why.
+3. **A real trade-off**: genuine alternatives existed and one was picked for a stated reason.
+
+Do not add a **Status** field. It is the field that goes stale: a "Proposed" ADR whose decision has shipped reads as open work, and an agent will act on it. A record that is accepted is simply the record. If a decision needs to be reopened, write a new ADR.

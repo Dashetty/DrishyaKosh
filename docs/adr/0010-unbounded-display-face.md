@@ -1,6 +1,7 @@
 # ADR-0010: Unbounded Is the Display Face — Maghfirea Retired
 
-**Status**: Accepted · **Date**: 2026-10-30 · **Amends**: ADR-0004 (typography), ADR-0009 (Unbounded as wired hero face)
+**Date**: 2026-10-30 · **Amends**: ADR-0020 (typography), ADR-0009 (Unbounded as
+the wired display face)
 
 ## Context
 

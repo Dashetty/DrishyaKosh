@@ -1,6 +1,8 @@
 # ADR-0008: Edge-to-Edge Dechrome — Sprockets Removed, Chooser Unwired
 
-**Status**: Accepted · **Date**: 2026-10-29 · **Amends**: ADR-0004 (texture), ADR-0006 §3 (page composition), ADR-0001 (unwired linear strip precedent)
+**Date**: 2026-10-29 · **Amends**: ADR-0006 §3 (page composition). It also
+removed the sprocket texture from the retired strip. It unwired rather than
+deleted; those components were deleted later, in `347677d`.
 
 ## Context
 
@@ -19,7 +21,7 @@ Two visual edits requested after the Prelude landed:
    the `.sprocket-rail` CSS and the `--rail-w` token (and its 48px lg
    override) are deleted. Every inset that read
    `calc(… + var(--rail-w))` collapses to its base value (Prelude, chooser,
-   carousel stage edges). The component file stays in the tree, unwired like
+   carousel stage edges). The component file stayed in the tree, unwired like
    `ReelStrip`/`Intertitle` — re-wirable but not load-bearing. The
    `film-strip@2x` assets stay in `public/`.
 2. **CategoryChooser: unwired, not deleted.** Hero runs straight into the

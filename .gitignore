@@ -51,6 +51,10 @@ next-env.d.ts
 /Contextforclaude/
 /design-src/
 /DrishyaFonts/
+# sources and retired delivery files moved out of public/ so nothing serves
+# them: the raw portrait scan, the rejected viewfinder overlay, the film-strip
+# texture and the theater-era faces. Paths mirror public/.
+/local-assets/
 # raw curator plates — the sources for the optimize scripts; only the
 # delivery files in public/hero/ and public/HeroSection/opt/ ship
 /public/HeroSection/*.png

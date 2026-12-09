@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openReelIndex, reelIndexPin, scrollToY } from "./harness";
 
 /**
  * ReelIndex — pinned Archive sheet.
@@ -10,26 +11,6 @@ import { test, expect, type Page } from "@playwright/test";
  * - Rows blur in the bottom of the list viewport and sharpen on scroll up.
  * - Reduced motion keeps the pin but leaves every row sharp.
  */
-
-type Meta = { start: number; end: number };
-
-const archiveMeta = (page: Page): Promise<Meta> =>
-  page.evaluate(() => {
-    const section = document.querySelector("#section-carousel") as HTMLElement;
-    return {
-      start: Number(section.dataset.archiveStart),
-      end: Number(section.dataset.archiveEnd),
-    };
-  });
-
-const openIndex = async (page: Page) => {
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(3000);
-  const { start } = await archiveMeta(page);
-  await page.evaluate((y) => window.scrollTo(0, y), start);
-  await page.waitForTimeout(500);
-};
 
 const rowBlur = (page: Page, index: number) =>
   page.evaluate(
@@ -43,7 +24,7 @@ const rowBlur = (page: Page, index: number) =>
 
 test.describe("ReelIndex", () => {
   test("the mark is centred and every row shares one grid", async ({ page }) => {
-    await openIndex(page);
+    await openReelIndex(page);
 
     const geometry = await page.evaluate(() => {
       const mark = document.querySelector(".ri-mark")!.getBoundingClientRect();
@@ -104,8 +85,8 @@ test.describe("ReelIndex", () => {
   test("the header pins, the list moves, then the page hands off", async ({
     page,
   }) => {
-    await openIndex(page);
-    const { start, end } = await archiveMeta(page);
+    await openReelIndex(page);
+    const { start, end } = await reelIndexPin(page);
     const sectionTop = await page.evaluate(() => {
       const s = document.querySelector("#section-carousel") as HTMLElement;
       return Math.round(s.getBoundingClientRect().top + window.scrollY);
@@ -113,8 +94,7 @@ test.describe("ReelIndex", () => {
     expect(start).toBe(sectionTop);
     expect(end).toBeGreaterThan(start);
 
-    await page.evaluate((y) => window.scrollTo(0, y), start + 200);
-    await page.waitForTimeout(600);
+    await scrollToY(page, start + 200);
     const pinned = await page.evaluate(() => ({
       headerTop: Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
       listY: getComputedStyle(document.querySelector(".ri-list")!).transform,
@@ -123,8 +103,7 @@ test.describe("ReelIndex", () => {
     expect(pinned.listY).not.toBe("none");
     expect(pinned.listY).not.toContain(", 0)");
 
-    await page.evaluate((y) => window.scrollTo(0, y), end + 400);
-    await page.waitForTimeout(600);
+    await scrollToY(page, end + 400);
     const handedOff = await page.evaluate(() =>
       Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
     );
@@ -132,10 +111,9 @@ test.describe("ReelIndex", () => {
   });
 
   test("filter tabs narrow the list and reset the pin", async ({ page }) => {
-    await openIndex(page);
-    const { start } = await archiveMeta(page);
-    await page.evaluate((y) => window.scrollTo(0, y), start + 200);
-    await page.waitForTimeout(400);
+    await openReelIndex(page);
+    const { start } = await reelIndexPin(page);
+    await scrollToY(page, start + 200);
 
     await page.getByRole("button", { name: "02 MUSIC" }).click();
     await expect(page.locator(".ri-row")).toHaveCount(3);
@@ -160,7 +138,7 @@ test.describe("ReelIndex", () => {
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBe(start);
-    const short = await archiveMeta(page);
+    const short = await reelIndexPin(page);
     expect(short.end - short.start).toBeLessThanOrEqual(2);
 
     await page.getByRole("button", { name: "04 SHORT FILMS" }).click();
@@ -180,12 +158,12 @@ test.describe("ReelIndex", () => {
     await expect(page.locator(".ri-row")).toHaveCount(12);
     await expect(page).not.toHaveURL(/category=/);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(start);
-    const full = await archiveMeta(page);
+    const full = await reelIndexPin(page);
     expect(full.end).toBeGreaterThan(full.start + 100);
   });
 
   test("every tab renders titles and creators", async ({ page }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     for (const [name, count] of [
       ["01 DESIGN", 3],
       ["03 CINEMA", 4],
@@ -208,16 +186,20 @@ test.describe("ReelIndex", () => {
   test("hover peeks a graded thumbnail and widens the spine", async ({
     page,
   }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     const row = page.locator(".ri-row").first();
-    const before = await row.evaluate((el) => el.getBoundingClientRect().height);
+    // whole pixels: the assertion is "the peek must not grow the row", and a
+    // fractional layout read (92.99998 vs 93) is not growth
+    const height = () =>
+      row.evaluate((el) => Math.round(el.getBoundingClientRect().height));
+    const before = await height();
     await expect(row.locator(".ri-preview")).toHaveCSS("opacity", "0");
     await expect(row.locator(".ri-bar")).toHaveCSS("width", "5px");
 
     await row.hover();
     await expect(row.locator(".ri-preview")).toHaveCSS("opacity", "1");
     await expect(row.locator(".ri-bar")).toHaveCSS("width", "7px");
-    expect(await row.evaluate((el) => el.getBoundingClientRect().height)).toBe(before);
+    expect(await height()).toBe(before);
     await expect(row.locator(".ri-preview img")).toHaveCSS(
       "filter",
       /grayscale\(1\)/,
@@ -228,7 +210,7 @@ test.describe("ReelIndex", () => {
   test("blur is monotonic down the list and zero at half height", async ({
     page,
   }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     const samples = await page.evaluate(() => {
       const viewport = document.querySelector(".ri-viewport")!.getBoundingClientRect();
       return [...document.querySelectorAll<HTMLElement>("[data-ri-row]")].map((row, i) => {
@@ -255,27 +237,56 @@ test.describe("ReelIndex", () => {
     }
   });
 
-  test("rows blur near the list bottom and sharpen again on scroll up", async ({
+  test("rows blur toward the list bottom and sharpen as they move up", async ({
     page,
   }) => {
-    await openIndex(page);
-    const { start } = await archiveMeta(page);
-    const blurredAtStart = await rowBlur(page, 5);
-    expect(blurredAtStart).toBeGreaterThan(2);
+    await openReelIndex(page);
+    const { start, end } = await reelIndexPin(page);
+    expect(end - start).toBeGreaterThan(400);
 
-    await page.evaluate((y) => window.scrollTo(0, y), start + 300);
-    await page.waitForTimeout(600);
-    const afterDown = await rowBlur(page, 5);
-    expect(afterDown).toBeLessThan(blurredAtStart);
+    // The blur band is the bottom 30% of the list viewport (FADE_ZONE), so the
+    // row to watch is the one sitting low in it — not a fixed index, which at
+    // pin start sits far above the band and is sharp by design.
+    const inbox = async () =>
+      page.evaluate(() => {
+        const viewport = document.querySelector(".ri-viewport")!.getBoundingClientRect();
+        const rows = [...document.querySelectorAll<HTMLElement>("[data-ri-row]")];
+        let best = { index: -1, blur: 0, distance: Infinity };
+        rows.forEach((row, index) => {
+          const rect = row.getBoundingClientRect();
+          const centre = rect.top + rect.height / 2 - viewport.top;
+          const fraction = centre / viewport.height;
+          const blur = Number.parseFloat(
+            getComputedStyle(row.querySelector("[data-ri-content]")!).getPropertyValue(
+              "--ri-blur",
+            ),
+          );
+          const distance = Math.abs(fraction - 0.9);
+          if (fraction > 0.75 && fraction < 1 && distance < best.distance) {
+            best = { index, blur, distance };
+          }
+        });
+        return best;
+      });
 
-    await page.evaluate((y) => window.scrollTo(0, y), start);
-    await page.waitForTimeout(600);
-    expect(await rowBlur(page, 5)).toBeCloseTo(blurredAtStart, 1);
+    await scrollToY(page, start + 150);
+    const low = await inbox();
+    expect(low.index).toBeGreaterThanOrEqual(0);
+    expect(low.blur).toBeGreaterThan(2);
+
+    // Scrolling down carries that row up the viewport, so it sharpens.
+    await scrollToY(page, start + 340);
+    expect(await rowBlur(page, low.index)).toBeLessThan(low.blur / 2);
+
+    // Blur is a function of the row's position, not of the scroll history:
+    // returning to the same scroll offset restores the same value.
+    await scrollToY(page, start + 150);
+    expect(await rowBlur(page, low.index)).toBeCloseTo(low.blur, 1);
   });
 
   test("keyboard focus scrolls an offscreen row into view", async ({ page }) => {
-    await openIndex(page);
-    const { start } = await archiveMeta(page);
+    await openReelIndex(page);
+    const { start } = await reelIndexPin(page);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(start);
 
     let reachedRow = false;
@@ -315,7 +326,7 @@ test.describe("ReelIndex", () => {
   test("a row opens the ticket; arrows wrap and Escape restores scroll", async ({
     page,
   }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     const before = await page.evaluate(() => window.scrollY);
 
     await page.locator(".ri-row").first().click();
@@ -339,7 +350,7 @@ test.describe("ReelIndex", () => {
   });
 
   test("clicking the dimmed backdrop closes the ticket", async ({ page }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     await page.locator(".ri-row").first().click();
     await expect(page.locator("dialog[open]")).toHaveCount(1);
 
@@ -350,7 +361,7 @@ test.describe("ReelIndex", () => {
   test("the modal ticket is one die-cut card: full-bleed picture, round bites, no plate", async ({
     page,
   }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     await page.locator(".ri-row").first().click();
     const dialog = page.locator("dialog[open]");
     const shell = dialog.locator(".ri-ticket-shell");
@@ -410,12 +421,23 @@ test.describe("ReelIndex", () => {
     await expect(paperWatch).toHaveAttribute("target", "_blank");
     await expect(paperWatch).toHaveAttribute("rel", "noopener noreferrer");
     await expect(paperWatch).toHaveAccessibleName(/opens in a new tab/);
+
+    // the WATCH stub is a link as well — never a button without a handler
+    // (ADR-0019: both the picture and the stub go to the Reel on YouTube)
+    await expect(dialog.locator("button.ticket-stub")).toHaveCount(0);
+    // the stub lives on the compact mobile ticket, which is `md:hidden` at
+    // this viewport — assert the contract, not the visibility
+    const stub = dialog.locator("a.ticket-stub").first();
+    await expect(stub).toHaveAttribute("href", /youtube\.com\/watch/);
+    await expect(stub).toHaveAttribute("target", "_blank");
+    await expect(stub).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(stub).toHaveAttribute("aria-label", /opens in a new tab/);
   });
 
   test("the opened paper panel follows the Category and never prints below 12px", async ({
     page,
   }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     const cases = [
       { tab: "01 DESIGN", label: "SPEAKER", code: "DK-001", count: 3 },
       { tab: "02 MUSIC", label: "ARTIST", code: "DK-004", count: 3 },
@@ -450,10 +472,9 @@ test.describe("ReelIndex", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("keeps the pin and leaves rows sharp", async ({ page }) => {
-      await openIndex(page);
-      const { start, end } = await archiveMeta(page);
-      await page.evaluate((y) => window.scrollTo(0, y), start + 200);
-      await page.waitForTimeout(400);
+      await openReelIndex(page);
+      const { start, end } = await reelIndexPin(page);
+      await scrollToY(page, start + 200);
 
       expect(end).toBeGreaterThan(start);
       expect(
@@ -471,7 +492,7 @@ test.describe("ReelIndex", () => {
   });
 
   test("a 30 row list keeps one pin and keeps moving", async ({ page }) => {
-    await openIndex(page);
+    await openReelIndex(page);
     await page.evaluate(() => {
       const list = document.querySelector(".ri-rows")!;
       const source = [...list.children];
@@ -480,14 +501,24 @@ test.describe("ReelIndex", () => {
       }
       window.dispatchEvent(new Event("resize"));
     });
-    await page.waitForTimeout(1200);
 
-    const { start, end } = await archiveMeta(page);
+    // the resize triggers a debounced ScrollTrigger refresh: wait for the
+    // measured pin range instead of sleeping through it
+    await expect
+      .poll(
+        async () => {
+          const { start, end } = await reelIndexPin(page);
+          return end - start;
+        },
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(1000);
+
+    const { start, end } = await reelIndexPin(page);
     expect(await page.locator(".ri-row")).toHaveCount(30);
     expect(end - start).toBeGreaterThan(1000);
 
-    await page.evaluate((y) => window.scrollTo(0, y), start + 600);
-    await page.waitForTimeout(500);
+    await scrollToY(page, start + 600);
     const state = await page.evaluate(() => ({
       headerTop: Math.round(document.querySelector(".ri-header")!.getBoundingClientRect().top),
       listY: getComputedStyle(document.querySelector(".ri-list")!).transform,

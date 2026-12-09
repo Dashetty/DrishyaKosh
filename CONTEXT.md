@@ -7,20 +7,19 @@ copy; do not drift to synonyms.
 
 > **Terminology change (2026-10-24)** — approved by the Curator: **Reel** now
 > means *one specific video* (was: a themed group of videos), and the new word
-> for that group is **Category**. Docs written before this date (ADR-0001…0005)
-> and legacy code names (`ReelStrip`, `Reel Mark`, "Reel number") still use the
-> old sense; read them through that lens until their entries below are updated
-> by the Categories cutover. The linear film-roll strip and the curved carousel
-> are retired: the page is Prelude → Title Plate → ReelIndex → Footer. Picks
-> happen from the index's header tabs or the footer rows. Entries that describe
-> strip/carousel-only behaviour (Film-roll Scroll, Intertitle, Layered Parallax
-> trigger, Reel Mark zones) describe unwired code kept for history. Separately,
-> the red taffy hero
-> (ADR-0012/0013) is retired at ADR-0014, the **Theater Card** is retired
-> at ADR-0015, and the Swiss poster is retired at ADR-0017 — "Hero" in
-> pre-2026-11 docs means the opening screen's predecessor, and "Theater"
-> means the retired Swiss poster. The opening screen is now the **Opening
-> Card**.
+> for that group is **Category**. Docs written before this date and legacy code
+> names (`ReelStrip`, `Reel Mark`, "Reel number") still use the old sense; read
+> them through that lens. The linear film-roll strip, the curved carousel and
+> the Drum are retired: the page is Prelude → Opening Card → ReelIndex → Footer.
+> Picks happen from the index's header tabs or the footer rows. Entries that
+> describe strip/carousel-only behaviour (Film-roll Scroll, Intertitle, Layered
+> Parallax trigger, Reel Mark zones) describe code that no longer exists; the
+> components were deleted in `347677d`. Read them as history only.
+> Separately, the opening screen has been rebuilt twice: the red taffy hero, then
+> a theater card, then a Swiss poster, and now the **Opening Card**. "Hero" in
+> pre-2026-11 docs means the opening screen's predecessor, and "Theater" means
+> the retired stage card. The old ADRs for those screens are deleted; ADR-0020
+> records what they were and why each was dropped.
 
 **Archive** — the entire site: the collection of Frames organised into
 **Categories**, each holding multiple **Reels** (videos). Browsing = pick a
@@ -75,7 +74,7 @@ the way back. The header is a `1fr auto 1fr` grid, THE ARCHIVE left, the Reel
 Mark dead centre, Category tabs right. Clicking a row opens that Reel's
 Ticket in a centered dialog; there the picture and the WATCH stub are links
 out to the Reel on YouTube (new tab), not an in-site player.
-`ReelCarousel.tsx` stays in the tree unwired.
+The `ReelCarousel.tsx` file this replaced was deleted in `347677d`.
 
 **Film-roll Scroll** — the signature scroll behaviour: velocity-driven
 skew (±0.6°) and rotation (±0.25°) of the strip — film pulling through the
@@ -102,8 +101,8 @@ Rates are px of card offset (`data-parallax-rate`).
 **Reel Mark** — the reel-sprite emblem (ADR-0005). Purely decorative: it
 takes no input and never navigates. It is no longer fixed chrome: exactly
 one bone-dressed instance is printed in the ReelIndex header's centre
-column and scrolls with the page. The title plate carries its own crest in
-the **colophon** (ADR-0015). The footer's **FLIP IT OVER** is the page's only
+column and scrolls with the page. The retired title plate carried its own crest in
+the **colophon**. The footer's **FLIP IT OVER** is the page's only
 return-to-top control.
 
 **Projector Hold** — the paused state while the Ticket dialog or the Watch
@@ -111,11 +110,24 @@ lightbox is open: grain and flicker freeze, scroll locks (Lenis stops; under
 reduced motion the document itself locks). The nested lightbox inherits the
 parent ticket's hold instead of releasing it on close.
 
-**Intro Sequence** — the "threading the projector" animation that runs once per
-session before the hero. A beam rises, the wordmark appears at its center,
-then the intro slides out to reveal the hero. Click to skip.
+**Intro Sequence** — the once-per-session opening animation, rendered by
+`LoadingScreen` (plan 008). It is a loading screen, not a title beat: the
+treasure-chest mark develops on the landing ground, its ring filling, under
+the Devanagari caption दृश्यकोश, while a three-column frame counter rolls
+`000` → `100` from real loading signals (fonts, loader art, the curator
+portrait, window load). The counter never runs ahead of a signal that has not
+arrived, and never waits past its cap: 1.2s minimum (0.6s on save-data/2g)
+and 2.8s cap (1.6s lean). A beat on `100` lets the number be read, then the
+counter drops and the ink lifts, so the **Prelude** is already moving
+underneath. It settles in place — it no longer flies to the Reel Mark (plan
+008's FLIP is retired with the fixed mark).
+Click anywhere, the SKIP button, or Escape ends it at once; the page behind
+stays `inert` until it hands over. Skipped entirely under reduced motion, and
+never replayed inside the same browsing session (see **Intro Gate**). The
+code, the plan files and this entry name the same thing — `LoadingScreen`
+(component) and **Intro Sequence** (the event) are not two different beats.
 
-**Opening Card** — the second screen, replacing ADR-0015's Swiss poster
+**Opening Card** — the second screen, replacing the Swiss poster
 (ADR-0017): a rounded card floating on a black stage, measured 1213 × 616
 at 1366 × 768. A deep red type field (`#AB0000`, 55.5% of the card) over the
 curated shoreline plate (44.5%, the asset's own 4.427 aspect); one line of
@@ -141,11 +153,20 @@ introduction copy, and the **Threshold** beat. GSAP arrival beats on a
 single master timeline; per-element scroll drift gives it depth while the
 **Opening Card** covers it.
 
+**Intro Gate** — the hand-over contract between the **Intro Sequence** and
+every landing animation (`src/lib/introGate.ts`). While the intro runs,
+`html.intro-pending` is set and the page is locked; the intro drops the class
+and fires `dk:intro:done` as its exit begins. Consumers call `onIntroDone`
+and start then, instead of guessing a duration. On a session **replay** (a
+later load in the same session) or under reduced motion, the class is never
+set, so every waiting animation starts at once and no intro plays. The test
+harness waits on this gate too, never on a clock.
+
 **Threshold** — the Prelude's last beat: "WELCOME TO", which resolves into the
 black stage and the **Opening Card** that follows. It takes no scroll drift:
 it holds at the bottom edge while the card's stage rides up over it.
 
-**Sprockets** — *unwired (ADR-0008).* The photographed film strip that ran
+**Sprockets** — *retired (ADR-0008), deleted.* The photographed film strip that ran
 down both viewport edges (desktop only, cut from
 `public/film-strip@2x.avif`). Removed from the page: the rails, the
 `--rail-w` token, and the edge-inset math built on it are gone; content now
@@ -165,9 +186,11 @@ no hover reveal (the layer takes no pointer input), and it is off on mobile.
 
 Visual treatment follows a professional film archive aesthetic:
 
-- **Palette**: warm film-stock charcoal base (`oklch(0.148 0.009 65)`),
-  cotton-paper text (`oklch(0.915 0.04 88)`), antique-gold accent
-  (`oklch(0.775 0.13 78)`), all defined in oklch in `globals.css`. Four
+- **Palette**: warm film-stock charcoal base (`--color-ink`), cotton-paper
+  text (`--color-bone`), antique-gold accent (`--color-amber`), all defined in
+  oklch in `globals.css`. The token names are the reference, not copied
+  values: the values have moved twice since they were written down here, and
+  a copied number cannot follow the code. Four
   saturated category spines (signal red · gold · teal · terracotta rust) at
   one lightness so they read equally vivid; ticket shadows are a cooler
   black than the page so paper floats above the charcoal.
@@ -176,10 +199,12 @@ Visual treatment follows a professional film archive aesthetic:
   loader — Maghfirea retired, ADR-0010), NeueBrucke for metadata, NB
   International for body, P22 Parrish for pull-quotes, Litterbox for
   handwriting. Nimbus Sans remains registered for the retired Swiss poster.
-  Broadway and Caslon Antique are retired with the Theater Card (ADR-0014).
+  Broadway and Caslon Antique are retired with the theater card.
 - **Transitions**: Subtle, purposeful — siena.film-inspired physics, but never distracting
 - **Texture**: Grain (and formerly the sprocket rails, ADR-0008) is present but
   unobtrusive; texture enhances, not competes
 
-See ADR-0004 for the visual direction and ADR-0005 for the current
-navigation architecture (decorative mark, linear strip, drum removal).
+See ADR-0020 for the visual direction and ADR-0005 for why the mark is
+decorative and the archive linear. The ADRs for the retired drum, rail, hero and
+title screens are deleted; ADR-0016 and ADR-0020 keep what each one did and why
+it went.

@@ -6,6 +6,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
+import { gotoHome } from "./harness";
 
 /**
  * Zero-screenshot telemetry. Numbers only: runtime errors, image health,
@@ -158,7 +159,9 @@ test.describe("zero-screenshot motion telemetry", () => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Performance.enable");
 
-    await page.goto("/");
+    // the intro gates native scrolling, so scroll settle is meaningless until
+    // it has handed over; wait on that signal, never on the clock
+    await gotoHome(page);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await waitForSettle(page);
 
@@ -221,7 +224,7 @@ test.describe("zero-screenshot motion telemetry", () => {
       const pageErrors: string[] = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
 
-      await page.goto("/");
+      await gotoHome(page);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       await waitForSettle(page);
 

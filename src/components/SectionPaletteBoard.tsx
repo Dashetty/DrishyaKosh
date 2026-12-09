@@ -238,7 +238,7 @@ export function SectionPaletteBoard() {
       <p className="mt-3 max-w-lg font-body text-[0.75rem] leading-relaxed text-bone-dim">
         The landing ground and the hand marks are settled. What is still open is
         how many accent hues the other sections carry. Each strip shows a
-        section's ground, its text steps and its accents.
+        section&apos;s ground, its text steps and its accents.
       </p>
 
       <ul className="mt-6 grid grid-cols-1 gap-px border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-3">

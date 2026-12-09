@@ -1,6 +1,6 @@
 # ADR-0018: Intro Cover — the Opening Card Rides Over the Pinned Intro
 
-**Status**: Accepted · **Date**: 2026-12-02 · **Amends**: ADR-0007 (Prelude motion — the card no longer takes the Threshold with it), ADR-0017 §Motion (compose + hold)
+**Date**: 2026-12-02 · **Amends**: ADR-0007 (Prelude motion — the card no longer takes the Threshold with it), ADR-0017 §Motion (compose + hold)
 
 ## Context
 

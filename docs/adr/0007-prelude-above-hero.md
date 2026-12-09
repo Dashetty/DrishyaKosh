@@ -1,6 +1,8 @@
 # ADR-0007: Prelude Above the Hero — Editorial Introduction Panel
 
-**Status**: Accepted · **Date**: 2026-10-29 · **Amends**: ADR-0006 §3 (page composition), ADR-0004 §1 (hero as first curator presence), ADR-0005 §1 (navigation story amendment)
+**Date**: 2026-10-29 · **Amends**: ADR-0006 §3 (page composition) and ADR-0005 §1
+(navigation story amendment). The hero it sat above is gone (ADR-0016, ADR-0017);
+the Prelude stayed.
 
 ## Context
 

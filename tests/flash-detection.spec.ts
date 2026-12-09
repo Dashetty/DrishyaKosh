@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { gotoHome, quietWindow, settleOn, scrollToY } from './harness';
 
 /**
  * Animation Flash Detection — against the opening card (ADR-0017).
@@ -62,7 +63,31 @@ const panelGeometry = (page: Page) =>
     };
   });
 
-const settle = (page: Page) => page.waitForTimeout(2500);
+const settle = (page: Page) =>
+  // The card entry is scroll-scrubbed, so it has no fixed duration. Wait on
+  // the composed end state itself: the develop wash gone, the printed type in.
+  // This returns the moment the scrub lands and fails with a clear timeout if
+  // the timeline never composes, instead of always paying 2500ms.
+  page.waitForFunction(
+    () => {
+      const opacity = (selector: string) => {
+        const el = document.querySelector<HTMLElement>(selector);
+        return el ? parseFloat(getComputedStyle(el).opacity) : -1;
+      };
+      const labels = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-card-label]'),
+      ).map((el) => parseFloat(getComputedStyle(el).opacity));
+      return (
+        opacity('[data-card-develop]') === 0 &&
+        opacity('[data-card-wordmark]') === 1 &&
+        opacity('[data-card-tagline]') === 1 &&
+        labels.length === 2 &&
+        labels.every((value) => value === 1)
+      );
+    },
+    null,
+    { timeout: 12_000 },
+  );
 
 const intoPin = (page: Page) =>
   page.evaluate(() => {
@@ -75,14 +100,8 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
 test.describe('Animation Flash Detection — opening card', () => {
   test('no flash on load; the card is printed by the entry', async ({ page }) => {
-    await page.goto(BASE_URL);
-    await page.waitForLoadState('networkidle');
-    // the intro alone takes up to 2.8s
-    await page.waitForFunction(
-      () => !document.documentElement.classList.contains('intro-pending'),
-      null,
-      { timeout: 15000 },
-    );
+    // load + the intro gate in one bounded wait (the intro takes up to 2.8s)
+    await gotoHome(page, BASE_URL);
 
     const introPending = await page.evaluate(() =>
       document.documentElement.classList.contains('intro-pending'),
@@ -135,13 +154,7 @@ test.describe('Animation Flash Detection — opening card', () => {
   });
 
   test('the card rides over the pinned intro, then pins itself', async ({ page }) => {
-    await page.goto(BASE_URL);
-    await page.waitForLoadState('networkidle');
-    await page.waitForFunction(
-      () => !document.documentElement.classList.contains('intro-pending'),
-      null,
-      { timeout: 15000 },
-    );
+    await gotoHome(page, BASE_URL);
 
     // at rest the intro fills the screen and the card is exactly at the fold
     const rest = await panelGeometry(page);
@@ -150,17 +163,21 @@ test.describe('Animation Flash Detection — opening card', () => {
 
     // half a viewport in: the intro has not moved, the stage has climbed half
     // the screen — that is the cover, not a normal scroll
-    await page.evaluate((vh) => window.scrollTo(0, vh * 0.5), rest.vh);
-    await page.waitForTimeout(600);
-    const half = await panelGeometry(page);
+    await scrollToY(page, rest.vh * 0.5);
+    const half = await settleOn(
+      () => panelGeometry(page),
+      (g) => Math.abs(g.stageTop - rest.vh * 0.5) < 3,
+    );
     console.log('At half cover:', half);
     expect(Math.abs(half.panelTop - rest.panelTop)).toBeLessThan(2);
     expect(Math.abs(half.stageTop - rest.vh * 0.5)).toBeLessThan(3);
 
     // a full viewport in: the card has the screen and the intro is behind it
-    await page.evaluate((vh) => window.scrollTo(0, vh), rest.vh);
-    await page.waitForTimeout(600);
-    const covered = await panelGeometry(page);
+    await scrollToY(page, rest.vh);
+    const covered = await settleOn(
+      () => panelGeometry(page),
+      (g) => Math.abs(g.stageTop) < 2,
+    );
     console.log('At full cover:', covered);
     expect(Math.abs(covered.stageTop)).toBeLessThan(2);
     // the intro panel is pinned for exactly that viewport, so it has not
@@ -169,19 +186,16 @@ test.describe('Animation Flash Detection — opening card', () => {
   });
 
   test('no double execution while idle; the hold drifts once', async ({ page }) => {
-    await page.goto(BASE_URL);
-    await page.waitForLoadState('networkidle');
-    await page.waitForFunction(
-      () => !document.documentElement.classList.contains('intro-pending'),
-      null,
-      { timeout: 15000 },
-    );
+    await gotoHome(page, BASE_URL);
     await intoPin(page);
     await settle(page);
 
     const initial = await cardState(page);
 
-    await page.waitForTimeout(2500);
+    // Nothing may move while the page is idle. The hold timeline is scrubbed
+    // at 0.6, so a second execution would drag the card within ~0.7s of the
+    // settle above; 1500ms leaves better than 2x margin and still catches it.
+    await quietWindow(page, 1500);
     const rested = await cardState(page);
     // the pin start holds still: only the hold, which has not moved yet
     expect(rested.type.transform).toBe(initial.type.transform);
@@ -195,29 +209,33 @@ test.describe('Animation Flash Detection — opening card', () => {
       const top = root.getBoundingClientRect().top + window.scrollY;
       window.scrollTo(0, top + (root.offsetHeight - window.innerHeight) * 0.9);
     });
-    await settle(page);
+    const identity = 'matrix(1, 0, 0, 1, 0, 0)';
+    const held = await settleOn(
+      () => cardState(page),
+      (state) =>
+        state.type.transform !== identity && state.photo.transform !== identity,
+    );
 
-    const held = await cardState(page);
     console.log('Hold transforms:', { type: held.type.transform, photo: held.photo.transform });
-    expect(held.type.transform).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
-    expect(held.photo.transform).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+    expect(held.type.transform).not.toBe(identity);
+    expect(held.photo.transform).not.toBe(identity);
     expect(held.shell.opacity).toBe(1);
   });
 
   test('refresh behavior check — no intro replay, card present from first paint', async ({
     page,
   }) => {
-    await page.goto(BASE_URL);
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(3000);
+    // The intro runs once, as a first visit does. It writes the session flag
+    // itself, so the reload below is a genuine replay — no flag is forced.
+    await gotoHome(page, BASE_URL);
+    expect(await page.evaluate(() => sessionStorage.getItem('dk-intro'))).toBe('1');
 
-    await page.evaluate(() => {
-      sessionStorage.setItem('dk-intro', '1');
-    });
-
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(1000);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(
+      () => !document.documentElement.classList.contains('intro-pending'),
+      null,
+      { timeout: 5_000 },
+    );
 
     const afterRefresh = await page.evaluate(() => ({
       introPending: document.documentElement.classList.contains('intro-pending'),

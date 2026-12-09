@@ -1,6 +1,8 @@
-# 0013 — Animate dialog exit for the ticket and watch dialogs
+# 0013 — Animate the Ticket dialog's exit
 
-- **Status**: TODO
+- **Status**: TODO. The target CSS below is already in `globals.css`; the close
+  still snaps in Chromium, so the open work is diagnosis, not the transition
+  list.
 - **Commit**: bce0642
 - **Severity**: MEDIUM
 - **Category**: Interruptibility and physicality
@@ -8,11 +10,10 @@
 
 ## Problem
 
-Both dialogs already fade and lift on open, but close instantly. The open
-transition is global, so it applies to the Ticket dialog at
-`src/components/ReelIndex.tsx:194` and the Watch lightbox at
-`src/components/WatchModal.tsx:57`. The close path snaps because the current
-CSS transitions do not include `display` or `overlay` as discrete properties.
+The Ticket dialog already fades and lifts on open, but closes instantly. The
+open transition is global, so it applies to the dialog at
+`src/components/ReelIndex.tsx:194`. The Watch lightbox that used to share it is
+gone (ADR-0019: the WATCH stub links out to YouTube).
 
 Current code, `src/app/globals.css:671`:
 
@@ -58,9 +59,8 @@ dialog::backdrop {
 }
 ```
 
-Current close logic, `src/components/ReelIndex.tsx:161` and
-`src/components/WatchModal.tsx:45`, calls `dlg.close()` directly. That is
-correct and must stay.
+Current close logic, `src/components/ReelIndex.tsx:161`, calls `dlg.close()`
+directly. That is correct and must stay.
 
 ## Target
 
@@ -151,9 +151,8 @@ is correct. Do not add a transform-origin override.
 2. Keep `dialog::backdrop` background and blur declarations unchanged.
 3. Add the reduced-motion block shown above immediately after the
    no-preference block.
-4. Do not edit `src/components/ReelIndex.tsx` or
-   `src/components/WatchModal.tsx`. `showModal()` and `close()` already give
-   the CSS the display change it needs.
+4. Do not edit `src/components/ReelIndex.tsx`. `showModal()` and `close()`
+   already give the CSS the display change it needs.
 5. Do not change the `backdrop:` Tailwind utilities on either dialog element.
 
 ## Boundaries
@@ -172,9 +171,8 @@ is correct. Do not add a transform-origin override.
 - **Feel check**: run the dev server at 1440x900.
   - Open a row ticket. It should fade in from `scale(0.985)` and `translateY(8px)` in 240ms.
   - Press Escape. The ticket should fade and settle back through the same curve in about 180ms before disappearing.
-  - From that ticket, press WATCH. The nested lightbox should enter without closing the ticket.
-  - Close the lightbox, then close the ticket. The ticket must still hold the projector state until its own exit finishes.
+  - The ticket must hold the projector state until its own exit finishes.
   - Repeat rapidly. The dialog must never stay invisible but open.
   - In DevTools Animations, slow playback to 10 percent and confirm `display` stays discrete until the exit ends.
   - Toggle `prefers-reduced-motion: reduce`. Only opacity and backdrop color change, over 120ms. No translate or scale.
-- **Done when**: Escape, backdrop click, and nested WATCH all close without a visual snap, and reduced motion has no movement.
+- **Done when**: Escape and backdrop click both close without a visual snap, and reduced motion has no movement.

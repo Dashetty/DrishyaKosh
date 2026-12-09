@@ -8,7 +8,8 @@ export default defineConfig({
   },
   fullyParallel: false,
   workers: 1,
-  retries: process.env.CI ? 0 : 1,
+  // Zero retries everywhere: a rerun hides a flake, a failure names it (ADR-0021).
+  retries: 0,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:3000',
@@ -19,9 +20,6 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-desktop',
-      // Pre-existing failing assertion (row blur at pin start reads 0 instead
-      // of >2) is excluded until the app/test discrepancy is resolved.
-      grepInvert: /rows blur near the list bottom and sharpen again on scroll up/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 900 },

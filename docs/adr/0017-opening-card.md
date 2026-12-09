@@ -4,7 +4,7 @@ The second screen is now the **opening card** from
 `public/HeroSection/MAIN_INSPO.png`, built at 101% of its geometry: a rounded
 card floating on a black stage, a deep red type field over the curated
 shoreline plate, one line of high-contrast serif, two tone-on-tone corner
-labels and a tracked tagline. ADR-0015's Swiss poster (the giant `D`, the
+labels and a tracked tagline. The Swiss poster (the giant `D`, the
 diagonal blocks, the alphabet and numeral specimens, the crest colophon) is
 retired from the page. The Prelude still hands off to it with "WELCOME TO",
 and the archive still follows it.
@@ -79,7 +79,7 @@ card, no pin, no transform.
 
 ## Considered Options
 
-- **Keep the Swiss poster (ADR-0015)** — rejected by the Curator: this card is
+- **Keep the Swiss poster** — rejected by the Curator: this card is
   the intended opening screen.
 - **Full-bleed card** — rejected: the black stage and the rounded corners are
   the reference's frame.

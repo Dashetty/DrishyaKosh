@@ -387,6 +387,9 @@ export function Prelude() {
                         className="portrait-grade block aspect-4/5 w-full object-cover"
                       />
                     </picture>
+                    {/* eslint-disable-next-line @next/next/no-img-element
+                        -- the framed portrait is a fixed-size 3x overlay, not
+                        content that next/image can size */}
                     <img
                       src="/portrait-frame@3x.webp"
                       alt=""
@@ -397,6 +400,8 @@ export function Prelude() {
                     />
                     {/* The exposure scale, cut from the right margin of the
                         scan, printed on the frame's right rim. Decorative. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element
+                        -- decorative rim scale; same reason as the frame above */}
                     <img
                       src="/portrait-scale@3x.webp"
                       alt=""

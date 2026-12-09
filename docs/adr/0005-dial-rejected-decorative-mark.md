@@ -1,7 +1,9 @@
 # ADR-0005: View-Master Dial Rejected — Decorative Reel Mark, Linear-Only Archive
 
-**Status**: Accepted · **Date**: 2026-10-24 · **Supersedes**: the dial portions of the
-View-Master dial revamp plan (P1 chrome + dial interaction); **amends** ADR-0002/0003 (Drum removed outright) and ADR-0004 §2/§5 (Drum transition and presentation)
+**Date**: 2026-10-24 · **Supersedes**: the dial portions of the View-Master dial
+revamp plan (P1 chrome + dial interaction); **amends** the Drum and Rail
+decisions and the Drum's presentation, all deleted — see ADR-0016's Considered
+Options.
 
 ## Context
 
@@ -66,7 +68,8 @@ opened by the logo) loses its trigger and its reason to exist.
   without a new ask.
 
 **Neutral:**
-- Watch/projector-hold, Film-roll Scroll, settle-snap, and Layered Parallax are
-  untouched and remain the signature motion.
-- See ADR-0002/0003 for the drum/rail designs they once described; those are
-  historical records now.
+- Watch/projector-hold and Layered Parallax were untouched by this decision and
+  remain the signature motion. Film-roll Scroll and settle-snap have since gone
+  with the strip that carried them (ADR-0016's Considered Options).
+- The drum and rail designs this ADR amended are deleted. ADR-0016 records what
+  they did and why the sheet replaced them.
