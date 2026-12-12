@@ -82,9 +82,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         />
         <link rel="preload" href="/loader/mark-chest.svg" as="image" crossOrigin="anonymous" />
         <link rel="preload" href="/loader/mark-ring.svg" as="image" crossOrigin="anonymous" />
-        {/* The opening card's wordmark, tagline and labels are all P22
-            Parrish — display-sized type, so preload it rather than let the
-            swap land after the compose has started. */}
+        {/* P22 Parrish Roman dresses every Curator's Note in the Archive and
+            opened Ticket, so preload it ahead of first scroll. */}
         <link
           rel="preload"
           href="/fonts/p22-parrish-roman.woff2"

@@ -38,7 +38,7 @@ export default function Home() {
   return (
     <>
       <Prelude />
-      <TitleCard />
+      <TitleCard reelCount={videos.length} categoryCount={categories.length} />
       <main>
         <ReelIndex videos={shown} category={active} onPickCategory={chooseCategory} />
       </main>

@@ -26,18 +26,14 @@ Their ADRs are deleted; this is the only record of them now.
   replaced by the Swiss poster; the display faces retired with it.
 - **A Swiss poster** — a flat red field, one giant cropped letterform and type
   blocks on their own diagonals, taken from a Miedinger reference. Built, then
-  dropped: the Curator chose the floating red plate as the intended opening
-  screen (ADR-0017), which keeps the restraint and drops the derivation.
+  dropped in favor of the floating red opening card, which was later replaced by
+  the seamless Movie Title Card (ADR-0023).
 - **A projector-beam loader** — a beam rises, the wordmark appears, the page
   fades in. Built, then replaced by the frame counter (plan 008), which reports
   real progress instead of miming it.
 
 ## Consequences
 
-- The one-fiction exception is deliberate and narrow: the Opening Card owns
-  its own deep red (`#AB0000`) rather than the shared signal red, because
-  Chromium clips the shared token (ADR-0017). It is not a licence to add local
-  colours.
-- A new surface starts from the existing tokens and one existing treatment. If
-  a proposal needs a new colour, face or texture family, that is the trade
-  being reopened, not a detail.
+- A new surface starts from the existing oxblood and Crisp Alabaster tokens
+  (ADR-0022). If a proposal needs a new colour, face or texture family, that is
+  the trade being reopened, not a detail.

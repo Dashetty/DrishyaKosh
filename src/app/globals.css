@@ -698,247 +698,270 @@ dialog::backdrop {
 }
 
 /* ---------------------------------------------------------------------------
-   ACT I — the opening card (ADR-0017)
-   A floating card on a black stage: a deep red type field over the curated
-   shoreline plate, rounded on all four corners with the stage visible around
-   it. The card is measured off the reference (1366×768): 88.8vw wide, a
-   #AB0000 field 28.2% of its width tall, the photo at the asset's own 4.427
-   aspect below a hard seam, one line of high-contrast serif, two tone-on-tone
-   labels in the top corners.
-
-   Everything inside the card is sized in cqw against its own width, so the
-   whole composition (type sizes, insets, radius, seams) scales as one piece
-   at every desktop width. Mobile keeps the same card but fills the height:
-   the field takes half, the photo crops to the remaining half.
+   ACT II — movie title card hero (ADR-0023)
+   Full-viewport darkroom projection stage bridging the maroon Prelude
+   (#3b0f16) seamlessly into the deep oxblood Archive (#180507). A 24-frame
+   frozen still-cut montage loops behind a locked Crisp Alabaster Unbounded
+   wordmark, tilted gold Devanagari archival stamp, and symmetric 20 [mark] 26
+   medallion.
 --------------------------------------------------------------------------- */
 
-:root {
-  --card-red: #ab0000;
-  --card-paper: #f6f4f0;
-  --card-label: #3d0000;
-  --card-stage: #000;
+.cinema-hero {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-ink);
 }
 
-/* The card rides over the intro (ADR-0018) instead of scrolling away beneath
-   it: the intro holds still for one viewport while the black stage climbs it.
-   Prelude sets `data-intro-cover` on <html> after measuring that the panel
-   really is one viewport tall — a phone's intro is taller than the screen,
-   and pinning it would bury its last lines under the incoming card. Nothing
-   moves when the attribute flips: the card's top stays at the panel's natural
-   height, only the scroll between them is inserted.
-
-   The extra viewport is `min-height`, not padding, on purpose: a sticky box
-   is constrained to its parent's *content* box, and a panel that fills that
-   box exactly has nowhere to travel — it would sit there like a static
-   element. Two viewports of section with one viewport of panel gives the pin
-   exactly one viewport of range. */
-html[data-intro-cover] .prelude {
-  min-height: 200svh;
+.cinema-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
 }
 
-html[data-intro-cover] .prelude-panel {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-}
-
-html[data-intro-cover] .title-card-stage {
-  margin-top: -100svh;
-}
-
-.title-card-stage {
-  background: var(--card-stage);
-}
-
-.title-card-shell {
-  /* width drives everything: 28.2cqw field + 22.59cqw photo = 50.79cqw tall,
-     capped at 80.2svh so the stage keeps its top and bottom margins on any
-     desktop aspect */
-  width: min(88.8vw, 157.9svh);
-  container-type: inline-size;
-  transform-origin: 50% 60%;
-  /* only the card's hold scale animates now; the shell is a plain container */
+.cinema-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.24) saturate(1.04) brightness(0.72) hue-rotate(-3deg);
+  transform: scale(1.02);
   will-change: transform;
 }
 
-.title-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 2.8cqw;
-  background: var(--card-red);
+/* Seamless melt from #3b0f16 Prelude at top into #180507 Archive at bottom,
+   paired with a darkroom radial vignette so Crisp Alabaster type stays sharp. */
+.cinema-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      var(--color-landing) 0%,
+      oklch(24.5% 0.07 14deg / 85%) 8%,
+      oklch(24.5% 0.07 14deg / 32%) 20%,
+      oklch(15.2% 0.036 14deg / 16%) 34%,
+      oklch(15.2% 0.036 14deg / 22%) 72%,
+      var(--color-ink) 100%
+    ),
+    radial-gradient(
+      ellipse 68% 54% at 50% 50%,
+      oklch(12% 0.03 14deg / 62%) 0%,
+      oklch(12% 0.03 14deg / 24%) 60%,
+      oklch(12% 0.03 14deg / 74%) 100%
+    );
 }
 
-/* the red field — labels pinned top, the wordmark + tagline stack pinned
-   bottom, exactly the reference's vertical weight */
-.title-card-red {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 28.2cqw;
-  padding: 1.74cqw 1.73cqw 3.82cqw;
-  background: var(--card-red);
+/* Extends the Prelude paper tooth softly into the top 24% of the Hero so the
+   section boundary vanishes. */
+.cinema-top-tooth {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 24%;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+  background-size: 200px 200px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.6' intercept='-1.06'/%3E%3CfeFuncG type='linear' slope='2.6' intercept='-1.06'/%3E%3CfeFuncB type='linear' slope='2.6' intercept='-1.06'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23f)'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
 }
 
-.title-card-labels {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 2cqw;
+.cinema-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+  background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
-.title-card-label {
-  font-family: var(--font-quote);
-  font-size: 1.45cqw;
-  line-height: 1;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--card-label);
-  user-select: none;
-}
-
-/* the Roman-numeral line is tracked out to the same width as the left
-   label, the way the reference aligns both masthead ends */
-.title-card-label--numeral {
-  letter-spacing: 0.18em;
-  margin-inline-end: -0.18em;
-}
-
-.title-card-type {
+.cinema-lockup {
+  position: relative;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3.17cqw;
-  will-change: transform;
+  width: min(94vw, 76rem);
+  padding: 4.5rem 1rem 5rem;
+  text-align: center;
 }
 
-/* the wordmark's wrapper must span the type block: a bare shrink-to-fit div
-   would fall back to the SVG's 300px default width on the portrait card,
-   where the wordmark is sized in percent rather than in cqw */
-.title-card-type > [data-card-wordmark] {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-
-/* one line, always: the svg's textLength owns the lockup, so no viewport
-   can wrap or mis-track the wordmark */
-.title-card-wordmark {
-  display: block;
-  width: 82.5cqw;
-  height: auto;
-  overflow: visible;
-  color: var(--card-paper);
-}
-
-/* P22 Parrish is a text serif, so its stems are roughly twice the reference's
-   Didone weight. Knocking a hairline of field colour out of each edge (stroke
-   painted over the fill, in the field's own red) brings the lockup down to the
-   reference's optical weight without changing the face. */
-.title-card-wordmark text {
-  paint-order: fill;
-  stroke: var(--card-red);
-  stroke-width: 5;
-  stroke-linejoin: miter;
-}
-
-.title-card-tagline {
-  margin: 0;
-  font-family: var(--font-quote);
-  font-size: 2.06cqw;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: #fff;
-}
-
-/* the plate — the asset's own 4.427 aspect; the seam above is hard */
-.title-card-photo {
+.cinema-wordmark-wrap {
   position: relative;
-  overflow: hidden;
-  background: var(--card-stage);
+  display: inline-block;
+  max-width: 100%;
 }
 
-.title-card-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  will-change: transform;
+.cinema-wordmark {
+  margin: 0;
+  font-size: clamp(2.1rem, 8vw, 7.2rem);
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: oklch(94.5% 0.01 55deg);
+  text-shadow: 0 12px 48px oklch(8% 0.02 14deg / 90%);
+  user-select: none;
 }
 
-/* the black wash the photograph develops out of. The class defaults to 0 so
-   the reduced-motion still has no wash at all; the scrub's first frame sets
-   the inline 1 (see TitleCard). */
-.title-card-develop {
+.cinema-stamp {
   position: absolute;
-  inset: 0;
-  background: var(--card-stage);
-  opacity: 0;
+  top: clamp(-1.45rem, -1.7vw, -0.9rem);
+  right: clamp(-0.2rem, -0.8vw, 0.85rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.08rem;
+  padding: 0.36rem 0.76rem 0.32rem;
+  border: 1px solid oklch(15.2% 0.036 14deg / 35%);
+  border-radius: 3px;
+  background: var(--color-hand-mark);
+  color: var(--color-ink);
+  box-shadow: 0 12px 28px oklch(4% 0.01 14deg / 60%);
+  transform: rotate(2.5deg);
+}
+
+.cinema-stamp::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid oklch(15.2% 0.036 14deg / 30%);
   pointer-events: none;
 }
 
-/* ---- portrait: the card fills the screen ------------------------------------
-   A 3:4 card, not a 16:9 sliver: the red field keeps the top half, the
-   photograph crops to the bottom half around the figure. Insets and type
-   sizes leave cqw and use real sizes, because a 359px card at 1.9cqw would
-   put the labels on top of the corner radius. */
+.cinema-stamp-hi {
+  font-family: var(--font-deva);
+  font-size: clamp(0.88rem, 1.45vw, 1.32rem);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+
+.cinema-stamp-sub {
+  font-size: 0.48rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.cinema-sub {
+  margin: clamp(1rem, 2vw, 1.5rem) 0 0;
+  max-width: 64ch;
+  font-size: clamp(0.68rem, 0.96vw, 0.8rem);
+  line-height: 1.7;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--color-bone-dim);
+}
+
+.cinema-medallion {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.8rem);
+  width: min(100%, 26rem);
+  margin-top: clamp(1.2rem, 2.5vh, 1.85rem);
+}
+
+.cinema-year {
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: oklch(94.5% 0.01 55deg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cinema-year:first-child {
+  justify-self: end;
+}
+
+.cinema-year:last-child {
+  justify-self: start;
+}
+
+.cinema-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(4.2rem, 6.8vw, 5.6rem);
+  height: clamp(4.2rem, 6.8vw, 5.6rem);
+  border: 1px solid oklch(79.1% 0.134 79.5deg / 55%);
+  border-radius: 999px;
+  background: oklch(15.2% 0.036 14deg / 62%);
+  backdrop-filter: blur(4px);
+}
+
+.cinema-ring::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed oklch(79.1% 0.134 79.5deg / 45%);
+  border-radius: 999px;
+}
+
+.cinema-mark {
+  width: 60%;
+  height: 60%;
+  background: oklch(94.5% 0.01 55deg);
+  -webkit-mask-image: url('/mark-treasure.png');
+  mask-image: url('/mark-treasure.png');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.cinema-tagline-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: clamp(1.25rem, 2.6vh, 1.9rem);
+}
+
+.cinema-tagline {
+  margin: 0;
+  font-size: clamp(0.76rem, 1.4vw, 1.12rem);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: oklch(94.5% 0.01 55deg);
+  text-shadow: 0 4px 20px oklch(6% 0.02 14deg / 85%);
+}
+
+.cinema-meta {
+  margin: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-hand-mark);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 48rem) {
-  .title-card-shell {
-    width: calc(100vw - 2.25rem);
-    height: min(85svh, 46rem);
+  .cinema-stamp {
+    top: -1.75rem;
+    right: 0;
+    padding: 0.28rem 0.56rem 0.24rem;
   }
 
-  .title-card {
-    height: 100%;
-    border-radius: 1.25rem;
+  .cinema-sub {
+    letter-spacing: 0.16em;
   }
 
-  .title-card-red {
-    flex: 0 0 52%;
-    height: auto;
-    padding: 1.15rem 1.1rem;
-  }
-
-  /* the portrait card spans phones to portrait tablets, so the type scales
-     with the viewport instead of sitting at one phone-tuned rem */
-  .title-card-label {
-    font-size: clamp(0.62rem, 1.55vw, 0.95rem);
-    letter-spacing: 0.02em;
-  }
-
-  .title-card-label--numeral {
+  .cinema-tagline {
     letter-spacing: 0.14em;
-    margin-inline-end: -0.14em;
-  }
-
-  /* the field is tall on a phone, so the type centres in the space under the
-     labels instead of dropping to the seam the way the landscape card does */
-  .title-card-type {
-    width: 100%;
-    margin-block: auto;
-    gap: 1.05rem;
-  }
-
-  .title-card-wordmark {
-    width: 100%;
-  }
-
-  .title-card-tagline {
-    font-size: clamp(0.62rem, 3.1vw, 1.05rem);
-    letter-spacing: 0.04em;
-  }
-
-  .title-card-photo {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  .title-card-photo img {
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 45%;
   }
 }

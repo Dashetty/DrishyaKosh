@@ -11,88 +11,24 @@ import { WordsStagger } from '@/components/WordsStagger';
 /**
  * Prelude — the pre-hero introduction (ADR-0007).
  *
- * One beat panel between the intro overlay and the Opening Card (ADR-0017):
- * the curator says hello, a portrait arrives dead centre, collage nodes land
- * around it, and "WELCOME TO" closes the beat — the card's red type field
- * takes over below (site mark left, the page's one nav shortcut right).
+ * One beat panel between the intro overlay and the Movie Title Card (ADR-0023):
+ * the curator says hello, a portrait arrives dead centre, and "WELCOME TO"
+ * closes the beat, melting seamlessly into the maroon-to-oxblood darkroom
+ * projection stage below (site mark left, the page's one nav shortcut right).
  *
- * The card rides *over* this panel (ADR-0018). When the intro fits the screen
- * the panel pins for one viewport and the black stage climbs it; the elements
- * here drift a little against each other over that same span, then the card
- * has the screen. On a phone, where the intro is taller than the viewport,
- * and under reduced motion, the panel just scrolls.
- *
- * Motion borrows Spell UI's blur-reveal / words-stagger techniques but runs
- * on the house GSAP engine. Chrome, "Hello there", the smiley, the portrait
- * ride one master timeline; every run of prose (name, copy, "Welcome to")
- * is a <WordsStagger> with its own delay. Both are gated on
- * started directly on session
- * replays, where the overlay never runs). The Threshold is the exception to
- * the drift: it stays put so "WELCOME TO" holds at the bottom edge while the
- * stage covers it.
+ * Motion borrows Spell UI's blur-reveal / words-stagger techniques on the
+ * house GSAP engine. Chrome, "Hello there", and the portrait ride one master
+ * timeline; every run of prose (name, copy, "Welcome to") is a <WordsStagger>
+ * with its own delay. Both are gated on the intro overlay finishing.
  *
  * Every hidden state is in the server markup (inline style), never applied
- * post-hydration — otherwise the SSR paint shows the finished piece first
- * (that is how the label used to appear before everything else).
- *
- * Crispness: every transient `filter: blur()` is cleared when its reveal
- * ends — a resting `blur(0px)` keeps the element on its own filter surface
- * and softens the text inside it.
- *
- * reduced motion: static accounting — everything visible, no timeline, no
- * drift.
+ * post-hydration. Transient filter: blur() clears on completion so text stays
+ * crisp. Reduced motion renders statically with no timeline and no drift.
  */
 export function Prelude() {
   const rootRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const lenis = useLenisInstance();
-
-  /* Should the card ride over this panel? Only if the panel is one viewport
-     tall — that is, if the intro fits the screen. Measured, not guessed: on a
-     phone the intro is ~40% taller than the viewport, and pinning it would
-     park its last lines under the incoming card where nobody could read
-     them. Reduced motion gets no pin either: a scroll-locked panel is exactly
-     the kind of scroll-driven movement that setting exists to remove, so
-     there the intro simply scrolls. The attribute moves both sections
-     (globals.css), so flipping it never moves the card: its top stays at the
-     panel's natural height. */
-  useEffect(() => {
-    const panel = rootRef.current?.firstElementChild as HTMLElement | null;
-    if (!panel) return;
-    const root = document.documentElement;
-    let frame = 0;
-
-    const apply = (on: boolean) => {
-      if (on === 'introCover' in root.dataset) return;
-      if (on) root.dataset.introCover = '';
-      else delete root.dataset.introCover;
-      // the flip changes the document's height, so the scrubs must re-measure
-      requestAnimationFrame(() => ScrollTrigger.refresh());
-    };
-
-    const measure = () => {
-      frame = 0;
-      // scrollHeight, not offsetHeight: once the cover is on, the panel is
-      // pinned to exactly one viewport and offsetHeight would always "fit"
-      apply(!reduced && panel.scrollHeight <= window.innerHeight + 1);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-
-    measure();
-    const observer = new ResizeObserver(schedule);
-    observer.observe(panel);
-    window.addEventListener('resize', schedule);
-    document.fonts?.ready.then(schedule);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', schedule);
-      if (frame) cancelAnimationFrame(frame);
-      delete root.dataset.introCover;
-    };
-  }, [reduced]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -125,12 +61,8 @@ export function Prelude() {
       tl.play();
     };
 
-    // per-element drift while the card rides over the panel — same span for
-    // every element, different distances = differential depth. The span is
-    // the half of the section the panel is pinned for, so the drift is over
-    // exactly when the card has the screen. Distances are data-prelude-drift,
-    // in yPercent of the element itself. Scoped to this section: selector
-    // strings outside a scope are global.
+    // per-element drift as the visitor scrolls smoothly from the maroon
+    // Prelude into the darkroom Movie Title Card below.
     gsap.utils.toArray<HTMLElement>('[data-prelude-drift]', root).forEach((el) => {
       const dist = Number(el.dataset.preludeDrift ?? '-12');
       const tw = gsap.fromTo(
@@ -142,7 +74,7 @@ export function Prelude() {
           scrollTrigger: {
             trigger: root,
             start: 'top top',
-            end: '50% top',
+            end: 'bottom top',
             scrub: 0.8,
             invalidateOnRefresh: true,
           },
@@ -253,11 +185,6 @@ export function Prelude() {
       aria-label="Introduction"
       className="prelude relative isolate z-10 bg-landing"
     >
-      {/* The card below rides over this panel, and the panel stays put for
-          exactly that one viewport of travel (see the `data-intro-cover`
-          rules in globals.css). That only happens when the panel fits the
-          screen; a phone's intro is taller than the viewport, so there it
-          just scrolls. */}
       <div className="prelude-panel flex min-h-[100svh] flex-col px-6 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-8 md:px-10">
         {/* corner chrome — decorative site mark left, the page's one nav
             shortcut right (ADR-0007) */}
@@ -302,9 +229,7 @@ export function Prelude() {
           </button>
         </header>
 
-        {/* the beat: hello → portrait → name → copy. The vertical padding is
-            fluid so the panel still fits one screen on a short laptop — it has
-            to fit, or the card can't ride over it (see data-intro-cover) */}
+        {/* the beat: hello → portrait → name → copy */}
         <div className="flex flex-1 items-center justify-center py-[clamp(0.75rem,3svh,2.5rem)]">
           <div className="grid w-full max-w-[74rem] grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
             {/* name — left of the portrait on desktop */}

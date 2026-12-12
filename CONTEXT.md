@@ -10,16 +10,17 @@ copy; do not drift to synonyms.
 > for that group is **Category**. Docs written before this date and legacy code
 > names (`ReelStrip`, `Reel Mark`, "Reel number") still use the old sense; read
 > them through that lens. The linear film-roll strip, the curved carousel and
-> the Drum are retired: the page is Prelude → Opening Card → ReelIndex → Footer.
+> the Drum are retired: the page is Prelude → Movie Title Card → ReelIndex → Footer.
 > Picks happen from the index's header tabs. Entries that
 > describe strip/carousel-only behaviour (Film-roll Scroll, Intertitle, Layered
 > Parallax trigger, Reel Mark zones) describe code that no longer exists; the
 > components were deleted in `347677d`. Read them as history only.
-> Separately, the opening screen has been rebuilt twice: the red taffy hero, then
-> a theater card, then a Swiss poster, and now the **Opening Card**. "Hero" in
-> pre-2026-11 docs means the opening screen's predecessor, and "Theater" means
-> the retired stage card. The old ADRs for those screens are deleted; ADR-0020
-> records what they were and why each was dropped.
+> Separately, the opening screen has been rebuilt several times: the red taffy
+> hero, a theater card, a Swiss poster, a floating red opening card, and now the
+> **Movie Title Card** (ADR-0023). "Hero" in pre-2026-11 docs means the opening
+> screen's predecessor, and "Theater" means the retired stage card. The old ADRs
+> for those screens are deleted; ADR-0020 and ADR-0023 record what they were and
+> why each was dropped.
 
 **Archive** — the entire site: the collection of Frames organised into
 **Categories**, each holding multiple **Reels** (videos). Browsing = pick a
@@ -127,31 +128,23 @@ never replayed inside the same browsing session (see **Intro Gate**). The
 code, the plan files and this entry name the same thing — `LoadingScreen`
 (component) and **Intro Sequence** (the event) are not two different beats.
 
-**Opening Card** — the second screen, replacing the Swiss poster
-(ADR-0017): a rounded card floating on a black stage, measured 1213 × 616
-at 1366 × 768. A deep red type field (`#AB0000`, 55.5% of the card) over the
-curated shoreline plate (44.5%, the asset's own 4.427 aspect); one line of
-P22 Parrish Roman `DRISHYAKOSH` at 82.5% of the card width, thinned with a
-hairline knockout of field red so its weight matches the reference; the
-tagline `IF IT'S ON HERE. IT'S WORTH THE WATCH` under it; `CURATED TASTED` and
-`ESTB. MMXXVI` in tone-on-tone serif in the top corners. Everything inside
-scales in `cqw`. The card **rides over** the pinned intro (ADR-0018) on
-desktop: the black stage climbs the intro while the card's printed type fades
-in and the photo develops downward from the seam under a lifting black wash —
-the photograph itself never fades. The card is solid the whole way (it is the
-panel doing the covering). Then it **holds** for one viewport with 6px of
-type/photo drift. No blank stage: the card is finished exactly as the stage
-pins. Phones and reduced motion scroll normally — the intro there is taller
-than the screen, and a pinned panel would bury its last lines. Reduced motion
-is the finished card. Set in P22 Parrish Roman (the brand's only serif,
-heavier than the reference's light Didone).
+**Movie Title Card** — the second screen, replacing the floating red opening
+card (ADR-0023): a full-viewport (`100svh`) darkroom projection stage that melts
+seamlessly out of the `#3b0f16` maroon Prelude and into the `#180507` oxblood
+Archive. Behind a locked Minimal Lockup in Crisp Alabaster Unbounded
+(`DRISHYAKOSH`), an overlapping gold Devanagari stamp (`दृश्यकोश`), a symmetric
+`20` + Reel Mark + `26` seal, and the tagline `IF IT'S ON HERE. IT'S WORTH THE
+WATCH`, a muted 24-frame crimson-black montage (`public/hero/title-reel.mp4`)
+snap-cuts cleanly across frozen still frames. `IntersectionObserver` pauses
+decode when scrolled offscreen, and reduced motion renders a single static
+darkroom poster (`public/hero/title-reel-poster.webp`) with no video.
 
 **Prelude** — the pre-hero introduction panel (ADR-0007): corner chrome
 (site wordmark left, the page's one ARCHIVE shortcut right), a graded
-curator portrait dead-centre with collage chrome, the curator's
-introduction copy, and the **Threshold** beat. GSAP arrival beats on a
-single master timeline; per-element scroll drift gives it depth while the
-**Opening Card** covers it.
+curator portrait dead-centre with viewfinder frame, the curator's
+introduction copy, and the **Threshold** beat (`WELCOME TO`). GSAP arrival beats
+run on a single master timeline; per-element scroll drift gives it depth as it
+melts directly into the **Movie Title Card** below.
 
 **Intro Gate** — the hand-over contract between the **Intro Sequence** and
 every landing animation (`src/lib/introGate.ts`). While the intro runs,
@@ -162,9 +155,8 @@ later load in the same session) or under reduced motion, the class is never
 set, so every waiting animation starts at once and no intro plays. The test
 harness waits on this gate too, never on a clock.
 
-**Threshold** — the Prelude's last beat: "WELCOME TO", which resolves into the
-black stage and the **Opening Card** that follows. It takes no scroll drift:
-it holds at the bottom edge while the card's stage rides up over it.
+**Threshold** — the Prelude's last beat: "WELCOME TO", which melts seamlessly
+into the maroon-to-oxblood **Movie Title Card** that follows.
 
 **Sprockets** — *retired (ADR-0008), deleted.* The photographed film strip that ran
 down both viewport edges (desktop only, cut from
@@ -196,12 +188,10 @@ Visual treatment follows a professional film archive aesthetic:
   palette (`--color-cat-01` through `--color-cat-08` in `reelTokens.ts`) so
   Categories stay distinct without clashing as the Archive grows; ticket shadows
   are a cooler black than the page so paper floats above the oxblood ground.
-- **Typography**: P22 Parrish Roman for the Opening Card's wordmark, tagline
-  and labels (ADR-0017); Unbounded for display elsewhere (intertitles, titles,
-  loader — Maghfirea retired, ADR-0010), NeueBrucke for metadata, NB
-  International for body, P22 Parrish for pull-quotes, Litterbox for
-  handwriting. Nimbus Sans remains registered for the retired Swiss poster.
-  Broadway and Caslon Antique are retired with the theater card.
+- **Typography**: Unbounded for display (Movie Title Card wordmark, Archive
+  titles, loader — Maghfirea retired, ADR-0010), NeueBrucke for metadata, NB
+  International for body, P22 Parrish Roman for pull-quotes and Curator's Notes,
+  Litterbox for handwriting, and Brahmos Devanagari for `दृश्यकोश`.
 - **Transitions**: Subtle, purposeful — siena.film-inspired physics, but never distracting
 - **Texture**: Grain (and formerly the sprocket rails, ADR-0008) is present but
   unobtrusive; texture enhances, not competes

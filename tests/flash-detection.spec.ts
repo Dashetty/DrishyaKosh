@@ -2,92 +2,55 @@ import { test, expect, type Page } from '@playwright/test';
 import { gotoHome, quietWindow, settleOn, scrollToY } from './harness';
 
 /**
- * Animation Flash Detection — against the opening card (ADR-0017).
+ * Animation Flash Detection — against the Movie Title Card Hero (ADR-0023).
  *
- * "Flash" here = the intro overlay lingering past the session intro, the
- * compose timeline playing after the card has landed, or the card's
- * server-hidden states leaking before their beat. The card keeps the house
- * contract: hidden states live in the server markup (labels, wordmark and
- * tagline at opacity 0, the photo clipped, the develop wash up), and GSAP
- * only animates toward the composed card.
- *
- * The card is also the panel that rides over the intro (ADR-0018): the intro
- * pins for one viewport and the black stage covers it, so the card itself is
- * solid from the first pixel — it must never fade.
+ * "Flash" here = the intro overlay lingering past the session intro, or the
+ * Hero's server-hidden lockup leaking before the visitor scrolls down from
+ * the maroon Prelude. The Hero keeps the house contract: hidden states live in
+ * the server markup (wordmark, stamp, subtitle, medallion, and tagline at
+ * opacity 0), and GSAP scrubs them in smoothly as the section enters.
  */
 
-const cardState = (page: Page) =>
+const heroState = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('[data-title-card]') as HTMLElement;
-    const shell = root.querySelector('[data-card-shell]') as HTMLElement;
-    const wordmark = root.querySelector('[data-card-wordmark]') as HTMLElement;
-    const media = root.querySelector('[data-card-media]') as HTMLElement;
-    const develop = root.querySelector('[data-card-develop]') as HTMLElement;
-    const photo = root.querySelector('[data-card-photo]') as HTMLElement;
-    const type = root.querySelector('[data-card-type]') as HTMLElement;
-    const tagline = root.querySelector('[data-card-tagline]') as HTMLElement;
-    const read = (el: HTMLElement) => {
+    const read = (sel: string) => {
+      const el = root.querySelector<HTMLElement>(sel);
+      if (!el) return { opacity: -1, transform: 'none' };
       const cs = getComputedStyle(el);
-      return { opacity: parseFloat(cs.opacity), transform: cs.transform, clip: cs.clipPath };
+      return { opacity: parseFloat(cs.opacity), transform: cs.transform };
     };
+    const video = root.querySelector<HTMLVideoElement>('video');
+    const posterImg = root.querySelector<HTMLImageElement>('img[data-hero-media]');
     return {
-      shell: read(shell),
-      wordmark: read(wordmark),
-      media: read(media),
-      develop: parseFloat(getComputedStyle(develop).opacity),
-      photo: read(photo),
-      type: read(type),
-      tagline: read(tagline),
-      labels: Array.from(root.querySelectorAll('[data-card-label]')).map((el) =>
-        parseFloat(getComputedStyle(el).opacity),
-      ),
+      wordmark: read('[data-hero-wordmark]'),
+      stamp: read('[data-hero-stamp]'),
+      sub: read('[data-hero-sub]'),
+      medallion: read('[data-hero-medallion]'),
+      tagline: read('[data-hero-tagline]'),
+      media: read('[data-hero-media]'),
+      hasVideo: Boolean(video),
+      hasStaticPoster: Boolean(posterImg),
       sectionTop: +root.getBoundingClientRect().top.toFixed(1),
       sectionHeight: root.offsetHeight,
     };
   });
 
-/** where the two panels sit while the card rides over the intro */
-const panelGeometry = (page: Page) =>
-  page.evaluate(() => {
-    const intro = document.querySelector('#prelude') as HTMLElement;
-    const panel = intro.firstElementChild as HTMLElement;
-    const stage = document.querySelector('[data-title-card]')!.firstElementChild as HTMLElement;
-    return {
-      introTop: +intro.getBoundingClientRect().top.toFixed(1),
-      panelTop: +panel.getBoundingClientRect().top.toFixed(1),
-      stageTop: +stage.getBoundingClientRect().top.toFixed(1),
-      vh: window.innerHeight,
-      scrollY: +window.scrollY.toFixed(1),
-    };
-  });
-
-const settle = (page: Page) =>
-  // The card entry is scroll-scrubbed, so it has no fixed duration. Wait on
-  // the composed end state itself: the develop wash gone, the printed type in.
-  // This returns the moment the scrub lands and fails with a clear timeout if
-  // the timeline never composes, instead of always paying 2500ms.
+const settleHero = (page: Page) =>
   page.waitForFunction(
     () => {
-      const opacity = (selector: string) => {
-        const el = document.querySelector<HTMLElement>(selector);
-        return el ? parseFloat(getComputedStyle(el).opacity) : -1;
-      };
-      const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-card-label]')).map(
-        (el) => parseFloat(getComputedStyle(el).opacity),
-      );
+      const root = document.querySelector('[data-title-card]');
+      if (!root) return false;
+      const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-hero-reveal]'));
       return (
-        opacity('[data-card-develop]') === 0 &&
-        opacity('[data-card-wordmark]') === 1 &&
-        opacity('[data-card-tagline]') === 1 &&
-        labels.length === 2 &&
-        labels.every((value) => value === 1)
+        nodes.length === 5 && nodes.every((el) => parseFloat(getComputedStyle(el).opacity) === 1)
       );
     },
     null,
     { timeout: 12_000 },
   );
 
-const intoPin = (page: Page) =>
+const scrollToHero = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('[data-title-card]') as HTMLElement;
     const top = root.getBoundingClientRect().top + window.scrollY;
@@ -96,9 +59,8 @@ const intoPin = (page: Page) =>
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
-test.describe('Animation Flash Detection — opening card', () => {
-  test('no flash on load; the card is printed by the entry', async ({ page }) => {
-    // load + the intro gate in one bounded wait (the intro takes up to 2.8s)
+test.describe('Animation Flash Detection — movie title card hero', () => {
+  test('no flash on load; the title card composes cleanly on scroll', async ({ page }) => {
     await gotoHome(page, BASE_URL);
 
     const introPending = await page.evaluate(() =>
@@ -108,122 +70,105 @@ test.describe('Animation Flash Detection — opening card', () => {
       .locator('[data-intro-overlay]')
       .evaluate((el) => getComputedStyle(el).display);
 
-    // at the intro panel the card is still in its server-hidden compose state
-    const pre = await cardState(page);
-    console.log('Results while still at the intro panel:', {
-      introPending,
-      overlay,
-      shellOpacity: pre.shell.opacity,
-      wordmarkOpacity: pre.wordmark.opacity,
-      labelOpacity: pre.labels,
-      develop: pre.develop,
-    });
-
+    // At rest on Prelude, the Hero sits below the fold with its lockup hidden.
+    const pre = await heroState(page);
     expect(introPending).toBe(false);
     expect(overlay).toBe('none');
-    // the card is the covering panel: solid, never faded
-    expect(pre.shell.opacity).toBe(1);
-    // only what is printed on it waits its beat
+    expect(pre.hasVideo).toBe(true);
     expect(pre.wordmark.opacity).toBe(0);
+    expect(pre.stamp.opacity).toBe(0);
+    expect(pre.sub.opacity).toBe(0);
+    expect(pre.medallion.opacity).toBe(0);
     expect(pre.tagline.opacity).toBe(0);
-    expect(pre.labels).toEqual([0, 0]);
-    expect(pre.media.clip).toBe('inset(0px 0px 100%)');
-    expect(pre.develop).toBeGreaterThan(0);
 
-    // bring the card to its pin start — the entry completes exactly here
-    await intoPin(page);
-    await settle(page);
+    await scrollToHero(page);
+    await settleHero(page);
 
-    const state = await cardState(page);
-    console.log('Results at the pin start:', {
-      wordmarkOpacity: state.wordmark.opacity,
-      mediaClip: state.media.clip,
-      develop: state.develop,
+    const settled = await heroState(page);
+    expect(settled.wordmark.opacity).toBe(1);
+    expect(settled.stamp.opacity).toBe(1);
+    expect(settled.sub.opacity).toBe(1);
+    expect(settled.medallion.opacity).toBe(1);
+    expect(settled.tagline.opacity).toBe(1);
+    expect(Math.abs(settled.sectionTop)).toBeLessThan(2);
+  });
+
+  test('seamless flow below Prelude with no stuck cover overlap', async ({ page }) => {
+    await gotoHome(page, BASE_URL);
+
+    const geom = await page.evaluate(() => {
+      const prelude = document.querySelector('#prelude') as HTMLElement;
+      const hero = document.querySelector('[data-title-card]') as HTMLElement;
+      const pRect = prelude.getBoundingClientRect();
+      const hRect = hero.getBoundingClientRect();
+      return {
+        hasIntroCover: 'introCover' in document.documentElement.dataset,
+        preludeBottom: +pRect.bottom.toFixed(1),
+        heroTop: +hRect.top.toFixed(1),
+        vh: window.innerHeight,
+      };
     });
 
-    expect(state.shell.opacity).toBe(1);
-    expect(state.wordmark.opacity).toBe(1);
-    expect(state.tagline.opacity).toBe(1);
-    expect(state.labels).toEqual([1, 1]);
-    expect(state.media.clip).toBe('inset(0px 0px 0%)');
-    expect(state.develop).toBe(0);
-    expect(state.photo.transform).toBe('matrix(1, 0, 0, 1, 0, 0)');
-    expect(state.sectionTop).toBeLessThan(2);
+    expect(geom.hasIntroCover).toBe(false);
+    expect(Math.abs(geom.heroTop - geom.preludeBottom)).toBeLessThan(2);
+
+    // Halfway down: Prelude scrolls naturally upward as Hero enters smoothly.
+    await scrollToY(page, geom.vh * 0.5);
+    const mid = await settleOn(
+      () =>
+        page.evaluate(() => {
+          const hero = document.querySelector('[data-title-card]') as HTMLElement;
+          return +hero.getBoundingClientRect().top.toFixed(1);
+        }),
+      (top) => Math.abs(top - (geom.heroTop - geom.vh * 0.5)) < 4,
+    );
+    expect(Math.abs(mid - (geom.heroTop - geom.vh * 0.5))).toBeLessThan(4);
   });
 
-  test('the card rides over the pinned intro, then pins itself', async ({ page }) => {
+  test('no double execution while idle; background scales smoothly on pass', async ({ page }) => {
     await gotoHome(page, BASE_URL);
+    await scrollToHero(page);
+    await settleHero(page);
 
-    // at rest the intro fills the screen and the card is exactly at the fold
-    const rest = await panelGeometry(page);
-    expect(rest.panelTop).toBeLessThan(2);
-    expect(Math.abs(rest.stageTop - rest.vh)).toBeLessThan(2);
+    const initial = await heroState(page);
+    await quietWindow(page, 1200);
+    const rested = await heroState(page);
 
-    // half a viewport in: the intro has not moved, the stage has climbed half
-    // the screen — that is the cover, not a normal scroll
-    await scrollToY(page, rest.vh * 0.5);
-    const half = await settleOn(
-      () => panelGeometry(page),
-      (g) => Math.abs(g.stageTop - rest.vh * 0.5) < 3,
-    );
-    console.log('At half cover:', half);
-    expect(Math.abs(half.panelTop - rest.panelTop)).toBeLessThan(2);
-    expect(Math.abs(half.stageTop - rest.vh * 0.5)).toBeLessThan(3);
+    expect(rested.wordmark.transform).toBe(initial.wordmark.transform);
+    expect(rested.media.transform).toBe(initial.media.transform);
+    expect(rested.wordmark.opacity).toBe(1);
 
-    // a full viewport in: the card has the screen and the intro is behind it
-    await scrollToY(page, rest.vh);
-    const covered = await settleOn(
-      () => panelGeometry(page),
-      (g) => Math.abs(g.stageTop) < 2,
-    );
-    console.log('At full cover:', covered);
-    expect(Math.abs(covered.stageTop)).toBeLessThan(2);
-    // the intro panel is pinned for exactly that viewport, so it has not
-    // started leaving yet — the card is over it, not chasing it
-    expect(Math.abs(covered.panelTop)).toBeLessThan(2);
-  });
-
-  test('no double execution while idle; the hold drifts once', async ({ page }) => {
-    await gotoHome(page, BASE_URL);
-    await intoPin(page);
-    await settle(page);
-
-    const initial = await cardState(page);
-
-    // Nothing may move while the page is idle. The hold timeline is scrubbed
-    // at 0.6, so a second execution would drag the card within ~0.7s of the
-    // settle above; 1500ms leaves better than 2x margin and still catches it.
-    await quietWindow(page, 1500);
-    const rested = await cardState(page);
-    // the pin start holds still: only the hold, which has not moved yet
-    expect(rested.type.transform).toBe(initial.type.transform);
-    expect(rested.photo.transform).toBe(initial.photo.transform);
-    expect(rested.shell.transform).toBe(initial.shell.transform);
-    expect(rested.shell.opacity).toBe(1);
-
-    // run through the pin: the type and photo drift against each other
+    // Passing further down gently drifts the background scale.
     await page.evaluate(() => {
       const root = document.querySelector('[data-title-card]') as HTMLElement;
       const top = root.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top + (root.offsetHeight - window.innerHeight) * 0.9);
+      window.scrollTo(0, top + root.offsetHeight * 0.65);
     });
-    const identity = 'matrix(1, 0, 0, 1, 0, 0)';
-    const held = await settleOn(
-      () => cardState(page),
-      (state) => state.type.transform !== identity && state.photo.transform !== identity,
+    const moved = await settleOn(
+      () => heroState(page),
+      (state) => state.media.transform !== initial.media.transform,
     );
-
-    console.log('Hold transforms:', { type: held.type.transform, photo: held.photo.transform });
-    expect(held.type.transform).not.toBe(identity);
-    expect(held.photo.transform).not.toBe(identity);
-    expect(held.shell.opacity).toBe(1);
+    expect(moved.media.transform).not.toBe(initial.media.transform);
   });
 
-  test('refresh behavior check — no intro replay, card present from first paint', async ({
+  test('reduced motion renders static darkroom poster with no autoplaying video', async ({
     page,
   }) => {
-    // The intro runs once, as a first visit does. It writes the session flag
-    // itself, so the reload below is a genuine replay — no flag is forced.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await gotoHome(page, BASE_URL);
+    await scrollToHero(page);
+
+    const state = await heroState(page);
+    expect(state.hasVideo).toBe(false);
+    expect(state.hasStaticPoster).toBe(true);
+    expect(state.wordmark.opacity).toBe(1);
+    expect(state.stamp.opacity).toBe(1);
+    expect(state.tagline.opacity).toBe(1);
+  });
+
+  test('refresh behavior check — no intro replay, hero present from first paint', async ({
+    page,
+  }) => {
     await gotoHome(page, BASE_URL);
     expect(await page.evaluate(() => sessionStorage.getItem('dk-intro'))).toBe('1');
 
@@ -238,16 +183,15 @@ test.describe('Animation Flash Detection — opening card', () => {
       introPending: document.documentElement.classList.contains('intro-pending'),
       overlayDisplay: getComputedStyle(document.querySelector('[data-intro-overlay]') as Element)
         .display,
-      cards: document.querySelectorAll('[data-hero-scrub] [data-card]').length,
-      photos: document.querySelectorAll('[data-hero-scrub] [data-card-photo]').length,
-      labels: document.querySelectorAll('[data-hero-scrub] [data-card-label]').length,
+      heroes: document.querySelectorAll('[data-title-card]').length,
+      wordmarks: document.querySelectorAll('[data-hero-wordmark]').length,
+      stamps: document.querySelectorAll('[data-hero-stamp]').length,
     }));
-    console.log('After refresh:', afterRefresh);
 
     expect(afterRefresh.introPending).toBe(false);
     expect(afterRefresh.overlayDisplay).toBe('none');
-    expect(afterRefresh.cards).toBe(1);
-    expect(afterRefresh.photos).toBe(1);
-    expect(afterRefresh.labels).toBe(2);
+    expect(afterRefresh.heroes).toBe(1);
+    expect(afterRefresh.wordmarks).toBe(1);
+    expect(afterRefresh.stamps).toBe(1);
   });
 });
