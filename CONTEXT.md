@@ -11,7 +11,7 @@ copy; do not drift to synonyms.
 > names (`ReelStrip`, `Reel Mark`, "Reel number") still use the old sense; read
 > them through that lens. The linear film-roll strip, the curved carousel and
 > the Drum are retired: the page is Prelude → Opening Card → ReelIndex → Footer.
-> Picks happen from the index's header tabs or the footer rows. Entries that
+> Picks happen from the index's header tabs. Entries that
 > describe strip/carousel-only behaviour (Film-roll Scroll, Intertitle, Layered
 > Parallax trigger, Reel Mark zones) describe code that no longer exists; the
 > components were deleted in `347677d`. Read them as history only.
@@ -23,7 +23,7 @@ copy; do not drift to synonyms.
 
 **Archive** — the entire site: the collection of Frames organised into
 **Categories**, each holding multiple **Reels** (videos). Browsing = pick a
-Category (header tabs or footer rows) and scan its Reels in the vertical
+Category (header tabs) and scan its Reels in the vertical
 **ReelIndex**. The archive opens on all Categories ("THE ARCHIVE").
 Not a "gallery", not a "feed" — it is handpicked, not algorithmic.
 
@@ -102,8 +102,8 @@ Rates are px of card offset (`data-parallax-rate`).
 takes no input and never navigates. It is no longer fixed chrome: exactly
 one bone-dressed instance is printed in the ReelIndex header's centre
 column and scrolls with the page. The retired title plate carried its own crest in
-the **colophon**. The footer's **FLIP IT OVER** is the page's only
-return-to-top control.
+the **colophon**. The footer closes with the colophon line only (FLIP IT OVER
+and GET THE REEL were retired).
 
 **Projector Hold** — the paused state while the Ticket dialog or the Watch
 lightbox is open: grain and flicker freeze, scroll locks (Lenis stops; under
@@ -186,14 +186,16 @@ no hover reveal (the layer takes no pointer input), and it is off on mobile.
 
 Visual treatment follows a professional film archive aesthetic:
 
-- **Palette**: warm film-stock charcoal base (`--color-ink`), cotton-paper
-  text (`--color-bone`), antique-gold accent (`--color-amber`), all defined in
-  oklch in `globals.css`. The token names are the reference, not copied
-  values: the values have moved twice since they were written down here, and
-  a copied number cannot follow the code. Four
-  saturated category spines (signal red · gold · teal · terracotta rust) at
-  one lightness so they read equally vivid; ticket shadows are a cooler
-  black than the page so paper floats above the charcoal.
+- **Palette**: deep oxblood film stock at three exposures along OKLCH hue 14deg
+  (`--color-landing` maroon, `--color-ink-2` raised surface, `--color-ink`
+  archive ground), a unified Crisp Alabaster neutral text ramp along hue 55deg
+  (`--color-bone`, `--color-bone-dim`, `--color-smoke`), and antique-gold
+  accents (`--color-amber`, `--color-hand-mark`), all defined in oklch in
+  `globals.css` (ADR-0022). The token names are the reference, not copied
+  values. Category spines use an eight-slot harmonized editorial print ink
+  palette (`--color-cat-01` through `--color-cat-08` in `reelTokens.ts`) so
+  Categories stay distinct without clashing as the Archive grows; ticket shadows
+  are a cooler black than the page so paper floats above the oxblood ground.
 - **Typography**: P22 Parrish Roman for the Opening Card's wordmark, tagline
   and labels (ADR-0017); Unbounded for display elsewhere (intertitles, titles,
   loader — Maghfirea retired, ADR-0010), NeueBrucke for metadata, NB

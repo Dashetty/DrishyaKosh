@@ -1,24 +1,45 @@
 import type { CategorySlug } from '@/types';
 
+export interface CategorySpineTokens {
+  chip: string;
+  chipText: string;
+  accent: string;
+}
+
 /**
- * Category color chips (MUMO ticket treatment): one saturated spine per
- * Category, mixed multiply over the cream paper. Chip type rides on
- * `chipText` (all chips are light enough for ink type). 2026-10-28 Option B
- * palette: signal red / antique gold / teal / terracotta rust — one hue per
- * Category at the same L (0.66), so the four read as equally vivid.
- *
- * (Was REEL_SPINE keyed by the group sense of "Reel"; renamed with the
- * 2026-10-24 terminology change — see ADR-0006.)
+ * System 1 — Harmonized Editorial Print Inks (8 slots).
+ * Every ink sits inside sRGB gamut, >= 19deg apart in OKLCH hue, passes WCAG AA
+ * (>= 6.0:1) as text on the deep oxblood --color-ink ground, and passes WCAG AA
+ * (>= 4.57:1) with --color-ink text multiplied over cream ticket paper.
+ * Future Categories (05+) pull sequentially from this palette via getCategorySpine.
  */
-export const CATEGORY_SPINE: Record<
-  CategorySlug,
-  { chip: string; chipText: string; accent: string }
-> = {
-  'category-01': { chip: 'bg-signal', chipText: 'text-ink', accent: 'text-signal' },
-  'category-02': { chip: 'bg-amber', chipText: 'text-ink', accent: 'text-amber' },
-  'category-03': { chip: 'bg-teal', chipText: 'text-ink', accent: 'text-teal' },
-  'category-04': { chip: 'bg-rust', chipText: 'text-ink', accent: 'text-rust' },
+export const EDITORIAL_INK_PALETTE: readonly CategorySpineTokens[] = [
+  { chip: 'bg-cat-01', chipText: 'text-ink', accent: 'text-cat-01' }, // Vermilion Clay
+  { chip: 'bg-cat-02', chipText: 'text-ink', accent: 'text-cat-02' }, // Antique Gold
+  { chip: 'bg-cat-03', chipText: 'text-ink', accent: 'text-cat-03' }, // Dusty Sage
+  { chip: 'bg-cat-04', chipText: 'text-ink', accent: 'text-cat-04' }, // Warm Terracotta
+  { chip: 'bg-cat-05', chipText: 'text-ink', accent: 'text-cat-05' }, // Archival Plum
+  { chip: 'bg-cat-06', chipText: 'text-ink', accent: 'text-cat-06' }, // Ochre Moss
+  { chip: 'bg-cat-07', chipText: 'text-ink', accent: 'text-cat-07' }, // Pressed Rose
+  { chip: 'bg-cat-08', chipText: 'text-ink', accent: 'text-cat-08' }, // Steel Slate
+];
+
+/**
+ * Category color chips (MUMO ticket treatment): one harmonized print ink per
+ * Category, mixed multiply over the cream paper.
+ */
+export const CATEGORY_SPINE: Record<CategorySlug, CategorySpineTokens> = {
+  'category-01': EDITORIAL_INK_PALETTE[0],
+  'category-02': EDITORIAL_INK_PALETTE[1],
+  'category-03': EDITORIAL_INK_PALETTE[2],
+  'category-04': EDITORIAL_INK_PALETTE[3],
 };
+
+/** Resolve an editorial ink slot for any Category index (wraps cleanly past 8). */
+export function getCategorySpine(index: number): CategorySpineTokens {
+  const safe = Math.abs(Math.trunc(index)) % EDITORIAL_INK_PALETTE.length;
+  return EDITORIAL_INK_PALETTE[safe];
+}
 
 /**
  * The details row names the person by the part they play in the Category:

@@ -78,27 +78,34 @@
 }
 
 @theme {
-  --color-ink: oklch(16.5% 0.018 60deg);
-  --color-ink-2: oklch(23.5% 0.028 62deg);
-  --color-bone: oklch(92.5% 0.055 85deg);
-  --color-bone-dim: oklch(74% 0.052 80deg);
-  /* 6.70:1 on ink (WCAG AA for the 0.55–0.75rem meta labels it dresses;
-     APCA was not remeasured for this palette experiment) */
-  --color-smoke: oklch(68% 0.062 72deg);
+  /* A1 Deep Oxblood Stock — one film stock at three exposures (OKLCH hue 14deg):
+     landing (#3b0f16), raised surface (#290a0f), archive/footer (#180507). */
+  --color-ink: oklch(15.2% 0.036 14deg);
+  --color-ink-2: oklch(20% 0.052 14deg);
+  /* Crisp Alabaster neutral ramp along one hue (55deg, low chroma) so every
+     Archive and Prelude text step sits in cohesion without yellow cast:
+     bone #e6ded8 (14.83:1 on ink, 12.49:1 on landing),
+     bone-dim #b8afa9 (9.16:1 on ink, 7.72:1 on landing),
+     smoke #99908a (6.32:1 on ink, 5.32:1 on landing). */
+  --color-bone: oklch(90.5% 0.012 55deg);
+  --color-bone-dim: oklch(76% 0.014 55deg);
+  --color-smoke: oklch(66% 0.014 55deg);
   --color-amber: oklch(77.5% 0.13 78deg);
-  --color-signal: oklch(62.8% 0.258 29.2deg);
-  /* the hand-written marks on the red ground. #e8b04a, 8.48:1 on #3b0f16,
-     one step above --color-amber so the hand writing on the landing ground
-     reads brighter than the amber used inside the copy. Chosen on review:
-     the lifted red (#f77586) read pink. */
+  /* the hand-written marks on the maroon ground. #e8b04a, 8.51:1 on #3b0f16,
+     one step above --color-amber so handwriting reads brighter than inline gold. */
   --color-hand-mark: oklch(79.1% 0.134 79.5deg);
-  /* CINEMA / SHORT FILMS spines — teal and terracotta-leaning rust (ADR:
-     4 distinct saturated hues at one L, 60–80% of each hue's max chroma) */
-  --color-teal: oklch(66% 0.099 195deg);
-  --color-rust: oklch(66% 0.125 42deg);
-  --color-hairline: oklch(91.5% 0.04 88deg / 16%);
-  /* Experiment 3: landing ground, "Red whisper" #3b0f16 — chosen from the
-     nine-ground board. Bone 13.31:1, smoke 5.72:1 on it. */
+  /* System 1 — 8 harmonized editorial print inks for Categories (all in sRGB
+     gamut, >= 19deg apart in hue, >= 6.0:1 on ink, >= 4.57:1 ink-on-paper-chip). */
+  --color-cat-01: oklch(66.5% 0.165 25deg);
+  --color-cat-02: oklch(77.5% 0.13 78deg);
+  --color-cat-03: oklch(69.5% 0.068 178deg);
+  --color-cat-04: oklch(69% 0.112 46deg);
+  --color-cat-05: oklch(70% 0.074 312deg);
+  --color-cat-06: oklch(72% 0.092 128deg);
+  --color-cat-07: oklch(71% 0.1 6deg);
+  --color-cat-08: oklch(70% 0.062 250deg);
+  --color-hairline: oklch(90.5% 0.012 55deg / 14%);
+  /* Landing ground: deep maroon #3b0f16 (hue 14deg). Bone 12.49:1, smoke 5.32:1. */
   --color-landing: oklch(24.5% 0.07 14deg);
 
   /* Paper shadows — a deeper, cooler black than the page (hue 240 vs the
@@ -578,7 +585,7 @@ html.intro-pending [data-intro-overlay] {
 
 /* Ticket dialog backdrop */
 dialog::backdrop {
-  background: oklch(16.5% 0.018 60deg / 85%);
+  background: oklch(15.2% 0.036 14deg / 85%);
   backdrop-filter: blur(4px);
 }
 
@@ -619,7 +626,7 @@ dialog::backdrop {
   }
   @starting-style {
     dialog[open]::backdrop {
-      background-color: oklch(16.5% 0.018 60deg / 0%);
+      background-color: oklch(15.2% 0.036 14deg / 0%);
       backdrop-filter: blur(0);
     }
   }

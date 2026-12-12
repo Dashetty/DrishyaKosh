@@ -36,9 +36,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // #140c07 is the sRGB equivalent of --color-ink (oklch(0.165 0.018 60));
+  // #180507 is the sRGB equivalent of --color-ink (oklch(15.2% 0.036 14deg));
   // metadata parsers expect a plain hex
-  themeColor: '#140c07',
+  themeColor: '#180507',
   colorScheme: 'dark',
   // cover viewports report real env(safe-area-inset-*) values — without it
   // the fixed-chrome insets (the mark, the loader's skip button) read 0

@@ -124,7 +124,7 @@ function ReelRow({
                 />
               )}
             </span>
-            <span className={`ri-tag ${spine.accent}`}>
+            <span className="ri-tag">
               {cat.number} {cat.title.toUpperCase()}
             </span>
             <span

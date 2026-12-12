@@ -31,3 +31,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   negative assertion, and no test disabled in `playwright.config.ts` (ADR-0021).
 - Never commit a raw asset to `public/` that `src/` does not reference. Sources
   go to a gitignored folder; delivery files go to `public/`.
+- If you need any tool, skill, or setup added or removed at any point, tell the
+  owner right away. The owner and assistant work in sync.

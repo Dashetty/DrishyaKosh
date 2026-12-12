@@ -7,9 +7,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    // sRGB equivalent of --color-ink; manifests parse hex, not CSS colors
-    background_color: '#140c07',
-    theme_color: '#140c07',
+    // sRGB equivalent of --color-ink (oklch(15.2% 0.036 14deg)); manifests parse hex
+    background_color: '#180507',
+    theme_color: '#180507',
     lang: 'en',
     icons: [
       {

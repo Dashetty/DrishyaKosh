@@ -10,9 +10,8 @@ import type { Category } from '@/types';
 
 /**
  * The page composition: intro panel → opening card → the video list → footer.
- * Selection state lives here so the header tabs, ?category= deep links and
- * the Footer's category rows all drive the same filter, with no scroll
- * gliding.
+ * Selection state lives here so the header tabs and ?category= deep links
+ * drive the same filter, with no scroll gliding.
  */
 export default function Home() {
   const [active, setActive] = useState<Category | null>(null);
@@ -43,7 +42,7 @@ export default function Home() {
       <main>
         <ReelIndex videos={shown} category={active} onPickCategory={chooseCategory} />
       </main>
-      <Footer categories={categories} onPickCategory={chooseCategory} />
+      <Footer />
     </>
   );
 }
