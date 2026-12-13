@@ -41,6 +41,20 @@ test.describe('Backend routes and Studio isolation', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
+  test('GET /robots.txt blocks /studio and /api/ and links sitemap.xml', async ({ request }) => {
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain('Disallow: /studio');
+    expect(robotsText).toContain('Disallow: /api/');
+    expect(robotsText).toContain('/sitemap.xml');
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapText = await sitemapRes.text();
+    expect(sitemapText).toContain('<urlset');
+  });
+
   test('deep-linking ?category=category-02 filters the Archive on initial load', async ({
     page,
   }) => {
