@@ -1,4 +1,4 @@
-import type { CategorySlug } from '@/types';
+import type { Category, CategorySlug } from '@/types';
 
 export interface CategorySpineTokens {
   chip: string;
@@ -28,7 +28,7 @@ export const EDITORIAL_INK_PALETTE: readonly CategorySpineTokens[] = [
  * Category color chips (MUMO ticket treatment): one harmonized print ink per
  * Category, mixed multiply over the cream paper.
  */
-export const CATEGORY_SPINE: Record<CategorySlug, CategorySpineTokens> = {
+export const CATEGORY_SPINE: Record<string, CategorySpineTokens> = {
   'category-01': EDITORIAL_INK_PALETTE[0],
   'category-02': EDITORIAL_INK_PALETTE[1],
   'category-03': EDITORIAL_INK_PALETTE[2],
@@ -42,13 +42,49 @@ export function getCategorySpine(index: number): CategorySpineTokens {
 }
 
 /**
+ * Resolve spine tokens for any Category slug. Known default categories keep
+ * their fixed inks; future categories (05+) map deterministically by index or
+ * trailing category number onto EDITORIAL_INK_PALETTE.
+ */
+export function resolveCategorySpine(slug: CategorySlug, index?: number): CategorySpineTokens {
+  const fixed = CATEGORY_SPINE[slug];
+  if (fixed) return fixed;
+  if (typeof index === 'number' && Number.isFinite(index) && index >= 0) {
+    return getCategorySpine(index);
+  }
+  const trailing = /(\d+)$/.exec(slug);
+  if (trailing) {
+    const parsed = Number.parseInt(trailing[1], 10);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return getCategorySpine(parsed - 1);
+    }
+  }
+  let hash = 0;
+  for (let i = 0; i < slug.length; i += 1) {
+    hash = (hash * 31 + slug.charCodeAt(i)) | 0;
+  }
+  return getCategorySpine(hash);
+}
+
+/**
  * The details row names the person by the part they play in the Category:
  * a designer speaks, a musician is the artist, a filmmaker directs, and a
  * short-film maker is the creator.
  */
-export const CATEGORY_CREDIT_LABEL: Record<CategorySlug, string> = {
+export const CATEGORY_CREDIT_LABEL: Record<string, string> = {
   'category-01': 'SPEAKER',
   'category-02': 'ARTIST',
   'category-03': 'DIRECTOR',
   'category-04': 'CREATOR',
 };
+
+/** Resolve the uppercase credit label for any Category. */
+export function resolveCategoryCreditLabel(
+  category?: Category | null,
+  slug?: CategorySlug,
+): string {
+  const explicit = category?.creditLabel?.trim();
+  if (explicit) return explicit.toUpperCase();
+  const key = category?.slug ?? slug ?? '';
+  return CATEGORY_CREDIT_LABEL[key] ?? 'CREATOR';
+}

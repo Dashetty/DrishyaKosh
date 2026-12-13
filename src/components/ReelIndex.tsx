@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { Category, Video } from '@/types';
 import { thumbnailUrl } from '@/types';
-import { categories } from '@/data/videos';
-import { CATEGORY_SPINE } from '@/lib/reelTokens';
+import { categories as defaultCategories } from '@/data/videos';
+import { resolveCategorySpine } from '@/lib/reelTokens';
 import { useLenisInstance } from '@/lib/smooth-scroll';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { TicketFrame } from './TicketFrame';
@@ -40,37 +40,30 @@ type CachedRow = {
   active: boolean;
 };
 
-const categoryBySlug = new Map(categories.map((c) => [c.slug, c]));
-
-const TABS: Array<{ slug: Category['slug'] | null; label: string; accent: string }> = [
-  { slug: null, label: 'ALL', accent: 'bg-bone' },
-  ...categories.map((c) => ({
-    slug: c.slug,
-    label: `${c.number} ${c.title.toUpperCase()}`,
-    accent: CATEGORY_SPINE[c.slug].chip,
-  })),
-];
-
 function ReelRow({
   video,
   index,
+  category,
+  categoryIndex,
   onOpen,
   onFocus,
 }: {
   video: Video;
   index: number;
+  category: Category;
+  categoryIndex: number;
   onOpen: (index: number) => void;
   onFocus: (index: number) => void;
 }) {
   const [preview, setPreview] = useState<string | null>(null);
-  const cat = categoryBySlug.get(video.category) ?? categories[0];
-  const spine = CATEGORY_SPINE[video.category];
+  const spine = resolveCategorySpine(video.category, categoryIndex);
 
   // The preview is invisible until the row is hovered or focused, so loading
   // stills for every row on page load was pure waste: eight requests, five of
-  // them 1280×720, decoded to show a 96–144px box. Fetch the 320px still on
-  // intent instead; that is the box's own 2x size, so it stays sharp.
-  const armPreview = () => setPreview((current) => current ?? thumbnailUrl(video.youtubeId, 'mq'));
+  // them 1280×720, decoded to show a 96–144px box. Fetch the stored WebP or
+  // 320px still on intent instead; that is the box's own 2x size, so it stays sharp.
+  const armPreview = () =>
+    setPreview((current) => current ?? video.thumbUrl ?? thumbnailUrl(video.youtubeId, 'mq'));
 
   return (
     <li>
@@ -125,7 +118,7 @@ function ReelRow({
               )}
             </span>
             <span className="ri-tag">
-              {cat.number} {cat.title.toUpperCase()}
+              {category.number} {category.title.toUpperCase()}
             </span>
             <span
               aria-hidden
@@ -157,11 +150,17 @@ function NavArrow({ dir }: { dir: 'prev' | 'next' }) {
 
 function TicketDialog({
   videos,
+  categoriesBySlug,
+  categoryIndexBySlug,
+  fallbackCategory,
   index,
   onIndex,
   onClose,
 }: {
   videos: Video[];
+  categoriesBySlug: Map<string, Category>;
+  categoryIndexBySlug: Map<string, number>;
+  fallbackCategory: Category;
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
@@ -225,7 +224,13 @@ function TicketDialog({
     >
       {video && (
         <div className="flex flex-col items-center gap-4">
-          <TicketFrame video={video} variant="modal" />
+          <TicketFrame
+            key={video.id}
+            video={video}
+            variant="modal"
+            category={categoriesBySlug.get(video.category) ?? fallbackCategory}
+            categoryIndex={categoryIndexBySlug.get(video.category) ?? 0}
+          />
           <nav className="ri-dialog-nav" aria-label="Move through the Reels">
             <button
               type="button"
@@ -256,14 +261,33 @@ function TicketDialog({
 }
 
 export function ReelIndex({
+  categories = defaultCategories,
   videos,
   category,
   onPickCategory,
 }: {
+  categories?: Category[];
   videos: Video[];
   category: Category | null;
   onPickCategory: (category: Category | null) => void;
 }) {
+  const categoryBySlug = useMemo(() => new Map(categories.map((c) => [c.slug, c])), [categories]);
+  const categoryIndexBySlug = useMemo(
+    () => new Map(categories.map((c, idx) => [c.slug, idx])),
+    [categories],
+  );
+  const tabs = useMemo<Array<{ slug: Category['slug'] | null; label: string; accent: string }>>(
+    () => [
+      { slug: null, label: 'ALL', accent: 'bg-bone' },
+      ...categories.map((c, idx) => ({
+        slug: c.slug,
+        label: `${c.number} ${c.title.toUpperCase()}`,
+        accent: resolveCategorySpine(c.slug, idx).chip,
+      })),
+    ],
+    [categories],
+  );
+  const fallbackCategory = categories[0] ?? defaultCategories[0];
   const sectionRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -515,7 +539,7 @@ export function ReelIndex({
           <h2 className="ri-title">The Archive</h2>
           <span className="reel-mark ri-mark" aria-hidden="true" />
           <nav className="ri-tabs" aria-label="Filter by Category">
-            {TABS.map((tab) => {
+            {tabs.map((tab) => {
               const isActive = activeSlug === tab.slug;
               return (
                 <button
@@ -546,6 +570,8 @@ export function ReelIndex({
                   key={video.id}
                   video={video}
                   index={index}
+                  category={categoryBySlug.get(video.category) ?? fallbackCategory}
+                  categoryIndex={categoryIndexBySlug.get(video.category) ?? 0}
                   onOpen={openTicket}
                   onFocus={focusRow}
                 />
@@ -564,6 +590,9 @@ export function ReelIndex({
 
       <TicketDialog
         videos={videos}
+        categoriesBySlug={categoryBySlug}
+        categoryIndexBySlug={categoryIndexBySlug}
+        fallbackCategory={fallbackCategory}
         index={ticketIndex}
         onIndex={moveTicket}
         onClose={closeTicket}

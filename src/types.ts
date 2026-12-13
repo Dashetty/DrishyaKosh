@@ -6,15 +6,21 @@
  * sense now called `Category` (see ADR-0006).
  */
 
-export type CategorySlug = 'category-01' | 'category-02' | 'category-03' | 'category-04';
+export type CategorySlug = string;
+
+export type ReelStatus = 'draft' | 'published' | 'archived';
 
 export interface Category {
   slug: CategorySlug;
   number: string; // "01"
   title: string; // "Design"
+  /** Optional curator-configured credit label ("SPEAKER", "ARTIST", etc.) */
+  creditLabel?: string;
+  /** Display order across the Archive */
+  sort?: number;
 }
 
-/** One Reel — a single curated video in the Archive. */
+/** One Reel — a single curated video in the Archive (public DTO). */
 export interface Video {
   /** stable id — survives CMS swaps, curator-assigned order */
   id: string;
@@ -25,7 +31,7 @@ export interface Video {
   genre: string;
   /** the Category this Reel belongs to */
   category: CategorySlug;
-  /** m:ss as displayed on the frame */
+  /** m:ss or h:mm:ss as displayed on the frame */
   duration: string;
   /** the curator's one-line reason this was saved (the pull-quote) */
   curatorNote: string;
@@ -43,6 +49,27 @@ export interface Video {
   subgenre: string;
   /** DK-001 … — printed on the frame, never derived at runtime */
   catalogNumber: string;
+  /** Optional Supabase Storage WebP thumbnail URL (falls back to YouTube) */
+  thumbUrl?: string | null;
+}
+
+/** Full Category record used inside Curator Studio. */
+export interface StudioCategory extends Category {
+  creditLabel: string;
+  sort: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Full Reel record used inside Curator Studio (includes draft/archived metadata). */
+export interface StudioReel extends Video {
+  status: ReelStatus;
+  sort: number;
+  thumbPath: string | null;
+  thumbUpdatedAt: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export function thumbnailUrl(youtubeId: string, quality: 'maxres' | 'hq' | 'mq' = 'maxres') {

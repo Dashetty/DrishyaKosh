@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { thumbnailUrl, youtubeUrl, type Category, type Video } from '@/types';
 import { categories } from '@/data/videos';
-import { CATEGORY_CREDIT_LABEL, CATEGORY_SPINE } from '@/lib/reelTokens';
+import { resolveCategoryCreditLabel, resolveCategorySpine } from '@/lib/reelTokens';
 
 /**
  * TicketFrame — a Frame rendered as the MUMO-style ticket, in linear flow.
@@ -28,12 +28,21 @@ import { CATEGORY_CREDIT_LABEL, CATEGORY_SPINE } from '@/lib/reelTokens';
 
 const PAPER = '/card/better-card.webp';
 
-/** Maxresdefault 404s on some uploads — fall back once, then stop. */
-export function useThumbFallback(youtubeId: string) {
-  const first = thumbnailUrl(youtubeId);
-  const [src, setSrc] = useState(first);
+/** Custom WebP or maxresdefault may 404 — step down cleanly to hqdefault. */
+export function useThumbFallback(youtubeId: string, thumbUrl?: string | null) {
+  const candidates = thumbUrl
+    ? [thumbUrl, thumbnailUrl(youtubeId, 'maxres'), thumbnailUrl(youtubeId, 'hq')]
+    : [thumbnailUrl(youtubeId, 'maxres'), thumbnailUrl(youtubeId, 'hq')];
+  const primary = candidates[0];
+  const [state, setState] = useState({ key: primary, step: 0 });
+  const step = state.key === primary ? state.step : 0;
+  const src = candidates[Math.min(step, candidates.length - 1)];
   const onError = () => {
-    if (src.includes('maxres')) setSrc(thumbnailUrl(youtubeId, 'hq'));
+    setState((prev) => {
+      const currentStep = prev.key === primary ? prev.step : 0;
+      const nextStep = Math.min(currentStep + 1, candidates.length - 1);
+      return nextStep === currentStep ? prev : { key: primary, step: nextStep };
+    });
   };
   return { src, onError };
 }
@@ -42,6 +51,7 @@ function TicketFrameBase({
   video,
   variant = 'strip',
   category,
+  categoryIndex,
   tabbable = true,
 }: {
   video: Video;
@@ -49,17 +59,19 @@ function TicketFrameBase({
   variant?: 'strip' | 'deck' | 'modal';
   /** the ticket's category — resolved from the archive when omitted */
   category?: Category;
+  /** optional display index for dynamic editorial ink slots (Category 05+) */
+  categoryIndex?: number;
   /** false for deck tickets behind the front card, which are out of reach */
   tabbable?: boolean;
 }) {
   const isDeck = variant === 'deck';
   const isModal = variant === 'modal';
-  const { src, onError } = useThumbFallback(video.youtubeId);
-  const spine = CATEGORY_SPINE[video.category];
+  const { src, onError } = useThumbFallback(video.youtubeId, video.thumbUrl);
+  const spine = resolveCategorySpine(video.category, categoryIndex);
   const cat = category ?? categories.find((c) => c.slug === video.category) ?? categories[0];
   const note = video.note.trim() || video.curatorNote;
   const subgenre = video.subgenre.trim() || video.genre;
-  const creditLabel = CATEGORY_CREDIT_LABEL[video.category];
+  const creditLabel = resolveCategoryCreditLabel(cat, video.category);
   const ref = useRef<HTMLElement>(null);
 
   /**

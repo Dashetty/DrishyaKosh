@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { SmoothScroll } from '@/lib/smooth-scroll';
-import { Grain } from '@/components/Grain';
-import { Cursor } from '@/components/Cursor';
-import { LoadingScreen } from '@/components/LoadingScreen';
 
 const title = 'DrishyaKosh — A Personal Archive of Moving Pictures';
 const description =
@@ -47,8 +43,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-/** Runs before first paint: flags the intro for this session only. */
-const introFlagScript = `try{if(!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
+/** Runs before first paint: flags the intro for the public Archive once per session. */
+const introFlagScript = `try{if(!location.pathname.startsWith("/studio")&&!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
@@ -95,14 +91,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             embeds a YouTube player, so no nocookie preconnect. */}
         <link rel="preconnect" href="https://i.ytimg.com" />
       </head>
-      <body className="min-h-full overflow-x-clip">
-        <SmoothScroll>
-          <Grain />
-          <Cursor />
-          <LoadingScreen />
-          <div id="page-content">{children}</div>
-        </SmoothScroll>
-      </body>
+      <body className="min-h-full overflow-x-clip">{children}</body>
     </html>
   );
 }

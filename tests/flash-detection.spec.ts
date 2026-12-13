@@ -61,6 +61,10 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
 test.describe('Animation Flash Detection — movie title card hero', () => {
   test('no flash on load; the title card composes cleanly on scroll', async ({ page }) => {
+    const gsapWarnings: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.text().includes('GSAP target')) gsapWarnings.push(msg.text());
+    });
     await gotoHome(page, BASE_URL);
 
     const introPending = await page.evaluate(() =>
@@ -91,6 +95,7 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
     expect(settled.medallion.opacity).toBe(1);
     expect(settled.tagline.opacity).toBe(1);
     expect(Math.abs(settled.sectionTop)).toBeLessThan(2);
+    expect(gsapWarnings).toEqual([]);
   });
 
   test('seamless flow below Prelude with no stuck cover overlap', async ({ page }) => {
@@ -129,6 +134,24 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
     await gotoHome(page, BASE_URL);
     await scrollToHero(page);
     await settleHero(page);
+    // Wait for the background scrub tween from scrollToHero to settle before measuring idle.
+    await page.waitForFunction(
+      () => {
+        const media = document.querySelector<HTMLElement>('[data-hero-media]');
+        if (!media) return false;
+        const t = getComputedStyle(media).transform;
+        const win = window as unknown as { __dkMediaT?: string; __dkMediaFrames?: number };
+        if (win.__dkMediaT !== t) {
+          win.__dkMediaT = t;
+          win.__dkMediaFrames = 0;
+          return false;
+        }
+        win.__dkMediaFrames = (win.__dkMediaFrames ?? 0) + 1;
+        return win.__dkMediaFrames >= 4;
+      },
+      null,
+      { timeout: 5_000 },
+    );
 
     const initial = await heroState(page);
     await quietWindow(page, 1200);
@@ -156,6 +179,7 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await gotoHome(page, BASE_URL);
+    await expect(page.locator('[data-title-card] img[data-hero-media]')).toBeVisible();
     await scrollToHero(page);
 
     const state = await heroState(page);
