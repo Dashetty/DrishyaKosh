@@ -38,6 +38,7 @@ export default defineConfig({
         'tests/reel-index.spec.ts',
         'tests/ticket-dialog-lock.spec.ts',
         'tests/flash-detection.spec.ts',
+        'tests/scroll-detents.spec.ts',
       ],
     },
   ],
