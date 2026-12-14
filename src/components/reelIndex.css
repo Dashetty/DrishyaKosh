@@ -16,9 +16,50 @@
   background: var(--color-ink);
 }
 
-/* Tailwind's preflight zeroes dialog margins; native centring needs auto. */
+/* Tailwind's preflight zeroes dialog margins; native centring needs auto.
+   Desktop keeps overflow visible so the stub tear-hinge and drop-shadow never
+   clip; phones keep vertical scrolling for tall notes. */
 .ri-dialog {
   margin: auto;
+}
+
+@media (min-width: 768px) {
+  .ri-dialog {
+    overflow: visible;
+  }
+}
+
+/* Directional card glide when stepping Prev / Next inside the Ticket dialog. */
+@keyframes ri-ticket-step-next {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ri-ticket-step-prev {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ri-ticket-stage[data-step-dir='next'] {
+    animation: ri-ticket-step-next 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .ri-ticket-stage[data-step-dir='prev'] {
+    animation: ri-ticket-step-prev 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
 }
 
 /* The card's step controls. A long-stem arrow reads as direction, not a
@@ -189,9 +230,53 @@
   display: flex;
   flex-direction: column;
   padding: var(--ri-pad) calc(2.9cqw + 1.1rem) var(--ri-pad) var(--ri-pad);
-  /* clean interior slice of the designed plate: texture and edge shading
-     only, no baked perforation or punched holes (see the generator script) */
-  background: url('/card/ticket-paper@2x.webp') center / cover no-repeat #ded7c7;
+  /* clean interior slice of the designed plate + subtle warm lamplight sheen */
+  background:
+    linear-gradient(
+      150deg,
+      oklch(100% 0 0deg / 14%) 0%,
+      transparent 45%,
+      oklch(18% 0.03 40deg / 8%) 100%
+    ),
+    url('/card/ticket-paper@2x.webp') center / cover no-repeat #ded7c7;
+  transform-origin: 0% 10%;
+  transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Signature ticket-native interaction: hovering WATCH ON YOUTUBE gently hinges
+   and separates the cream admission stub along the dotted tear perforation;
+   pressing gives a crisp tear-off impulse as the film opens. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ri-ticket-shell:has(.ri-take-watch:hover) .ri-ticket-paper,
+  .ri-ticket-shell:has(.ri-take-watch:focus-visible) .ri-ticket-paper {
+    transform: translate3d(5px, 1px, 0) rotate(1.15deg);
+  }
+
+  .ri-ticket-shell:has(.ri-take-watch:hover) .ri-ticket-seam,
+  .ri-ticket-shell:has(.ri-take-watch:focus-visible) .ri-ticket-seam {
+    opacity: 0.9;
+    transform: translate3d(2px, 0, 0);
+  }
+
+  .ri-ticket-shell:has(.ri-take-watch:active) .ri-ticket-paper {
+    transform: translate3d(11px, 3px, 0) rotate(2.1deg);
+  }
+}
+
+/* Faint punched registration ticks printed beside the vertical Category spine. */
+.ri-ticket-ticks {
+  position: absolute;
+  top: calc(var(--notch-r) + 6px);
+  bottom: calc(var(--notch-r) + 6px);
+  right: calc(8.6% + 5px);
+  width: 5px;
+  font-size: 12px;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-ink) 20%, transparent) 0 1.5px,
+    transparent 1.5px 9px
+  );
 }
 
 /* The opened paper panel: the curator's take leads, the facts sit under it,
@@ -225,7 +310,8 @@
   color: color-mix(in oklab, var(--color-ink) 75%, transparent);
 }
 
-.ri-take-label {
+.ri-take-label,
+.ri-mobile-label {
   margin: 0;
   font: inherit;
   letter-spacing: 0.28em;
@@ -316,6 +402,41 @@
 .ri-take-foot {
   margin-top: auto;
   padding-top: 0.625rem;
+}
+
+.ri-take-foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* Crooked 80s/90s cinema box-office rubber stamp tucked cleanly on the stub.
+   font-size stays at 12px so every node inside .ri-ticket-paper passes the
+   legibility floor. */
+.ri-take-stamp {
+  display: inline-block;
+  padding: 0.22rem 0.5rem;
+  border: 1.5px solid color-mix(in oklab, var(--color-landing) 34%, transparent);
+  outline: 1px solid color-mix(in oklab, var(--color-landing) 22%, transparent);
+  outline-offset: -3.5px;
+  font-family: var(--font-meta);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--color-landing) 38%, transparent);
+  transform: rotate(-6deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (max-width: 58rem) {
+  .ri-take-stamp {
+    display: none;
+  }
 }
 
 /* WATCH ON YOUTUBE borrows the outlined ticket-stub button from the footer:
@@ -449,6 +570,93 @@
     transparent 6px 13px
   );
   pointer-events: none;
+  transition:
+    transform 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ── Mobile vertical 80s/90s die-cut cream paper ticket ───────────────────── */
+.ri-mobile-ticket {
+  --m-notch: 11px;
+  position: relative;
+  filter: drop-shadow(0 24px 44px oklch(6% 0.015 240deg / 65%));
+}
+
+.ri-mobile-half {
+  position: relative;
+  -webkit-mask-image:
+    radial-gradient(circle var(--m-notch) at 0 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--m-notch) at 100% 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--m-notch) at 0 100%, transparent 98%, #000 100%),
+    radial-gradient(circle var(--m-notch) at 100% 100%, transparent 98%, #000 100%);
+  mask-image:
+    radial-gradient(circle var(--m-notch) at 0 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--m-notch) at 100% 0, transparent 98%, #000 100%),
+    radial-gradient(circle var(--m-notch) at 0 100%, transparent 98%, #000 100%),
+    radial-gradient(circle var(--m-notch) at 100% 100%, transparent 98%, #000 100%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.ri-mobile-video {
+  display: block;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-ink-2);
+}
+
+.ri-mobile-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding-left: 0.14em;
+  border-radius: 999px;
+  border: 1px solid var(--color-bone-dim);
+  background: oklch(6% 0.015 240deg / 65%);
+  color: var(--color-bone);
+  font-size: 0.85rem;
+}
+
+.ri-mobile-seam {
+  position: relative;
+  z-index: 2;
+  display: block;
+  height: 1.5px;
+  margin: -1px var(--m-notch) 0;
+  background-image: repeating-linear-gradient(
+    to right,
+    color-mix(in oklab, var(--color-ink) 55%, transparent) 0 6px,
+    transparent 6px 13px
+  );
+  pointer-events: none;
+}
+
+.ri-mobile-paper {
+  margin-top: -1px;
+  background: url('/card/ticket-paper@2x.webp') center / cover no-repeat #ded7c7;
+  color: var(--color-ink);
+}
+
+.ri-mobile-stamp {
+  padding: 0.16rem 0.42rem;
+  border: 1px solid color-mix(in oklab, var(--color-landing) 38%, transparent);
+  font-family: var(--font-meta);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: color-mix(in oklab, var(--color-landing) 45%, transparent);
+  transform: rotate(-4deg);
+  white-space: nowrap;
 }
 
 /* Single row of chrome: title left, Reel Mark dead centre, filters right.
@@ -600,7 +808,22 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color 240ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition:
+    background-color 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Tactile Darkroom Cinema lens rack-focus: hovering one Reel gently dims its
+   siblings on fine pointers so the chosen film steps forward into spotlight. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ri-rows:has(.ri-row:hover) .ri-row:not(:hover) {
+    opacity: 0.56;
+  }
+
+  .ri-row:active {
+    scale: 0.996;
+  }
 }
 
 .ri-row:focus-visible {

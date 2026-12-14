@@ -134,6 +134,7 @@ export function WordsStagger({
     const root = rootRef.current;
     if (!root) return;
     const words = root.querySelectorAll<HTMLElement>('[data-word]');
+    if (!words.length) return;
 
     if (reduced) {
       // wipe residue from a pre-reduced hydration pass; render static

@@ -583,25 +583,27 @@ html.intro-pending [data-intro-overlay] {
    The touch snap of the retired film-roll strip went with it (ADR-0016's
    Considered Options). */
 
-/* Ticket dialog backdrop */
+/* Ticket dialog backdrop — fixed darkroom blur + opacity-only fade so Chromium
+   never re-blurs the entire viewport per frame during open/close. */
 dialog::backdrop {
-  background: oklch(15.2% 0.036 14deg / 85%);
-  backdrop-filter: blur(4px);
+  background: oklch(11% 0.028 14deg / 92%);
+  backdrop-filter: blur(8px);
+  opacity: 0;
 }
 
-/* Ticket dialog — a soft lift on open and reverse on close.
-   The dialog's 8px inner radius stays concentric: 24px outer − 16px padding. */
+/* Ticket dialog — tactile box-office dispense lift on open and clean reverse
+   slide on close (resolves plans/0013-dialog-exit-transition.md). */
 @media (prefers-reduced-motion: no-preference) {
   dialog {
     opacity: 0;
-    translate: 0 8px;
-    scale: 0.985;
+    translate: 0 22px;
+    scale: 0.975;
     transition:
-      opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1),
-      translate 0.24s cubic-bezier(0.23, 1, 0.32, 1),
-      scale 0.24s cubic-bezier(0.23, 1, 0.32, 1),
-      display 0.18s allow-discrete,
-      overlay 0.18s allow-discrete;
+      opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+      translate 0.26s cubic-bezier(0.23, 1, 0.32, 1),
+      scale 0.26s cubic-bezier(0.23, 1, 0.32, 1),
+      display 0.22s allow-discrete,
+      overlay 0.22s allow-discrete;
   }
   dialog[open] {
     opacity: 1;
@@ -612,22 +614,23 @@ dialog::backdrop {
   @starting-style {
     dialog[open] {
       opacity: 0;
-      translate: 0 8px;
-      scale: 0.985;
+      translate: 0 26px;
+      scale: 0.97;
     }
   }
 
   dialog::backdrop {
     transition:
-      background-color 0.24s cubic-bezier(0.23, 1, 0.32, 1),
-      backdrop-filter 0.24s cubic-bezier(0.23, 1, 0.32, 1),
-      display 0.18s allow-discrete,
-      overlay 0.18s allow-discrete;
+      opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+      display 0.22s allow-discrete,
+      overlay 0.22s allow-discrete;
+  }
+  dialog[open]::backdrop {
+    opacity: 1;
   }
   @starting-style {
     dialog[open]::backdrop {
-      background-color: oklch(15.2% 0.036 14deg / 0%);
-      backdrop-filter: blur(0);
+      opacity: 0;
     }
   }
 }
@@ -651,9 +654,17 @@ dialog::backdrop {
 
   dialog::backdrop {
     transition:
-      background-color 0.12s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.12s cubic-bezier(0.23, 1, 0.32, 1),
       display 0.12s allow-discrete,
       overlay 0.12s allow-discrete;
+  }
+  dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
 }
 

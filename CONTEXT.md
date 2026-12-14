@@ -83,14 +83,16 @@ gate — easing to rest through power3 curves, then settling one Frame at a
 time through the "gate" (settle-snap via Lenis on fine pointers; native CSS
 snap on touch where Lenis stands down).
 
-**Ticket** — the MUMO-style paper ticket card a Frame renders as. Desktop
-wears the designed paper asset with the Reel's spine multiplied over the
-baked stub; the artwork fills the body panel flush. Mobile keeps the compact
-card. In the ReelIndex's centered dialog (`variant="modal"`) the card is cut
-as one die-cut piece: the picture bleeds to the outer edge, round bites cut
-both halves, and a dashed perforation marks the tear line. The surrounding
-dialog plate is gone, so only the ticket floats. `TicketFrame.tsx` is the
-only renderer.
+**Ticket** — the 80s/90s die-cut paper cinema ticket a Frame renders as inside
+the ReelIndex centered dialog (`TicketFrame.tsx`). Desktop renders one
+horizontal die-cut piece: the picture bleeds to the outer edge on the left,
+round bites cut both halves, a dashed perforation marks the tear line, and the
+cream archival paper stub on the right carries the curator take, metadata, an
+`ADMIT ONE` ink stamp, spine perforation ticks, and the vertical Category spine.
+Hovering `WATCH ON YOUTUBE` gently hinges the right stub along the perforation.
+Mobile renders a vertical die-cut cream paper ticket (photo on top, horizontal
+tear seam, cream paper stub below). The surrounding dialog plate is gone, so
+only the ticket floats.
 
 **Layered Parallax** — inside a Ticket, the type layers slide a few pixels
 against the paper as the card drifts past centre: title/credits 26px

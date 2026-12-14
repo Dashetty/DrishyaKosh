@@ -37,11 +37,12 @@ export function Prelude() {
     // pre-reduced pass (hydration runs the effect with the server snapshot
     // first, which can land the initial hidden states), then bail static
     if (reduced) {
-      gsap.set(
-        root?.querySelectorAll('[data-prelude-in], [data-prelude-node], [data-prelude-drift]') ??
-          [],
-        { clearProps: 'all' },
+      const targets = root?.querySelectorAll(
+        '[data-prelude-in], [data-prelude-first], [data-prelude-drift]',
       );
+      if (targets?.length) {
+        gsap.set(targets, { clearProps: 'all' });
+      }
       return;
     }
     if (!root) return;
@@ -89,33 +90,35 @@ export function Prelude() {
     // arrival — initial states. The server markup already renders every one
     // of these hidden (see `fade` below); re-asserting them here just re-arms
     // the timeline after a Strict Mode remount.
-    gsap.set(root.querySelectorAll('[data-prelude-in]'), {
-      opacity: 0,
-      y: 10,
-      filter: 'blur(10px)',
-    });
-    gsap.set(root.querySelectorAll('[data-prelude-node]'), {
-      opacity: 0,
-      scale: 0.92,
-    });
+    const ins = root.querySelectorAll('[data-prelude-in]');
     const firsts = root.querySelectorAll('[data-prelude-first]');
-    const nodes = root.querySelectorAll('[data-prelude-node]');
     const card = root.querySelector<HTMLElement>('[data-prelude-card]');
 
-    // the words land first ("Hello", "there"), and the smiley arrives with
-    // them as the third piece of the label
-    tl.to(
-      firsts,
-      {
-        opacity: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: 0.6,
-        stagger: 0.1,
-      },
-      0,
-    )
-      .to(
+    if (ins.length) {
+      gsap.set(ins, {
+        opacity: 0,
+        y: 10,
+        filter: 'blur(10px)',
+      });
+    }
+
+    // the chrome and greeting words ("Hello", "there") land first, then the
+    // portrait card settles in behind them
+    if (firsts.length) {
+      tl.to(
+        firsts,
+        {
+          opacity: 1,
+          y: 0,
+          filter: 'blur(0px)',
+          duration: 0.6,
+          stagger: 0.1,
+        },
+        0,
+      );
+    }
+    if (card) {
+      tl.to(
         card,
         {
           opacity: 1,
@@ -126,23 +129,17 @@ export function Prelude() {
           ease: 'power3.out',
         },
         0.7,
-      )
-      .to(
-        nodes,
-        {
-          opacity: (i, el) => Number((el as HTMLElement).dataset.preludeNodeOpacity ?? '1'),
-          scale: 1,
-          duration: 0.7,
-          stagger: 0.07,
-        },
-        1.3,
       );
+    }
 
     // revealed — drop the resting blur(0px) so the text rasterises crisp
     tl.eventCallback('onComplete', () => {
-      gsap.set(root.querySelectorAll('[data-prelude-in]'), {
-        clearProps: 'filter',
-      });
+      const revealed = root.querySelectorAll('[data-prelude-in], [data-prelude-first]');
+      if (revealed.length) {
+        gsap.set(revealed, {
+          clearProps: 'filter',
+        });
+      }
     });
 
     cleanups.push(() => {
@@ -255,7 +252,7 @@ export function Prelude() {
               </WordsStagger>
             </p>
 
-            {/* portrait figure with collage nodes */}
+            {/* portrait figure */}
             <figure data-prelude-drift="-8" className="relative mx-auto order-1 lg:order-2">
               <p className="relative z-10 mb-3 flex items-start justify-center gap-2 md:mb-4">
                 <span className="sr-only">Hello there</span>

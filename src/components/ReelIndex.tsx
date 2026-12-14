@@ -59,11 +59,18 @@ function ReelRow({
   const spine = resolveCategorySpine(video.category, categoryIndex);
 
   // The preview is invisible until the row is hovered or focused, so loading
-  // stills for every row on page load was pure waste: eight requests, five of
-  // them 1280×720, decoded to show a 96–144px box. Fetch the stored WebP or
-  // 320px still on intent instead; that is the box's own 2x size, so it stays sharp.
-  const armPreview = () =>
+  // stills for every row on page load was pure waste. On hover/focus intent,
+  // warm both the hover peek AND the full modal ticket still so clicking opens
+  // the Ticket with zero image-decode stutter.
+  const armPreview = () => {
     setPreview((current) => current ?? video.thumbUrl ?? thumbnailUrl(video.youtubeId, 'mq'));
+    if (typeof window !== 'undefined') {
+      const fullSrc = video.thumbUrl ?? thumbnailUrl(video.youtubeId, 'maxres');
+      const preloader = new window.Image();
+      preloader.decoding = 'async';
+      preloader.src = fullSrc;
+    }
+  };
 
   return (
     <li>
@@ -148,22 +155,37 @@ function NavArrow({ dir }: { dir: 'prev' | 'next' }) {
   );
 }
 
+type StepDir = 'init' | 'prev' | 'next';
+
+interface RenderedTicket {
+  video: Video;
+  index: number;
+  total: number;
+  dir: StepDir;
+}
+
 function TicketDialog({
   videos,
   categoriesBySlug,
   categoryIndexBySlug,
   fallbackCategory,
   index,
+  stepDir,
+  closing,
   onIndex,
   onClose,
+  onExitDone,
 }: {
   videos: Video[];
   categoriesBySlug: Map<string, Category>;
   categoryIndexBySlug: Map<string, number>;
   fallbackCategory: Category;
   index: number;
-  onIndex: (index: number) => void;
+  stepDir: StepDir;
+  closing: RenderedTicket | null;
+  onIndex: (index: number, dir: 'prev' | 'next') => void;
   onClose: () => void;
+  onExitDone: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lenis = useLenisInstance();
@@ -189,10 +211,17 @@ function TicketDialog({
     };
   }, [open, lenis]);
 
+  // Safety cleanup when closing under reduced motion or if transitionend is skipped.
+  useEffect(() => {
+    if (open || !closing) return;
+    const timer = window.setTimeout(onExitDone, 260);
+    return () => window.clearTimeout(timer);
+  }, [open, closing, onExitDone]);
+
   const step = useCallback(
-    (dir: number) => {
+    (delta: number) => {
       if (!videos.length) return;
-      onIndex((index + dir + videos.length) % videos.length);
+      onIndex((index + delta + videos.length) % videos.length, delta > 0 ? 'next' : 'prev');
     },
     [index, onIndex, videos.length],
   );
@@ -212,25 +241,37 @@ function TicketDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, step]);
 
+  const shown: RenderedTicket | null = video
+    ? { video, index, total: videos.length, dir: stepDir }
+    : closing;
+
   return (
     <dialog
       ref={dialogRef}
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      aria-label={video ? `Ticket for ${video.title}` : undefined}
-      className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-bone backdrop:bg-ink/85 backdrop:backdrop-blur-sm"
+      onTransitionEnd={(e) => {
+        if (e.target === dialogRef.current && !open && closing) {
+          onExitDone();
+        }
+      }}
+      aria-label={shown ? `Ticket for ${shown.video.title}` : undefined}
+      className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-bone"
     >
-      {video && (
+      {shown && (
         <div className="flex flex-col items-center gap-4">
-          <TicketFrame
-            key={video.id}
-            video={video}
-            variant="modal"
-            category={categoriesBySlug.get(video.category) ?? fallbackCategory}
-            categoryIndex={categoryIndexBySlug.get(video.category) ?? 0}
-          />
+          <div key={shown.video.id} data-step-dir={shown.dir} className="ri-ticket-stage w-full">
+            <TicketFrame
+              video={shown.video}
+              category={categoriesBySlug.get(shown.video.category) ?? fallbackCategory}
+              categoryIndex={categoryIndexBySlug.get(shown.video.category) ?? 0}
+            />
+          </div>
           <nav className="ri-dialog-nav" aria-label="Move through the Reels">
             <button
               type="button"
@@ -242,7 +283,7 @@ function TicketDialog({
               <NavArrow dir="prev" />
             </button>
             <span className="ri-nav-count">
-              {String(index + 1).padStart(2, '0')} / {String(videos.length).padStart(2, '0')}
+              {String(shown.index + 1).padStart(2, '0')} / {String(shown.total).padStart(2, '0')}
             </span>
             <button
               type="button"
@@ -305,11 +346,14 @@ export function ReelIndex({
   const [ticket, setTicket] = useState<{
     slug: Category['slug'] | null;
     index: number;
+    dir: StepDir;
   } | null>(null);
+  const [closingTicket, setClosingTicket] = useState<RenderedTicket | null>(null);
 
   const activeSlug = category?.slug ?? null;
   const filterKey = activeSlug ?? 'all';
   const ticketIndex = ticket?.slug === activeSlug ? ticket.index : -1;
+  const ticketDir: StepDir = ticket?.slug === activeSlug ? ticket.dir : 'init';
 
   useEffect(() => {
     lenisRef.current = lenis;
@@ -480,11 +524,28 @@ export function ReelIndex({
     }
   }, [filterKey, reduced]);
 
-  const openTicket = (index: number) => setTicket({ slug: activeSlug, index });
-  const moveTicket = useCallback((index: number) => {
-    setTicket((prev) => (prev ? { ...prev, index } : null));
+  const openTicket = (index: number) => {
+    setClosingTicket(null);
+    setTicket({ slug: activeSlug, index, dir: 'init' });
+  };
+  const moveTicket = useCallback((index: number, dir: 'prev' | 'next') => {
+    setTicket((prev) => (prev ? { ...prev, index, dir } : null));
   }, []);
-  const closeTicket = useCallback(() => setTicket(null), []);
+  const closeTicket = useCallback(() => {
+    if (ticketIndex >= 0) {
+      const currentVideo = videos[ticketIndex];
+      if (currentVideo) {
+        setClosingTicket({
+          video: currentVideo,
+          index: ticketIndex,
+          total: videos.length,
+          dir: 'init',
+        });
+      }
+    }
+    setTicket(null);
+  }, [ticketIndex, videos]);
+  const finishCloseTicket = useCallback(() => setClosingTicket(null), []);
 
   const pick = (next: Category | null) => {
     const nextKey = next?.slug ?? 'all';
@@ -594,8 +655,11 @@ export function ReelIndex({
         categoryIndexBySlug={categoryIndexBySlug}
         fallbackCategory={fallbackCategory}
         index={ticketIndex}
+        stepDir={ticketDir}
+        closing={closingTicket}
         onIndex={moveTicket}
         onClose={closeTicket}
+        onExitDone={finishCloseTicket}
       />
     </section>
   );
