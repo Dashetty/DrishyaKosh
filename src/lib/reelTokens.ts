@@ -4,6 +4,7 @@ export interface CategorySpineTokens {
   chip: string;
   chipText: string;
   accent: string;
+  cssVar: string;
 }
 
 /**
@@ -14,14 +15,14 @@ export interface CategorySpineTokens {
  * Future Categories (05+) pull sequentially from this palette via getCategorySpine.
  */
 export const EDITORIAL_INK_PALETTE: readonly CategorySpineTokens[] = [
-  { chip: 'bg-cat-01', chipText: 'text-ink', accent: 'text-cat-01' }, // Vermilion Clay
-  { chip: 'bg-cat-02', chipText: 'text-ink', accent: 'text-cat-02' }, // Antique Gold
-  { chip: 'bg-cat-03', chipText: 'text-ink', accent: 'text-cat-03' }, // Dusty Sage
-  { chip: 'bg-cat-04', chipText: 'text-ink', accent: 'text-cat-04' }, // Warm Terracotta
-  { chip: 'bg-cat-05', chipText: 'text-ink', accent: 'text-cat-05' }, // Archival Plum
-  { chip: 'bg-cat-06', chipText: 'text-ink', accent: 'text-cat-06' }, // Ochre Moss
-  { chip: 'bg-cat-07', chipText: 'text-ink', accent: 'text-cat-07' }, // Pressed Rose
-  { chip: 'bg-cat-08', chipText: 'text-ink', accent: 'text-cat-08' }, // Steel Slate
+  { chip: 'bg-cat-01', chipText: 'text-ink', accent: 'text-cat-01', cssVar: 'var(--color-cat-01)' }, // Vermilion Clay
+  { chip: 'bg-cat-02', chipText: 'text-ink', accent: 'text-cat-02', cssVar: 'var(--color-cat-02)' }, // Antique Gold
+  { chip: 'bg-cat-03', chipText: 'text-ink', accent: 'text-cat-03', cssVar: 'var(--color-cat-03)' }, // Dusty Sage
+  { chip: 'bg-cat-04', chipText: 'text-ink', accent: 'text-cat-04', cssVar: 'var(--color-cat-04)' }, // Warm Terracotta
+  { chip: 'bg-cat-05', chipText: 'text-ink', accent: 'text-cat-05', cssVar: 'var(--color-cat-05)' }, // Archival Plum
+  { chip: 'bg-cat-06', chipText: 'text-ink', accent: 'text-cat-06', cssVar: 'var(--color-cat-06)' }, // Ochre Moss
+  { chip: 'bg-cat-07', chipText: 'text-ink', accent: 'text-cat-07', cssVar: 'var(--color-cat-07)' }, // Pressed Rose
+  { chip: 'bg-cat-08', chipText: 'text-ink', accent: 'text-cat-08', cssVar: 'var(--color-cat-08)' }, // Steel Slate
 ];
 
 /**

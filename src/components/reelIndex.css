@@ -776,14 +776,39 @@
 }
 
 /* The moving viewport. It never scrolls on its own, so Lenis stays in
-   charge of the page. The top mask lets rows pass under the header cleanly. */
+   charge of the page. The top mask lets rows pass under the header cleanly,
+   while the elliptical darkroom vignette softens the bottom edge like a
+   35mm projection lens losing depth-of-field. */
 .ri-viewport {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   overflow: clip;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 28px, black 100%);
   mask-image: linear-gradient(to bottom, transparent 0, black 28px, black 100%);
+}
+
+.ri-viewport::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(5.5rem, 19%, 9.5rem);
+  pointer-events: none;
+  z-index: 3;
+  background:
+    radial-gradient(
+      120% 95% at 50% 0%,
+      transparent 34%,
+      color-mix(in oklab, var(--color-ink) 44%, transparent) 72%,
+      var(--color-ink) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in oklab, var(--color-ink) 20%, transparent) 55%,
+      var(--color-ink) 100%
+    );
 }
 
 .ri-list {
@@ -802,7 +827,7 @@
   display: block;
   width: 100%;
   min-height: clamp(5.75rem, 6.2vw, 6.5rem);
-  padding: 0.5rem clamp(0.5rem, 1vw, 0.9rem) 0.5rem calc(clamp(0.5rem, 1vw, 0.9rem) + 0.55rem);
+  padding: 0.5rem clamp(0.5rem, 1vw, 0.9rem) 0.5rem calc(clamp(0.75rem, 1.25vw, 1.15rem) + 1.55rem);
   border: 0;
   border-bottom: 1px dashed var(--color-hairline);
   background: transparent;
@@ -812,6 +837,34 @@
     background-color 240ms cubic-bezier(0.23, 1, 0.32, 1),
     opacity 240ms cubic-bezier(0.23, 1, 0.32, 1),
     scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Soft horizontal Category ink wash bleeding from the 35mm sprocket rail
+   toward and gently behind the catalog code (DK-###). */
+.ri-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(9.5rem, 18vw, 15.5rem);
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--ri-accent, var(--color-cat-01)) 18%, transparent) 0%,
+    color-mix(in oklab, var(--ri-accent, var(--color-cat-01)) 7%, transparent) 42%,
+    transparent 100%
+  );
+  opacity: 0.85;
+  pointer-events: none;
+  transition:
+    opacity 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    width 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) {
+  .ri-row:hover::before,
+  .ri-row:focus-visible::before {
+    width: clamp(11.5rem, 22vw, 19rem);
+    opacity: 1;
+  }
 }
 
 /* Tactile Darkroom Cinema lens rack-focus: hovering one Reel gently dims its
@@ -835,12 +888,23 @@
   transition-duration: 120ms;
 }
 
-/* The spine is out of flow so it runs the full height of the stub and sits
-   flush with the sheet edge. It is never inside the blurred content. */
+/* 35mm cinema sprocket edge rail sourced from Film 187. Stays out of flow
+   so it runs the full height of the row and never blurs with row content.
+   Offsetting mask-position-y by row index keeps one continuous uncut film
+   strip running down the Archive. */
 .ri-bar {
   position: absolute;
   inset-block: 0;
   left: 0;
+  z-index: 2;
+  -webkit-mask-image: url('/archive/film-sprocket-mask.webp');
+  mask-image: url('/archive/film-sprocket-mask.webp');
+  -webkit-mask-size: 100% 332px;
+  mask-size: 100% 332px;
+  -webkit-mask-repeat: repeat-y;
+  mask-repeat: repeat-y;
+  -webkit-mask-position: 0 calc(var(--ri-index, 0) * -92px);
+  mask-position: 0 calc(var(--ri-index, 0) * -92px);
 }
 
 /* Fixed tracks keep code, title, tagline and category on the same x in
@@ -849,6 +913,9 @@
   --ri-blur: 0px;
   --ri-opacity: 1;
   --ri-y: 0px;
+  --ri-scale: 1;
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 80px minmax(0, 26rem) minmax(0, 1fr) 140px;
   grid-template-areas: 'code title note tag';
@@ -857,7 +924,8 @@
   min-height: calc(clamp(5.75rem, 6.2vw, 6.5rem) - 1rem);
   filter: blur(var(--ri-blur));
   opacity: var(--ri-opacity);
-  transform: translateY(var(--ri-y));
+  transform-origin: center top;
+  transform: translateY(var(--ri-y)) scaleY(var(--ri-scale));
 }
 
 .ri-row.is-revealing .ri-content {
@@ -1040,6 +1108,11 @@
     --ri-blur: 0px !important;
     --ri-opacity: 1 !important;
     --ri-y: 0px !important;
+    --ri-scale: 1 !important;
+  }
+
+  .ri-row::before {
+    transition: none !important;
   }
 
   .ri-preview {

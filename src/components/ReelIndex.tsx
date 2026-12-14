@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { Category, Video } from '@/types';
@@ -23,11 +23,12 @@ import './reelIndex.css';
  * The Reel Mark lives in this header, one instance in flow.
  */
 
-const FADE_ZONE = 0.3;
-const MAX_BLUR = 10;
-const MIN_OPACITY = 0.3;
-const MAX_OFFSET_Y = 12;
-const FADE_EXPONENT = 2.2;
+const FADE_ZONE = 0.26;
+const MAX_BLUR = 2.4;
+const MIN_OPACITY = 0.5;
+const MAX_OFFSET_Y = 8;
+const MAX_SCALE_DROP = 0.03;
+const FADE_EXPONENT = 1.75;
 
 type CachedRow = {
   el: HTMLElement;
@@ -36,6 +37,7 @@ type CachedRow = {
   setBlur: (value: number) => void;
   setOpacity: (value: number) => void;
   setY: (value: number) => void;
+  setScale: (value: number) => void;
   last: number;
   active: boolean;
 };
@@ -86,12 +88,18 @@ function ReelRow({
           if (e.currentTarget.matches(':focus-visible')) onFocus(index);
         }}
         aria-label={`Open ticket for ${video.title}, ${video.creator}`}
+        style={
+          {
+            '--ri-accent': spine.cssVar,
+            '--ri-index': index,
+          } as CSSProperties
+        }
         className="ri-row group hover:bg-bone/[0.045] focus-visible:bg-bone/[0.045] active:bg-bone/[0.08]"
       >
         <span
           aria-hidden
           data-ri-bar=""
-          className={`ri-bar w-[5px] shrink-0 transition-[width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:w-[7px] group-focus-visible:w-[7px] ${spine.chip}`}
+          className={`ri-bar w-[18px] shrink-0 transition-[width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:w-[24px] group-focus-visible:w-[24px] ${spine.chip}`}
         />
 
         <span data-ri-content="" className="ri-content">
@@ -395,6 +403,7 @@ export function ReelIndex({
           setBlur: gsap.quickSetter(content, '--ri-blur', 'px') as (v: number) => void,
           setOpacity: gsap.quickSetter(content, '--ri-opacity') as (v: number) => void,
           setY: gsap.quickSetter(content, '--ri-y', 'px') as (v: number) => void,
+          setScale: gsap.quickSetter(content, '--ri-scale') as (v: number) => void,
           last: -1,
           active: false,
         });
@@ -407,6 +416,7 @@ export function ReelIndex({
       row.setBlur(0);
       row.setOpacity(1);
       row.setY(0);
+      row.setScale(1);
       if (row.active) {
         row.el.classList.remove('is-revealing');
         row.active = false;
@@ -439,8 +449,9 @@ export function ReelIndex({
 
         const eased = Math.pow(progress, FADE_EXPONENT);
         row.setBlur(MAX_BLUR * eased);
-        row.setOpacity(1 - (1 - MIN_OPACITY) * Math.pow(progress, 1.6));
+        row.setOpacity(1 - (1 - MIN_OPACITY) * Math.pow(progress, 1.5));
         row.setY(MAX_OFFSET_Y * eased);
+        row.setScale(1 - MAX_SCALE_DROP * eased);
 
         if (!row.active) {
           row.el.classList.add('is-revealing');

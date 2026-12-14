@@ -183,11 +183,11 @@ test.describe('ReelIndex', () => {
     const height = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().height));
     const before = await height();
     await expect(row.locator('.ri-preview')).toHaveCSS('opacity', '0');
-    await expect(row.locator('.ri-bar')).toHaveCSS('width', '5px');
+    await expect(row.locator('.ri-bar')).toHaveCSS('width', '18px');
 
     await row.hover();
     await expect(row.locator('.ri-preview')).toHaveCSS('opacity', '1');
-    await expect(row.locator('.ri-bar')).toHaveCSS('width', '7px');
+    await expect(row.locator('.ri-bar')).toHaveCSS('width', '24px');
     expect(await height()).toBe(before);
     await expect(row.locator('.ri-preview img')).toHaveCSS('filter', /grayscale\(1\)/);
     await expect(row.locator('.ri-bar')).toHaveCSS('filter', 'none');
@@ -252,7 +252,8 @@ test.describe('ReelIndex', () => {
     await scrollToY(page, start + 150);
     const low = await inbox();
     expect(low.index).toBeGreaterThanOrEqual(0);
-    expect(low.blur).toBeGreaterThan(2);
+    expect(low.blur).toBeGreaterThan(0.5);
+    expect(low.blur).toBeLessThanOrEqual(2.6);
 
     // Scrolling down carries that row up the viewport, so it sharpens.
     await scrollToY(page, start + 340);
