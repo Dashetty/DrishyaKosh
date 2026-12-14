@@ -67,16 +67,35 @@ test.describe('Lenis scroll detents and Archive boundary catch', () => {
 
     // First upward flick hits the boundary catch and stops cleanly at DK-001.
     await page.mouse.wheel(0, -600);
+    const cue = page.locator('[data-scroll-cue]');
+    await expect(cue).toHaveAttribute('data-state', 'catch');
+    await expect(cue.locator('.aperture-cue-label')).toHaveText('TITLE CARD');
+    await expect(cue.locator('.aperture-cue-step')).toHaveText('1/4');
     const caught = await waitForScrollTarget(page, start);
     expect(Math.abs(caught - start)).toBeLessThanOrEqual(8);
 
-    // Wait past the brief catch window, then apply a deliberate extra upward push.
-    await quietWindow(page, 300);
-    await page.mouse.wheel(0, -160);
-    await page.mouse.wheel(0, -160);
+    // Wait past the brief catch window, then apply 3 deliberate upward scrolls (390 >= 360).
+    await quietWindow(page, 280);
+    await page.mouse.wheel(0, -130);
+    await page.mouse.wheel(0, -130);
+    await page.mouse.wheel(0, -130);
 
     const backOnHero = await waitForScrollTarget(page, pos.heroTop);
     expect(Math.abs(backOnHero - pos.heroTop)).toBeLessThanOrEqual(8);
+  });
+
+  test('a small gentle scroll from Prelude does not yank straight to Hero', async ({ page }) => {
+    await openReelIndex(page);
+    await scrollToY(page, 0);
+    await waitForScrollTarget(page, 0);
+
+    const pos = await getPositions(page);
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, 120);
+
+    await quietWindow(page, 500);
+    const settledY = await page.evaluate(() => Math.round(window.scrollY));
+    expect(settledY).toBeLessThan(pos.heroTop / 2);
   });
 
   test.describe('reduced motion', () => {

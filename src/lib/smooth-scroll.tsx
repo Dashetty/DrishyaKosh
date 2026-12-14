@@ -19,9 +19,15 @@ const WHEEL_MULTIPLIER = 0.85;
 const SNAP_LOCK_MS = 420;
 // Brief catch window + extra upward wheel delta needed to exit the Archive back to Hero.
 const BOUNDARY_CATCH_MS = 240;
-const BOUNDARY_EXIT_DELTA = 220;
+const BOUNDARY_EXIT_DELTA = 360;
 // Debounce before settling a partial user scroll between Prelude, Hero, and Archive top.
-const SETTLE_DEBOUNCE_MS = 120;
+const SETTLE_DEBOUNCE_MS = 320;
+
+function emitScrollCue(state: 'idle' | 'catch' | 'release', progress = 0, step = 0) {
+  window.dispatchEvent(
+    new CustomEvent('dk:scroll-cue', { detail: { state, progress, step, total: 4 } }),
+  );
+}
 
 function normalizeWheelDelta(e: WheelEvent): number {
   if (e.deltaMode === 1) return e.deltaY * 32;
@@ -83,6 +89,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     let lastUserDir: 1 | -1 | 0 = 0;
     let lastUserInputAt = 0;
     let settleTimer: number | null = null;
+    let cueIdleTimer: number | null = null;
 
     const clearSettle = () => {
       if (settleTimer !== null) {
@@ -91,13 +98,32 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       }
     };
 
-    const snapTo = (target: number, dir: 1 | -1, duration = 0.56) => {
+    const clearCueIdle = () => {
+      if (cueIdleTimer !== null) {
+        window.clearTimeout(cueIdleTimer);
+        cueIdleTimer = null;
+      }
+    };
+
+    const scheduleCueIdle = (ms = 1100, resetBoundary = true) => {
+      clearCueIdle();
+      cueIdleTimer = window.setTimeout(() => {
+        cueIdleTimer = null;
+        if (resetBoundary) {
+          boundaryHitAt = 0;
+          upwardAccum = 0;
+        }
+        emitScrollCue('idle', 0);
+      }, ms);
+    };
+
+    const snapTo = (target: number, dir: 1 | -1, duration = 0.82) => {
       clearSettle();
       lockDir = dir;
       lockUntil = performance.now() + SNAP_LOCK_MS;
       instance.scrollTo(target, {
         duration,
-        easing: (t) => 1 - (1 - t) ** 3,
+        easing: (t) => 1 - (1 - t) ** 4,
       });
     };
 
@@ -128,19 +154,19 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         if (y < hero) {
           const span = Math.max(1, hero - prelude);
           const ratio = (y - prelude) / span;
-          if (lastUserDir > 0) dest = ratio > 0.22 ? hero : prelude;
-          else if (lastUserDir < 0) dest = ratio < 0.78 ? prelude : hero;
+          if (lastUserDir > 0) dest = ratio > 0.42 ? hero : prelude;
+          else if (lastUserDir < 0) dest = ratio < 0.58 ? prelude : hero;
           else dest = ratio >= 0.5 ? hero : prelude;
         } else {
           const span = Math.max(1, archive - hero);
           const ratio = (y - hero) / span;
-          if (lastUserDir > 0) dest = ratio > 0.22 ? archive : hero;
-          else if (lastUserDir < 0) dest = ratio < 0.78 ? hero : archive;
+          if (lastUserDir > 0) dest = ratio > 0.42 ? archive : hero;
+          else if (lastUserDir < 0) dest = ratio < 0.58 ? hero : archive;
           else dest = ratio >= 0.5 ? archive : hero;
         }
 
         if (Math.abs(dest - y) > 4) {
-          snapTo(dest, dest > y ? 1 : -1, 0.46);
+          snapTo(dest, dest > y ? 1 : -1, 0.72);
         }
       }, SETTLE_DEBOUNCE_MS);
     };
@@ -206,6 +232,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
                 easing: (t) => 1 - (1 - t) ** 3,
               });
             }
+            emitScrollCue('catch', 0.25, 1);
+            scheduleCueIdle(1100, true);
             return;
           }
 
@@ -213,11 +241,18 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           if (now - boundaryHitAt < BOUNDARY_CATCH_MS) return;
 
           upwardAccum += Math.abs(dy);
+          const progress = Math.min(1, 0.25 + 0.75 * (upwardAccum / BOUNDARY_EXIT_DELTA));
+          const step = Math.min(4, 1 + Math.floor((upwardAccum / BOUNDARY_EXIT_DELTA) * 3));
           if (upwardAccum >= BOUNDARY_EXIT_DELTA) {
             inArchiveZone = false;
             boundaryHitAt = 0;
             upwardAccum = 0;
-            snapTo(hero, -1, 0.56);
+            emitScrollCue('release', 1, 4);
+            scheduleCueIdle(520, false);
+            snapTo(hero, -1, 0.82);
+          } else {
+            emitScrollCue('catch', progress, step);
+            scheduleCueIdle(1100, true);
           }
           return;
         }
@@ -227,6 +262,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       if (dir > 0 && y >= archive - 6) {
         boundaryHitAt = 0;
         upwardAccum = 0;
+        clearCueIdle();
+        emitScrollCue('idle', 0);
         return;
       }
 
@@ -235,7 +272,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       if (dir > 0 && y < hero - 24 && projected > hero + 24) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        snapTo(hero, 1, 0.56);
+        snapTo(hero, 1, 0.82);
         return;
       }
 
@@ -245,7 +282,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         e.preventDefault();
         e.stopImmediatePropagation();
         inArchiveZone = true;
-        snapTo(archive, 1, 0.56);
+        snapTo(archive, 1, 0.82);
         return;
       }
 
@@ -253,7 +290,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       if (dir < 0 && y <= hero + 24 && y > 24 && projected < 0) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        snapTo(0, -1, 0.56);
+        snapTo(0, -1, 0.82);
         return;
       }
 
@@ -290,6 +327,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
     return () => {
       clearSettle();
+      clearCueIdle();
+      emitScrollCue('idle', 0);
       window.removeEventListener('wheel', onWheel, { capture: true });
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
