@@ -150,12 +150,12 @@ function ReelRow({
 
 function NavArrow({ dir }: { dir: 'prev' | 'next' }) {
   return (
-    <svg className="ri-nav-arrow" viewBox="0 0 32 16" aria-hidden="true" focusable="false">
+    <svg className="ri-nav-arrow" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
       <path
-        d={dir === 'prev' ? 'M31 8H2M9 1 2 8l7 7' : 'M1 8h29M23 1l7 7-7 7'}
+        d={dir === 'prev' ? 'M23 8H2M8 2 2 8l6 6' : 'M1 8h21M16 2l6 6-6 6'}
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.75"
         strokeLinecap="square"
         strokeLinejoin="miter"
       />
@@ -289,6 +289,7 @@ function TicketDialog({
               className="ri-nav-btn"
             >
               <NavArrow dir="prev" />
+              <strong className="ri-nav-label">PREV</strong>
             </button>
             <span className="ri-nav-count">
               {String(shown.index + 1).padStart(2, '0')} / {String(shown.total).padStart(2, '0')}
@@ -300,9 +301,11 @@ function TicketDialog({
               data-dir="next"
               className="ri-nav-btn"
             >
+              <strong className="ri-nav-label">NEXT</strong>
               <NavArrow dir="next" />
             </button>
           </nav>
+          <p className="ri-dialog-keys">Use ← → to step · Esc to close</p>
         </div>
       )}
     </dialog>
@@ -650,7 +653,7 @@ export function ReelIndex({
               ))}
             </ol>
             <p className="ri-hint">
-              Scroll for more ({videos.length} {videos.length === 1 ? 'reel' : 'reels'})
+              End of archive · {videos.length} {videos.length === 1 ? 'reel' : 'reels'}
             </p>
           </div>
         ) : (

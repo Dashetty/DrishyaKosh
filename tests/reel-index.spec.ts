@@ -67,7 +67,7 @@ test.describe('ReelIndex', () => {
     expect(geometry.noteXs).toHaveLength(1);
     expect(geometry.tagText).toBe('04 SHORT FILMS');
     expect(geometry.tagLines).toBe(1);
-    await expect(page.locator('.ri-hint')).toHaveText('Scroll for more (12 reels)');
+    await expect(page.locator('.ri-hint')).toHaveText('End of archive · 12 reels');
     await expect(page.locator('.ri-hint')).toHaveCSS('font-variant-numeric', 'tabular-nums');
     expect(geometry.first).toContain('DK-001');
     expect(geometry.first).toContain('Helvetica');
@@ -115,7 +115,7 @@ test.describe('ReelIndex', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('.ri-hint')).toHaveText('Scroll for more (3 reels)');
+    await expect(page.locator('.ri-hint')).toHaveText('End of archive · 3 reels');
     expect(
       await page.evaluate(
         () =>

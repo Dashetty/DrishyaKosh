@@ -48,6 +48,14 @@ export function useThumbFallback(youtubeId: string, thumbUrl?: string | null) {
   return { src, onError: advance, onLoad };
 }
 
+function PlayGlyph() {
+  return (
+    <svg className="ri-play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M8.5 5.5v13l10.5-6.5-10.5-6.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 function TicketFrameBase({
   video,
   category,
@@ -100,7 +108,7 @@ function TicketFrameBase({
             className="h-full w-full object-cover"
           />
           <span aria-hidden className="ri-ticket-play">
-            ▶
+            <PlayGlyph />
           </span>
         </a>
 
@@ -193,7 +201,7 @@ function TicketFrameBase({
             className="h-full w-full object-cover"
           />
           <span aria-hidden className="ri-mobile-play">
-            ▶
+            <PlayGlyph />
           </span>
         </a>
 

@@ -65,20 +65,29 @@
 /* The card's step controls. A long-stem arrow reads as direction, not a
    keyboard glyph, and the gold fill ties the controls to the paper button. */
 .ri-dialog-nav {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.45rem;
+  padding: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-bone) 28%, transparent);
+  background: color-mix(in oklab, var(--color-ink-2) 96%, transparent);
+  box-shadow:
+    0 18px 42px oklch(4% 0.01 14deg / 78%),
+    inset 0 1px 0 oklch(100% 0 0deg / 10%);
+  backdrop-filter: blur(10px);
 }
 
 .ri-nav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--color-bone) 22%, transparent);
-  background: color-mix(in oklab, var(--color-ink) 60%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-bone) 24%, transparent);
+  background: color-mix(in oklab, var(--color-bone) 10%, transparent);
   color: var(--color-bone);
   transition:
     background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -88,10 +97,25 @@
 }
 
 .ri-nav-arrow {
-  width: 2rem;
-  height: 1rem;
+  width: 1.35rem;
+  height: 0.9rem;
   overflow: visible;
   transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ri-nav-label {
+  font-family: var(--font-meta);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 420px) {
+  .ri-nav-label {
+    display: none;
+  }
 }
 
 @media (hover: hover) {
@@ -120,12 +144,36 @@
 }
 
 .ri-nav-count {
+  min-width: 5.75rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-amber) 38%, transparent);
+  background: color-mix(in oklab, var(--color-ink) 92%, transparent);
   font-family: var(--font-meta);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.3em;
-  color: var(--color-smoke);
+  letter-spacing: 0.22em;
+  text-align: center;
+  color: var(--color-bone);
   font-variant-numeric: tabular-nums;
+}
+
+.ri-dialog-keys {
+  margin: 0;
+  font-family: var(--font-meta);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-bone-dim);
+  opacity: 0.72;
+}
+
+@media (hover: none), (max-width: 767px) {
+  .ri-dialog-keys {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -191,14 +239,14 @@
   translate: -50% -50%;
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  padding-left: 0.15em; /* optical centre of the triangle */
+  width: 4.25rem;
+  height: 4.25rem;
   border-radius: 999px;
-  border: 1px solid var(--color-bone-dim);
-  background: oklch(6% 0.015 240deg / 60%);
+  border: 1.5px solid color-mix(in oklab, var(--color-bone) 85%, transparent);
+  background: oklch(12% 0.025 14deg / 76%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 12px 32px oklch(4% 0.01 14deg / 60%);
   color: var(--color-bone);
-  font-size: 0.85rem;
   line-height: 1;
   opacity: 0;
   scale: 0.92;
@@ -207,6 +255,12 @@
     scale 220ms cubic-bezier(0.23, 1, 0.32, 1),
     background-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
     border-color 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ri-play-icon {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 @media (hover: hover) {
@@ -619,12 +673,16 @@
   place-items: center;
   width: 3rem;
   height: 3rem;
-  padding-left: 0.14em;
   border-radius: 999px;
   border: 1px solid var(--color-bone-dim);
   background: oklch(6% 0.015 240deg / 65%);
   color: var(--color-bone);
   font-size: 0.85rem;
+}
+
+.ri-mobile-play .ri-play-icon {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .ri-mobile-seam {
@@ -1004,7 +1062,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ri-hint,
+.ri-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 2.5rem clamp(1.25rem, 5.6vw, 5.6rem) 3.5rem;
+  text-align: center;
+  font-family: var(--font-meta);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--color-smoke);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-hint::before,
+.ri-hint::after {
+  content: '';
+  flex: 0 1 4.5rem;
+  height: 1px;
+  background: var(--color-hairline);
+}
+
 .ri-empty {
   margin: 0;
   padding: 0 clamp(1.25rem, 5.6vw, 5.6rem) 4rem;
