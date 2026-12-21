@@ -43,7 +43,7 @@ export function Footer() {
   return (
     <footer
       ref={ref}
-      className="relative flex flex-col items-center gap-8 px-6 pb-20 pt-24 text-center"
+      className="footer-stock relative flex flex-col items-center gap-8 px-6 pb-20 pt-24 text-center"
     >
       <p aria-hidden className="block w-24 border-t border-hairline" />
       <p className="font-body text-[0.75rem] text-smoke">

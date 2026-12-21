@@ -16,6 +16,18 @@
   background: var(--color-ink);
 }
 
+.ri-root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.34;
+  background: url('/textures/paper-tooth.webp') repeat;
+  background-size: 384px 384px;
+}
+
 /* Tailwind's preflight zeroes dialog margins; native centring needs auto.
    Desktop keeps overflow visible so the stub tear-hinge and drop-shadow never
    clip; phones keep vertical scrolling for tall notes. */
@@ -485,6 +497,10 @@
   transform: rotate(-6deg);
   pointer-events: none;
   user-select: none;
+  -webkit-mask-image: url('/textures/stamp-ink-mask.webp');
+  mask-image: url('/textures/stamp-ink-mask.webp');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
 }
 
 @media (max-width: 58rem) {
@@ -715,6 +731,10 @@
   color: color-mix(in oklab, var(--color-landing) 45%, transparent);
   transform: rotate(-4deg);
   white-space: nowrap;
+  -webkit-mask-image: url('/textures/stamp-ink-mask.webp');
+  mask-image: url('/textures/stamp-ink-mask.webp');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
 }
 
 /* Single row of chrome: title left, Reel Mark dead centre, filters right.
