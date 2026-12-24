@@ -378,6 +378,8 @@ html.projector-hold-native {
   opacity: 0.34;
   background: url('/textures/paper-tooth.webp') repeat;
   background-size: 384px 384px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 120px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 120px, #000 100%);
 }
 
 /* Curator portrait — the archive's warm film stock, static (one stock,
@@ -1065,5 +1067,626 @@ dialog::backdrop {
 
   .cinema-tagline {
     letter-spacing: 0.14em;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   ACT IV — photorealistic 3-layer cinema marquee footer
+--------------------------------------------------------------------------- */
+
+.mq-footer {
+  background: var(--color-ink);
+  min-height: 100svh;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.mq-curtain-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.mq-scene-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  z-index: 1;
+}
+
+.mq-scene-plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%),
+    linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%),
+    linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.mq-road-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--color-ink) 74%, transparent) 48%,
+    var(--color-ink) 96%
+  );
+}
+
+.mq-info-band {
+  position: relative;
+  z-index: 5;
+  width: min(calc(100% - 2.5rem), 58rem);
+  padding: 1.25rem 0 1.85rem;
+  text-align: left;
+}
+
+.mq-info-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2rem;
+}
+
+.mq-info-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.mq-brand-tagline {
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--color-smoke);
+}
+
+.mq-info-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: 3.5rem;
+}
+
+.mq-info-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.mq-info-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 1.05rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid color-mix(in oklab, var(--color-bone) 12%, transparent);
+}
+
+.mq-brand-lockup {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.mq-brand-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.45vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-bone);
+  line-height: 1.1;
+}
+
+.mq-brand-deva {
+  font-family: var(--font-deva);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-amber);
+  letter-spacing: 0.04em;
+}
+
+.mq-colophon {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--color-smoke);
+}
+
+.mq-info-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--color-bone);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.mq-info-link:focus-visible {
+  outline: 2px solid var(--color-bone);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (hover: hover) {
+  .mq-info-link:hover {
+    color: var(--color-amber);
+  }
+}
+
+.mq-info-text {
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--color-bone);
+}
+
+.mq-info-muted {
+  color: var(--color-smoke);
+  font-size: 0.82rem;
+}
+
+@media (min-width: 1024px) {
+  .mq-footer {
+    height: 100svh;
+    min-height: 680px;
+  }
+
+  .mq-scene-frame {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(100%, 177.78svh);
+  }
+}
+
+.mq-layer-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.mq-plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 3.2%, #000 96.8%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 5.5%, #000 93%, transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 3.2%, #000 96.8%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 5.5%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.mq-bulb-breath {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(
+      ellipse 62% 3.5% at 50% 29.5%,
+      color-mix(in oklab, var(--color-amber) 22%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 62% 3.5% at 50% 45.8%,
+      color-mix(in oklab, var(--color-amber) 20%, transparent),
+      transparent 72%
+    );
+  animation: mq-breath 3.4s ease-in-out infinite;
+}
+
+@keyframes mq-breath {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.mq-bulb-wave {
+  position: absolute;
+  left: 19%;
+  right: 19%;
+  height: 2.1%;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: 0.24;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 32%,
+    color-mix(in oklab, var(--color-amber) 72%, var(--color-bone)) 50%,
+    transparent 68%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: mq-bulb-wave 4.2s linear infinite;
+}
+
+.mq-bulb-wave--top {
+  top: 28.4%;
+}
+
+.mq-bulb-wave--bottom {
+  top: 44.8%;
+  animation-direction: reverse;
+}
+
+@keyframes mq-bulb-wave {
+  from {
+    background-position-x: 100%;
+  }
+  to {
+    background-position-x: -100%;
+  }
+}
+
+.mq-layer-type {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.mq-crest {
+  position: absolute;
+  top: 26.8%;
+  left: 50%;
+  transform: translate(-50%, -62%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1cqw;
+  pointer-events: none;
+}
+
+.mq-crest-wing {
+  font-family: var(--font-meta);
+  font-size: max(8px, 0.72cqw);
+  letter-spacing: 0.3em;
+  color: var(--color-amber);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 2px 10px oklch(0% 0 0deg / 90%);
+}
+
+.mq-medallion {
+  width: 5cqw;
+  height: 5cqw;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 34%, oklch(26% 0.08 14deg) 0%, var(--color-ink) 78%);
+  border: 2px solid var(--color-amber);
+  box-shadow:
+    0 0 0 2.5px var(--color-ink-2),
+    0 0 0 4px color-mix(in oklab, var(--color-amber) 45%, transparent),
+    0 6px 12px oklch(0% 0 0deg / 92%),
+    0 14px 26px oklch(0% 0 0deg / 84%),
+    inset 0 -3px 6px oklch(0% 0 0deg / 65%),
+    0 4px 18px color-mix(in oklab, var(--color-amber) 28%, transparent);
+}
+
+.mq-mark {
+  width: 62%;
+  height: 62%;
+  background-color: var(--color-bone);
+  mask: url('/mark-treasure.png') center / contain no-repeat;
+}
+
+.mq-board-overlay {
+  position: absolute;
+  left: 22.3%;
+  top: 32.1%;
+  width: 55.4%;
+  height: 11.4%;
+  display: grid;
+  grid-template-columns: 75% 25%;
+  pointer-events: auto;
+}
+
+.mq-left-bays {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  padding-inline: 1.4%;
+}
+
+.mq-fluorescent-fault {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 67%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: multiply;
+  background: linear-gradient(
+    to right,
+    oklch(22% 0.06 18deg / 92%) 0%,
+    oklch(20% 0.05 18deg / 78%) 68%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: mq-tube-flicker 6.5s linear infinite;
+}
+
+.mq-track--fault {
+  animation: mq-track-dip 6.5s linear infinite;
+}
+
+@keyframes mq-tube-flicker {
+  0%,
+  56%,
+  61%,
+  64%,
+  69%,
+  84%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  58% {
+    opacity: 0.58;
+  }
+  62.5% {
+    opacity: 0.42;
+  }
+  65.5%,
+  67.5% {
+    opacity: 0.52;
+  }
+  85.5% {
+    opacity: 0.48;
+  }
+}
+
+@keyframes mq-track-dip {
+  0%,
+  56%,
+  61%,
+  64%,
+  69%,
+  84%,
+  88%,
+  100% {
+    opacity: 1;
+  }
+  58%,
+  65.5%,
+  67.5% {
+    opacity: 0.82;
+  }
+  62.5%,
+  85.5% {
+    opacity: 0.88;
+  }
+}
+
+.mq-track {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.72cqw;
+  padding-inline: 1.4cqw;
+  overflow: hidden;
+}
+
+.mq-word {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.mq-tile {
+  display: inline-block;
+  line-height: 1;
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 1.5px 1.2px oklch(15.2% 0.036 14deg / 30%));
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  user-select: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mq-tile:hover {
+    transform: translateY(-1.5px) rotate(0deg) scale(1.06) !important;
+  }
+}
+
+.mq-tile-crimson {
+  font-family: var(--font-meta);
+  font-size: max(6px, 0.9cqw);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: oklch(38% 0.13 18deg);
+}
+
+.mq-tile-black {
+  font-family: var(--font-display);
+  font-size: max(7px, 1.55cqw);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+}
+
+.mq-right-bay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6cqw;
+  mix-blend-mode: multiply;
+  text-align: center;
+}
+
+.mq-sig {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: max(10px, 2.7cqw);
+  font-weight: 700;
+  line-height: 0.92;
+  color: oklch(38% 0.13 18deg);
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 1.5px 1px oklch(15.2% 0.036 14deg / 24%));
+  white-space: nowrap;
+}
+
+.mq-sig-deva {
+  display: block;
+  margin-top: 0.3cqw;
+  font-family: var(--font-deva);
+  font-size: max(6px, 0.9cqw);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: oklch(38% 0.13 18deg);
+  opacity: 0.9;
+}
+
+.mq-entrance {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  aspect-ratio: 1600 / 520;
+  margin-top: -2.4%;
+  container-type: inline-size;
+}
+
+.mq-entrance-plate-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mq-entrance-plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%),
+    linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%),
+    linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.mq-soffit-glow {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 86%;
+  height: 36%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 58% 100% at 50% 0%,
+    color-mix(in oklab, var(--color-amber) 24%, transparent) 0%,
+    oklch(38% 0.13 18deg / 14%) 48%,
+    transparent 100%
+  );
+}
+
+@media (max-width: 640px) {
+  .mq-info-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.4rem;
+  }
+
+  .mq-info-nav {
+    gap: 2.5rem;
+  }
+
+  .mq-crest-wing {
+    display: none;
+  }
+
+  .mq-medallion {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .mq-tile-crimson {
+    font-size: 6px;
+    letter-spacing: 0.08em;
+  }
+
+  .mq-tile-black {
+    font-size: 8.5px;
+    letter-spacing: 0;
+  }
+
+  .mq-sig {
+    font-size: 13px;
+  }
+
+  .mq-sig-deva {
+    font-size: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-bulb-breath,
+  .mq-bulb-wave,
+  .mq-fluorescent-fault,
+  .mq-track--fault {
+    animation: none;
+  }
+
+  .mq-bulb-breath {
+    opacity: 0.45;
+  }
+
+  .mq-bulb-wave,
+  .mq-fluorescent-fault {
+    opacity: 0;
+  }
+
+  .mq-tile,
+  .mq-info-link {
+    transition: none;
   }
 }

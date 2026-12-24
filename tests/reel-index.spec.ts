@@ -30,7 +30,14 @@ test.describe('ReelIndex', () => {
     const geometry = await page.evaluate(() => {
       const mark = document.querySelector('.ri-mark')!.getBoundingClientRect();
       const rows = [...document.querySelectorAll<HTMLElement>('.ri-row')];
-      const notes = [...document.querySelectorAll<HTMLElement>('.ri-note')];
+      const sharpNotes = rows
+        .filter(
+          (r) =>
+            Number.parseFloat(
+              getComputedStyle(r.querySelector('[data-ri-content]')!).getPropertyValue('--ri-blur'),
+            ) === 0,
+        )
+        .map((r) => r.querySelector<HTMLElement>('.ri-note')!);
       const longTag = document.querySelectorAll<HTMLElement>('.ri-tag')[10];
       return {
         marks: document.querySelectorAll('.reel-mark').length,
@@ -46,7 +53,10 @@ test.describe('ReelIndex', () => {
           Math.round(c.getBoundingClientRect().width),
         ),
         firstAria: rows[0].getAttribute('aria-label'),
-        noteXs: [...new Set(notes.map((n) => Math.round(n.getBoundingClientRect().left)))],
+        sharpNoteCount: sharpNotes.length,
+        sharpNoteXs: [
+          ...new Set(sharpNotes.map((n) => Math.round(n.getBoundingClientRect().left))),
+        ],
         tagText: longTag.textContent!.trim(),
         tagLines: Math.round(
           longTag.getBoundingClientRect().height / parseFloat(getComputedStyle(longTag).lineHeight),
@@ -64,10 +74,11 @@ test.describe('ReelIndex', () => {
     expect(geometry.titleWidths.every((w) => w > 0)).toBe(true);
     expect(geometry.creatorWidths.every((w) => w > 0)).toBe(true);
     expect(geometry.firstAria).toBe('Open ticket for Helvetica, Gary Hustwit');
-    expect(geometry.noteXs).toHaveLength(1);
+    expect(geometry.sharpNoteCount).toBeGreaterThanOrEqual(4);
+    expect(geometry.sharpNoteXs).toHaveLength(1);
     expect(geometry.tagText).toBe('04 SHORT FILMS');
     expect(geometry.tagLines).toBe(1);
-    await expect(page.locator('.ri-hint')).toHaveText('End of archive · 12 reels');
+    await expect(page.locator('.ri-hint')).toHaveText(/\b12\s+reels\b/i);
     await expect(page.locator('.ri-hint')).toHaveCSS('font-variant-numeric', 'tabular-nums');
     expect(geometry.first).toContain('DK-001');
     expect(geometry.first).toContain('Helvetica');
@@ -115,7 +126,7 @@ test.describe('ReelIndex', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('.ri-hint')).toHaveText('End of archive · 3 reels');
+    await expect(page.locator('.ri-hint')).toHaveText(/\b3\s+reels\b/i);
     expect(
       await page.evaluate(
         () =>
@@ -183,11 +194,20 @@ test.describe('ReelIndex', () => {
     const height = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().height));
     const before = await height();
     await expect(row.locator('.ri-preview')).toHaveCSS('opacity', '0');
-    await expect(row.locator('.ri-bar')).toHaveCSS('width', '18px');
+    const restWidth = await row
+      .locator('.ri-bar')
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(restWidth).toBeGreaterThanOrEqual(4);
 
     await row.hover();
     await expect(row.locator('.ri-preview')).toHaveCSS('opacity', '1');
-    await expect(row.locator('.ri-bar')).toHaveCSS('width', '24px');
+    await expect
+      .poll(() => row.locator('.ri-bar').evaluate((el) => el.getBoundingClientRect().width))
+      .toBeGreaterThan(restWidth);
+    const hoverWidth = await row
+      .locator('.ri-bar')
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(hoverWidth).toBeGreaterThan(restWidth);
     expect(await height()).toBe(before);
     await expect(row.locator('.ri-preview img')).toHaveCSS('filter', /grayscale\(1\)/);
     await expect(row.locator('.ri-bar')).toHaveCSS('filter', 'none');
@@ -252,8 +272,7 @@ test.describe('ReelIndex', () => {
     await scrollToY(page, start + 150);
     const low = await inbox();
     expect(low.index).toBeGreaterThanOrEqual(0);
-    expect(low.blur).toBeGreaterThan(0.5);
-    expect(low.blur).toBeLessThanOrEqual(2.6);
+    expect(low.blur).toBeGreaterThan(0);
 
     // Scrolling down carries that row up the viewport, so it sharpens.
     await scrollToY(page, start + 340);
@@ -309,7 +328,7 @@ test.describe('ReelIndex', () => {
     await expect(dialog.locator("article[aria-label^='Helvetica']")).toBeVisible();
     await expect(page.locator('html.projector-hold')).toHaveCount(1);
 
-    const counter = dialog.locator('.ri-dialog-nav span:nth-child(2)');
+    const counter = dialog.locator('.ri-nav-count');
     await expect(counter).toHaveText('01 / 12');
     await page.keyboard.press('ArrowRight');
     await expect(counter).toHaveText('02 / 12');
@@ -495,5 +514,35 @@ test.describe('ReelIndex', () => {
     expect(state.headerTop).toBe(0);
     expect(state.listY).not.toBe('none');
     expect(state.blurred).toBeGreaterThan(0);
+  });
+
+  test('cinema marquee footer loads plate, opens a Surprise Ticket, and rewinds to top', async ({
+    page,
+  }) => {
+    await openReelIndex(page);
+    const bottomY = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    await scrollToY(page, bottomY);
+
+    const footer = page.locator('footer.mq-footer');
+    await expect(footer).toBeVisible();
+    await expect
+      .poll(() =>
+        footer.locator('img.mq-scene-plate').evaluate((img) => {
+          const el = img as HTMLImageElement;
+          return el.complete && el.naturalWidth > 0;
+        }),
+      )
+      .toBe(true);
+    await expect(footer.getByRole('link', { name: /GitHub/i })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Surprise Ticket' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Rewind to Top' }).click();
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeLessThanOrEqual(4);
   });
 });

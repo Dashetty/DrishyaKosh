@@ -350,6 +350,7 @@ export function ReelIndex({
   const reducedRef = useRef(false);
   const filterKeyRef = useRef<string | null>(null);
   const firstFilterRunRef = useRef(true);
+  const lastSurpriseRef = useRef(-1);
 
   const lenis = useLenisInstance();
   const reduced = useReducedMotion();
@@ -560,6 +561,21 @@ export function ReelIndex({
     setTicket(null);
   }, [ticketIndex, videos]);
   const finishCloseTicket = useCallback(() => setClosingTicket(null), []);
+
+  useEffect(() => {
+    const onSurprise = () => {
+      if (!videos.length) return;
+      let nextIndex = Math.floor(Math.random() * videos.length);
+      if (videos.length > 1 && nextIndex === lastSurpriseRef.current) {
+        nextIndex = (nextIndex + 1) % videos.length;
+      }
+      lastSurpriseRef.current = nextIndex;
+      setClosingTicket(null);
+      setTicket({ slug: activeSlug, index: nextIndex, dir: 'init' });
+    };
+    window.addEventListener('dk:surprise-ticket', onSurprise);
+    return () => window.removeEventListener('dk:surprise-ticket', onSurprise);
+  }, [activeSlug, videos.length]);
 
   const pick = (next: Category | null) => {
     const nextKey = next?.slug ?? 'all';

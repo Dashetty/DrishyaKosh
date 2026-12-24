@@ -64,18 +64,23 @@ thumbnail so the whole archive reads as one film stock. Lifts on hover to
 reveal original color. Do not apply per-video filters — one stock, everywhere.
 
 **ReelIndex** — the uncut ticket sheet: one tall stub row per Reel (92–104px
-on desktop), separated by dashed perforations and closed by a
-`Scroll for more (N reels)` hint. Fixed grid tracks keep the `DK-###` code,
-title, Curator's Note and Category tag aligned down the page. A fine-pointer
-hover peeks a graded 16:9 thumbnail and widens the full-height category
-spine. The section pins at `100dvh`: its solid header holds while a clipped
-viewport shows only the list translating under it. Rows near the bottom of
-that viewport blur and fade, sharpening as they move up and blurring again on
-the way back. The header is a `1fr auto 1fr` grid, THE ARCHIVE left, the Reel
-Mark dead centre, Category tabs right. Clicking a row opens that Reel's
-Ticket in a centered dialog; there the picture and the WATCH stub are links
-out to the Reel on YouTube (new tab), not an in-site player.
-The `ReelCarousel.tsx` file this replaced was deleted in `347677d`.
+on desktop), separated by dashed perforations and closed by an
+`End of archive · N reels` tail-leader flanked by hairline rules. Fixed grid
+tracks keep the `DK-###` code, title, Curator's Note and Category tag aligned
+down the page. A 35mm sprocket rail sliced from Texturelabs `Film 187`
+(`public/archive/film-sprocket-mask.webp`) runs continuously down the left edge
+in each Category's editorial ink, paired with a soft horizontal gradient wash
+across the catalog code. A fine-pointer hover peeks a graded 16:9 thumbnail and
+widens the sprocket rail. The section pins at `100dvh`: its solid header holds
+while a clipped viewport shows only the list translating under it. Rows near the
+bottom of that viewport soften with subtle optical blur, vertical depth
+compression, and a curved darkroom vignette, sharpening as they move up. The
+header is a `1fr auto 1fr` grid, THE ARCHIVE left, the Reel Mark dead centre,
+Category tabs right. Clicking a row opens that Reel's Ticket in a centered
+dialog with a frosted projector transport deck (`PREV`, `XX / NN`, `NEXT`, and
+keyboard hint); the picture and WATCH button are links out to YouTube (new tab),
+not an in-site player. The `ReelCarousel.tsx` file this replaced was deleted in
+`347677d`.
 
 **Film-roll Scroll** — the signature scroll behaviour: velocity-driven
 skew (±0.6°) and rotation (±0.25°) of the strip — film pulling through the
@@ -103,10 +108,15 @@ Rates are px of card offset (`data-parallax-rate`).
 
 **Reel Mark** — the reel-sprite emblem (ADR-0005). Purely decorative: it
 takes no input and never navigates. It is no longer fixed chrome: exactly
-one bone-dressed instance is printed in the ReelIndex header's centre
-column and scrolls with the page. The retired title plate carried its own crest in
-the **colophon**. The footer closes with the colophon line only (FLIP IT OVER
-and GET THE REEL were retired).
+one bone-dressed instance with class `.reel-mark` is printed in the ReelIndex
+header's centre column and scrolls with the page. Act IV (`Footer.tsx`) renders
+a photorealistic 3-layer cinema marquee (`public/footer/marquee-plate.webp`)
+crowned by an Option B brass crest holding the emblem (`.mq-mark`), live HTML
+tiles aligned onto the photographed acrylic rails (`NOW SHOWING`, `COME BACK
+FOR`, `THE NEXT SHOW`, plus sweeping crimson `DrishyaKosh` / `दृश्यकोश` on the
+right glass bay), warm under-canopy downlight controls (`Surprise Ticket`,
+`Rewind to Top`, GitHub profile link `https://github.com/Dashetty`), and the
+colophon line (`FLIP IT OVER` and `GET THE REEL` were retired).
 
 **Projector Hold** — the paused state while the Ticket dialog or the Watch
 lightbox is open: grain and flicker freeze, scroll locks (Lenis stops; under
@@ -171,10 +181,18 @@ re-wired.
 intro. Static, not drifting.
 
 **Aperture Cursor** — the custom cursor (center dot + ring) that contracts
-over interactive elements. Hidden on fine pointers.
+over interactive elements on fine pointers. When pushing upward at the top of
+the pinned Archive (`DK-001`), `smooth-scroll.tsx` drives a 4-step segmented
+`TITLE CARD` exit cue popover beside the cursor (`1/4` through `4/4`) before
+releasing smoothly back to the Movie Title Card.
 
-**Grain** — a constant 4% film wash over the whole viewport. Static; there is
-no hover reveal (the layer takes no pointer input), and it is off on mobile.
+**Grain** — real Texturelabs WebP textures in `public/textures/` replacing
+synthetic SVG noise: `paper-tooth.webp` (cotton cardstock across Prelude, Hero
+top fade, Archive, and Footer), `film-dust-hero.webp` (static dust and fine
+scratches screened over the Hero montage), `film-grain-tile.webp` (animated
+global micro-grain overlay in `Grain.tsx`, off on mobile), and
+`stamp-ink-mask.webp` (distressed rubber-ink mask on `दृश्यकोश` and `ADMIT
+ONE` stamps).
 
 ## Style Guide
 
@@ -202,3 +220,32 @@ See ADR-0020 for the visual direction and ADR-0005 for why the mark is
 decorative and the archive linear. The ADRs for the retired drum, rail, hero and
 title screens are deleted; ADR-0016 and ADR-0020 keep what each one did and why
 it went.
+
+## Current Working State
+
+- **Landed on `origin/main` through `112e434`**: Stage 1 unified Deep Oxblood /
+  Crisp Alabaster palette and System 1 inks (ADR-0022), Stage 2 Movie Title Card
+  Hero (ADR-0023), Supabase DAL and `/studio` admin (ADR-0024), Stage 3
+  die-cut 80s/90s Ticket modal with stub tear-hinge, Lenis scroll detents with
+  4-step Archive exit cursor cue, 35mm `Film 187` sprocket rail and optical
+  bottom fade, centered Ticket play glyph and projector transport deck, and
+  Texturelabs WebP textures (`public/textures/`).
+- **Uncommitted in working tree (pending Hardeep's final Footer tweaks)**:
+  - Act IV 3-layer cinema marquee footer (`src/components/Footer.tsx`,
+    `src/components/ReelIndex.tsx`, `src/app/globals.css`,
+    `public/footer/marquee-plate.webp`).
+  - Relaxed behavioral assertions and new Footer smoke test in
+    `tests/reel-index.spec.ts`.
+- **Untouched local user files (never stage)**: `.agents/skills/*`,
+  `skills-lock.json`, `Inspo/*`.
+- **Workflow rule**: run only the affected Playwright spec during fast UI
+  tweaks; save the full Playwright suite (`pnpm test`) for before commits.
+- **Pre-launch checklist**:
+  1. Apply Hardeep's remaining Marquee Footer tweaks and commit.
+  2. Run full Playwright suite (`pnpm test`) on all specs.
+  3. Run `pnpm run audit:a11y` and `pnpm run audit:perf` against a production
+     `pnpm run build && pnpm run start` server.
+  4. Run `pnpm run verify:videos` to confirm all YouTube IDs are live.
+  5. Remove unused legacy files in `public/` (`Glossy Marbled Ruby Smiley Icon.png`,
+     empty `My Potrait/`).
+  6. Generate `public/og.jpg` (`pnpm run make:og`) and wire Open Graph metadata.
