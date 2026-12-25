@@ -1,6 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { Category, Video } from '@/types';
@@ -9,7 +18,7 @@ import { categories as defaultCategories } from '@/data/videos';
 import { resolveCategorySpine } from '@/lib/reelTokens';
 import { useLenisInstance } from '@/lib/smooth-scroll';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { TicketFrame } from './TicketFrame';
+import { TicketFrame, useThumbFallback } from './TicketFrame';
 import './reelIndex.css';
 
 /**
@@ -75,7 +84,7 @@ function ReelRow({
   };
 
   return (
-    <li>
+    <li data-ri-item="">
       <button
         type="button"
         data-ri-row=""
@@ -99,7 +108,7 @@ function ReelRow({
         <span
           aria-hidden
           data-ri-bar=""
-          className={`ri-bar w-[18px] shrink-0 transition-[width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:w-[24px] group-focus-visible:w-[24px] ${spine.chip}`}
+          className={`ri-bar w-[18px] shrink-0 origin-left transition-transform duration-[240ms] ease-[var(--ease-out)] group-hover:scale-x-[1.333] group-focus-visible:scale-x-[1.333] motion-reduce:transition-none motion-reduce:group-hover:scale-x-100 motion-reduce:group-focus-visible:scale-x-100 ${spine.chip}`}
         />
 
         <span data-ri-content="" className="ri-content">
@@ -107,7 +116,7 @@ function ReelRow({
 
           <span className="ri-title-group">
             <span
-              className="ri-nudge font-display transition-transform duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px]"
+              className="ri-nudge font-display transition-transform duration-[240ms] ease-[var(--ease-out)] group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] motion-reduce:group-hover:translate-x-0 motion-reduce:group-focus-visible:translate-x-0"
               title={video.title}
             >
               {video.title}
@@ -120,7 +129,7 @@ function ReelRow({
           </span>
 
           <span className="ri-trail flex items-center justify-end gap-[clamp(0.6rem,1vw,1rem)]">
-            <span className="ri-preview block aspect-video w-[clamp(6rem,8vw,9rem)] shrink-0 opacity-0 transition-opacity duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span className="ri-preview block aspect-video w-[clamp(6rem,8vw,9rem)] shrink-0 opacity-0 transition-opacity duration-[240ms] ease-[var(--ease-out)] group-hover:opacity-100 group-focus-visible:opacity-100">
               {preview && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -137,7 +146,7 @@ function ReelRow({
             </span>
             <span
               aria-hidden
-              className="ri-arrow font-meta text-[1rem] leading-none text-smoke transition-[color,transform] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-[2px] group-hover:translate-x-[2px] group-hover:text-bone"
+              className="ri-arrow font-meta text-[1rem] leading-none text-smoke transition-[color,transform] duration-[240ms] ease-[var(--ease-out)] group-hover:-translate-y-[2px] group-hover:translate-x-[2px] group-hover:text-bone motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
             >
               ↗
             </span>
@@ -163,13 +172,177 @@ function NavArrow({ dir }: { dir: 'prev' | 'next' }) {
   );
 }
 
-type StepDir = 'init' | 'prev' | 'next';
+// Continuous ticket strip: 12-vertex perimeter order shared by straight & crumpled presets.
+const STRAIGHT_POLY: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [33, 0],
+  [67, 0],
+  [100, 0],
+  [100, 28],
+  [100, 54],
+  [100, 78],
+  [100, 100],
+  [67, 100],
+  [33, 100],
+  [0, 100],
+  [0, 50],
+];
+
+const CRUMPLED_POLYS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [
+    [5, 4],
+    [36, 0],
+    [72, 7],
+    [97, 2],
+    [91, 29],
+    [100, 52],
+    [93, 79],
+    [98, 96],
+    [64, 92],
+    [31, 100],
+    [4, 94],
+    [11, 48],
+  ],
+  [
+    [2, 7],
+    [31, 2],
+    [63, 0],
+    [93, 8],
+    [100, 31],
+    [92, 56],
+    [99, 82],
+    [92, 98],
+    [68, 95],
+    [29, 91],
+    [8, 99],
+    [1, 46],
+  ],
+  [
+    [8, 2],
+    [39, 8],
+    [70, 1],
+    [99, 5],
+    [94, 25],
+    [89, 53],
+    [97, 74],
+    [95, 97],
+    [62, 99],
+    [35, 90],
+    [2, 95],
+    [9, 52],
+  ],
+  [
+    [4, 9],
+    [34, 0],
+    [65, 9],
+    [96, 3],
+    [99, 34],
+    [91, 58],
+    [98, 84],
+    [90, 96],
+    [66, 91],
+    [32, 99],
+    [7, 92],
+    [0, 51],
+  ],
+  [
+    [7, 3],
+    [38, 6],
+    [69, 0],
+    [94, 10],
+    [90, 27],
+    [99, 49],
+    [91, 77],
+    [97, 98],
+    [61, 93],
+    [28, 97],
+    [5, 89],
+    [10, 44],
+  ],
+  [
+    [1, 5],
+    [32, 1],
+    [68, 6],
+    [98, 1],
+    [95, 32],
+    [88, 55],
+    [100, 79],
+    [93, 95],
+    [70, 99],
+    [34, 92],
+    [3, 98],
+    [8, 49],
+  ],
+];
+
+function buildMorphClipPath(presetIndex: number, factor: number): string {
+  if (factor <= 0.01) return 'none';
+  const target = CRUMPLED_POLYS[presetIndex % CRUMPLED_POLYS.length];
+  const clamped = Math.min(1, factor);
+  const pts = STRAIGHT_POLY.map(([sx, sy], i) => {
+    const [tx, ty] = target[i];
+    const x = sx + (tx - sx) * clamped;
+    const y = sy + (ty - sy) * clamped;
+    return `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+  }).join(', ');
+  return `polygon(${pts})`;
+}
+
+const TRACK_OFFSETS = [-2, -1, 0, 1, 2] as const;
 
 interface RenderedTicket {
   video: Video;
   index: number;
   total: number;
-  dir: StepDir;
+  stepDelta: number;
+  seq: number;
+}
+
+function SideTicketCard({
+  video,
+  category,
+  categoryIndex,
+}: {
+  video: Video;
+  category: Category;
+  categoryIndex: number;
+}) {
+  const { src, onError, onLoad } = useThumbFallback(video.youtubeId, video.thumbUrl);
+  const spine = resolveCategorySpine(video.category, categoryIndex);
+  const note = video.note.trim() || video.curatorNote;
+
+  return (
+    <span className="ri-side-card" data-slot-card="">
+      <span className="ri-side-media duotone-paper">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          onError={onError}
+          onLoad={onLoad}
+          alt=""
+          loading="eager"
+          decoding="async"
+          draggable={false}
+          className="h-full w-full object-cover"
+        />
+      </span>
+      <span className="ri-side-paper">
+        <span className="ri-side-meta">
+          <span className="ri-side-head">
+            <span>MY TAKE</span>
+            <span className="ri-side-code">{video.catalogNumber}</span>
+          </span>
+          <span className="ri-side-quote font-quote">&ldquo;{note}&rdquo;</span>
+          <span className="ri-side-title font-display">{video.title}</span>
+        </span>
+        <span className={`ri-side-spine ${spine.chip}`}>
+          <span className={`ri-side-spine-type font-meta ${spine.chipText}`}>
+            CATEGORY {category.number} · {category.title.toUpperCase()}
+          </span>
+        </span>
+      </span>
+    </span>
+  );
 }
 
 function TicketDialog({
@@ -178,9 +351,11 @@ function TicketDialog({
   categoryIndexBySlug,
   fallbackCategory,
   index,
-  stepDir,
+  stepDelta,
+  seq,
   closing,
-  onIndex,
+  reduced,
+  onStep,
   onClose,
   onExitDone,
 }: {
@@ -189,22 +364,122 @@ function TicketDialog({
   categoryIndexBySlug: Map<string, number>;
   fallbackCategory: Category;
   index: number;
-  stepDir: StepDir;
+  stepDelta: number;
+  seq: number;
   closing: RenderedTicket | null;
-  onIndex: (index: number, dir: 'prev' | 'next') => void;
+  reduced: boolean;
+  onStep: (nextIndex: number, delta: number) => void;
   onClose: () => void;
   onExitDone: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<Map<number, HTMLElement>>(new Map());
+  const trackXRef = useRef(0);
+  const strideRef = useRef(0);
+  const boilFrameRef = useRef(0);
+  const lastBoilAtRef = useRef(0);
+  const dragResidualRef = useRef<number | null>(null);
+  const suppressClickRef = useRef(false);
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startOffset: number;
+    lastX: number;
+    lastTime: number;
+    velocity: number;
+  } | null>(null);
+  const snapTweenRef = useRef<gsap.core.Tween | null>(null);
+
   const lenis = useLenisInstance();
   const video = index >= 0 ? videos[index] : null;
   const open = !!video;
+
+  const measureStride = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return 0;
+    const centerSlot = slotRefs.current.get(0);
+    if (!centerSlot) return 0;
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const width = centerSlot.offsetWidth;
+    const stride = width > 0 ? width + gap : 0;
+    strideRef.current = stride;
+    return stride;
+  }, []);
+
+  const applyTrackVisuals = useCallback(
+    (trackX: number, isMoving: boolean) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
+      if (!isDesktop || reduced) {
+        gsap.set(track, { x: 0, force3D: true });
+        for (const offset of TRACK_OFFSETS) {
+          const el = slotRefs.current.get(offset);
+          if (!el) continue;
+          el.style.transform = '';
+          el.style.opacity = offset === 0 ? '1' : '0.62';
+          const card = el.querySelector<HTMLElement>('[data-slot-card]');
+          if (card) card.style.clipPath = 'none';
+        }
+        return;
+      }
+
+      const stride = strideRef.current || measureStride();
+      if (stride <= 0) return;
+
+      gsap.set(track, { x: trackX, force3D: true });
+
+      if (isMoving) {
+        const now = performance.now();
+        if (now - lastBoilAtRef.current >= 100) {
+          boilFrameRef.current = (boilFrameRef.current + 1) % CRUMPLED_POLYS.length;
+          lastBoilAtRef.current = now;
+        }
+      }
+
+      for (const offset of TRACK_OFFSETS) {
+        const el = slotRefs.current.get(offset);
+        if (!el) continue;
+        const pos = offset * stride + trackX;
+        const dist = Math.min(1.4, Math.abs(pos) / stride);
+        const crumple = Math.max(0, Math.min(1, (dist - 0.04) / 0.82));
+        const scale = 1 - 0.13 * crumple;
+        const opacity = offset === 0 && crumple < 0.02 ? 1 : 1 - 0.42 * crumple;
+        const tilt = pos === 0 ? 0 : Math.sign(pos) * 1.3 * crumple;
+
+        if (offset === 0 && crumple < 0.01 && !isMoving) {
+          el.style.transform = '';
+          el.style.opacity = '1';
+        } else {
+          el.style.transform = `scale(${scale.toFixed(4)}) rotate(${tilt.toFixed(2)}deg)`;
+          el.style.opacity = opacity.toFixed(3);
+        }
+
+        const card = el.querySelector<HTMLElement>('[data-slot-card]');
+        if (card) {
+          if (crumple <= 0.01) {
+            card.style.clipPath = 'none';
+          } else {
+            const preset = (boilFrameRef.current + offset + 6) % CRUMPLED_POLYS.length;
+            card.style.clipPath = buildMorphClipPath(preset, crumple);
+          }
+        }
+      }
+    },
+    [measureStride, reduced],
+  );
 
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg || !open) return;
     const returnFocus = document.activeElement as HTMLElement | null;
     if (!dlg.open) dlg.showModal();
+    measureStride();
+    applyTrackVisuals(trackXRef.current, false);
     const root = document.documentElement;
     root.classList.add('projector-hold');
     const nativeLock = !lenis;
@@ -217,7 +492,7 @@ function TicketDialog({
       lenis?.start();
       returnFocus?.focus?.();
     };
-  }, [open, lenis]);
+  }, [open, lenis, measureStride, applyTrackVisuals]);
 
   // Safety cleanup when closing under reduced motion or if transitionend is skipped.
   useEffect(() => {
@@ -229,9 +504,9 @@ function TicketDialog({
   const step = useCallback(
     (delta: number) => {
       if (!videos.length) return;
-      onIndex((index + delta + videos.length) % videos.length, delta > 0 ? 'next' : 'prev');
+      onStep((index + delta + videos.length) % videos.length, delta);
     },
-    [index, onIndex, videos.length],
+    [index, onStep, videos.length],
   );
 
   useEffect(() => {
@@ -239,9 +514,11 @@ function TicketDialog({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
+        dragResidualRef.current = null;
         step(1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
+        dragResidualRef.current = null;
         step(-1);
       }
     };
@@ -249,9 +526,174 @@ function TicketDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, step]);
 
+  // Re-measure stride on resize when dialog is open.
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => {
+      measureStride();
+      applyTrackVisuals(trackXRef.current, false);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [open, measureStride, applyTrackVisuals]);
+
   const shown: RenderedTicket | null = video
-    ? { video, index, total: videos.length, dir: stepDir }
+    ? { video, index, total: videos.length, stepDelta, seq }
     : closing;
+
+  const shownSeq = shown?.seq ?? 0;
+  const shownDelta = shown?.stepDelta ?? 0;
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !open) return;
+
+    snapTweenRef.current?.kill();
+    snapTweenRef.current = null;
+    measureStride();
+
+    const ctx = gsap.context(() => {
+      if (shownSeq === 0 || reduced || shownDelta === 0) {
+        trackXRef.current = 0;
+        dragResidualRef.current = null;
+        applyTrackVisuals(0, false);
+        if (reduced && shownSeq > 0) {
+          const active = stage.querySelector<HTMLElement>('[data-ticket-active]');
+          if (active) {
+            gsap.fromTo(
+              active,
+              { opacity: 0 },
+              { opacity: 1, duration: 0.14, ease: 'power2.out', clearProps: 'opacity' },
+            );
+          }
+        }
+        return;
+      }
+
+      const stride = strideRef.current || measureStride();
+      const residual = dragResidualRef.current;
+      dragResidualRef.current = null;
+
+      const isDragRelease = residual !== null;
+      const startX = isDragRelease
+        ? Math.max(-stride, Math.min(stride, residual + shownDelta * stride))
+        : shownDelta * stride;
+
+      const proxy = { x: startX };
+      trackXRef.current = startX;
+      applyTrackVisuals(startX, true);
+
+      gsap.to(proxy, {
+        x: 0,
+        duration: isDragRelease ? 0.72 : 1.15,
+        ease: isDragRelease ? 'power3.out' : 'power2.inOut',
+        onUpdate: () => {
+          trackXRef.current = proxy.x;
+          applyTrackVisuals(proxy.x, true);
+        },
+        onComplete: () => {
+          trackXRef.current = 0;
+          applyTrackVisuals(0, false);
+        },
+      });
+    }, stageRef);
+
+    return () => {
+      ctx.revert();
+      trackXRef.current = 0;
+    };
+  }, [open, shownSeq, shownDelta, reduced, measureStride, applyTrackVisuals]);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || reduced || videos.length <= 1 || window.innerWidth < 768) return;
+    dragRef.current = {
+      active: false,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startOffset: trackXRef.current,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocity: 0,
+    };
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+
+    if (!drag.active) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
+      drag.active = true;
+      suppressClickRef.current = true;
+      snapTweenRef.current?.kill();
+      snapTweenRef.current = null;
+      e.currentTarget.dataset.dragging = 'true';
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+
+    const stride = strideRef.current || measureStride();
+    const limit = Math.max(200, stride * 1.4);
+    const nextX = Math.max(-limit, Math.min(limit, drag.startOffset + dx));
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastTime);
+    drag.velocity = (e.clientX - drag.lastX) / dt;
+    drag.lastX = e.clientX;
+    drag.lastTime = now;
+    trackXRef.current = nextX;
+    applyTrackVisuals(nextX, true);
+  };
+
+  const finishDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    dragRef.current = null;
+    delete e.currentTarget.dataset.dragging;
+    if (!drag.active) return;
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    const stride = strideRef.current || measureStride();
+    const projected = trackXRef.current + drag.velocity * 180;
+    const threshold = Math.min(180, stride * 0.18);
+    let delta = 0;
+    if (projected <= -threshold) delta = 1;
+    else if (projected >= threshold) delta = -1;
+
+    if (delta !== 0) {
+      dragResidualRef.current = trackXRef.current;
+      step(delta);
+    } else {
+      const proxy = { x: trackXRef.current };
+      snapTweenRef.current = gsap.to(proxy, {
+        x: 0,
+        duration: 0.55,
+        ease: 'power3.out',
+        onUpdate: () => {
+          trackXRef.current = proxy.x;
+          applyTrackVisuals(proxy.x, true);
+        },
+        onComplete: () => {
+          trackXRef.current = 0;
+          applyTrackVisuals(0, false);
+          snapTweenRef.current = null;
+        },
+      });
+    }
+
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 0);
+  };
+
+  const activeCategory = shown
+    ? (categoriesBySlug.get(shown.video.category) ?? fallbackCategory)
+    : fallbackCategory;
+  const activeCategoryIdx = shown ? (categoryIndexBySlug.get(shown.video.category) ?? 0) : 0;
 
   return (
     <dialog
@@ -261,7 +703,12 @@ function TicketDialog({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (
+          e.target === dialogRef.current ||
+          (e.target instanceof HTMLElement && e.target.hasAttribute('data-dialog-backdrop'))
+        ) {
+          onClose();
+        }
       }}
       onTransitionEnd={(e) => {
         if (e.target === dialogRef.current && !open && closing) {
@@ -269,43 +716,134 @@ function TicketDialog({
         }
       }}
       aria-label={shown ? `Ticket for ${shown.video.title}` : undefined}
-      className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-bone"
+      className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-bone md:h-[100svh] md:max-h-none md:w-screen md:max-w-none md:overflow-hidden"
     >
       {shown && (
-        <div className="flex flex-col items-center gap-4">
-          <div key={shown.video.id} data-step-dir={shown.dir} className="ri-ticket-stage w-full">
-            <TicketFrame
-              video={shown.video}
-              category={categoriesBySlug.get(shown.video.category) ?? fallbackCategory}
-              categoryIndex={categoryIndexBySlug.get(shown.video.category) ?? 0}
-            />
+        <div className="ri-dialog-layout pointer-events-none flex flex-col items-center justify-center gap-5 md:h-full md:w-full">
+          <div
+            ref={stageRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
+            onClickCapture={(e) => {
+              if (suppressClickRef.current) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }}
+            className="ri-stage-viewport pointer-events-auto relative w-full"
+          >
+            <div ref={trackRef} className="ri-track">
+              {TRACK_OFFSETS.map((offset) => {
+                if (offset !== 0 && videos.length <= 1) return null;
+                const slotIdx = (shown.index + offset + videos.length) % videos.length;
+                const slotVideo = videos[slotIdx];
+                const slotCategory =
+                  categoriesBySlug.get(slotVideo.category) ?? fallbackCategory;
+                const slotCategoryIdx = categoryIndexBySlug.get(slotVideo.category) ?? 0;
+
+                if (offset === 0) {
+                  return (
+                    <div
+                      key={`slot-0-${shown.video.id}`}
+                      ref={(el) => {
+                        if (el) slotRefs.current.set(0, el);
+                        else slotRefs.current.delete(0);
+                      }}
+                      data-track-slot="0"
+                      data-ticket-active=""
+                      className="ri-track-slot ri-track-slot--center"
+                    >
+                      <div data-slot-card="" className="ri-center-card">
+                        <TicketFrame
+                          video={shown.video}
+                          category={activeCategory}
+                          categoryIndex={activeCategoryIdx}
+                        />
+                      </div>
+                    </div>
+                  );
+                }
+
+                const isPrev = offset === -1;
+                const isNext = offset === 1;
+
+                return (
+                  <div
+                    key={`slot-${offset}-${slotVideo.id}`}
+                    ref={(el) => {
+                      if (el) slotRefs.current.set(offset, el);
+                      else slotRefs.current.delete(offset);
+                    }}
+                    data-track-slot={offset}
+                    className="ri-track-slot ri-track-slot--side hidden md:block"
+                  >
+                    {isPrev || isNext ? (
+                      <button
+                        type="button"
+                        data-ticket-peek={isPrev ? 'prev' : 'next'}
+                        onClick={() => {
+                          dragResidualRef.current = null;
+                          step(offset);
+                        }}
+                        aria-label={
+                          isPrev
+                            ? `Previous Reel: ${slotVideo.title}`
+                            : `Next Reel: ${slotVideo.title}`
+                        }
+                        className="ri-side-btn"
+                      >
+                        <SideTicketCard
+                          video={slotVideo}
+                          category={slotCategory}
+                          categoryIndex={slotCategoryIdx}
+                        />
+                      </button>
+                    ) : (
+                      <div aria-hidden="true" className="ri-side-buffer">
+                        <SideTicketCard
+                          video={slotVideo}
+                          category={slotCategory}
+                          categoryIndex={slotCategoryIdx}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <nav className="ri-dialog-nav" aria-label="Move through the Reels">
+
+          <nav className="ri-dialog-nav pointer-events-auto" aria-label="Move through the Reels">
             <button
               type="button"
-              onClick={() => step(-1)}
+              onClick={() => {
+                dragResidualRef.current = null;
+                step(-1);
+              }}
               aria-label="Previous Reel"
               data-dir="prev"
               className="ri-nav-btn"
             >
               <NavArrow dir="prev" />
-              <strong className="ri-nav-label">PREV</strong>
             </button>
             <span className="ri-nav-count">
               {String(shown.index + 1).padStart(2, '0')} / {String(shown.total).padStart(2, '0')}
             </span>
             <button
               type="button"
-              onClick={() => step(1)}
+              onClick={() => {
+                dragResidualRef.current = null;
+                step(1);
+              }}
               aria-label="Next Reel"
               data-dir="next"
               className="ri-nav-btn"
             >
-              <strong className="ri-nav-label">NEXT</strong>
               <NavArrow dir="next" />
             </button>
           </nav>
-          <p className="ri-dialog-keys">Use ← → to step · Esc to close</p>
         </div>
       )}
     </dialog>
@@ -315,41 +853,57 @@ function TicketDialog({
 export function ReelIndex({
   categories = defaultCategories,
   videos,
+  allVideos,
   category,
   onPickCategory,
 }: {
   categories?: Category[];
   videos: Video[];
+  allVideos?: Video[];
   category: Category | null;
   onPickCategory: (category: Category | null) => void;
 }) {
+  const sourceVideos = allVideos ?? videos;
   const categoryBySlug = useMemo(() => new Map(categories.map((c) => [c.slug, c])), [categories]);
   const categoryIndexBySlug = useMemo(
     () => new Map(categories.map((c, idx) => [c.slug, idx])),
     [categories],
   );
-  const tabs = useMemo<Array<{ slug: Category['slug'] | null; label: string; accent: string }>>(
-    () => [
-      { slug: null, label: 'ALL', accent: 'bg-bone' },
-      ...categories.map((c, idx) => ({
+  const countBySlug = useMemo(() => {
+    const counts = new Map<Category['slug'], number>();
+    for (const v of sourceVideos) {
+      counts.set(v.category, (counts.get(v.category) ?? 0) + 1);
+    }
+    return counts;
+  }, [sourceVideos]);
+  const categoryTabs = useMemo<
+    Array<{ slug: Category['slug']; label: string; count: string; accent: string }>
+  >(
+    () =>
+      categories.map((c, idx) => ({
         slug: c.slug,
-        label: `${c.number} ${c.title.toUpperCase()}`,
-        accent: resolveCategorySpine(c.slug, idx).chip,
+        label: c.title.toUpperCase(),
+        count: String(countBySlug.get(c.slug) ?? 0).padStart(2, '0'),
+        accent: resolveCategorySpine(c.slug, idx).cssVar,
       })),
-    ],
-    [categories],
+    [categories, countBySlug],
   );
+  const totalCountLabel = String(sourceVideos.length).padStart(2, '0');
+  const shownCountLabel = String(videos.length).padStart(2, '0');
   const fallbackCategory = categories[0] ?? defaultCategories[0];
   const sectionRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const railViewportRef = useRef<HTMLDivElement>(null);
+  const railGroupRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<ReturnType<typeof ScrollTrigger.create> | null>(null);
   const rowCacheRef = useRef<CachedRow[]>([]);
   const lenisRef = useRef<ReturnType<typeof useLenisInstance>>(null);
   const reducedRef = useRef(false);
   const filterKeyRef = useRef<string | null>(null);
   const firstFilterRunRef = useRef(true);
+  const exitTweenRef = useRef<gsap.core.Tween | null>(null);
   const lastSurpriseRef = useRef(-1);
 
   const lenis = useLenisInstance();
@@ -358,14 +912,17 @@ export function ReelIndex({
   const [ticket, setTicket] = useState<{
     slug: Category['slug'] | null;
     index: number;
-    dir: StepDir;
+    stepDelta: number;
+    seq: number;
   } | null>(null);
   const [closingTicket, setClosingTicket] = useState<RenderedTicket | null>(null);
+  const [railOverflows, setRailOverflows] = useState(false);
 
   const activeSlug = category?.slug ?? null;
   const filterKey = activeSlug ?? 'all';
   const ticketIndex = ticket?.slug === activeSlug ? ticket.index : -1;
-  const ticketDir: StepDir = ticket?.slug === activeSlug ? ticket.dir : 'init';
+  const ticketStepDelta = ticket?.slug === activeSlug ? ticket.stepDelta : 0;
+  const ticketSeq = ticket?.slug === activeSlug ? ticket.seq : 0;
 
   useEffect(() => {
     lenisRef.current = lenis;
@@ -374,6 +931,31 @@ export function ReelIndex({
   useEffect(() => {
     reducedRef.current = reduced;
   }, [reduced]);
+
+  useEffect(() => {
+    const viewport = railViewportRef.current;
+    const group = railGroupRef.current;
+    if (!viewport || !group) return;
+
+    const measure = () => {
+      const next = group.scrollWidth > viewport.clientWidth + 2;
+      setRailOverflows((prev) => (prev === next ? prev : next));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(group);
+    let alive = true;
+    document.fonts?.ready.then(() => {
+      if (alive) measure();
+    });
+
+    return () => {
+      alive = false;
+      observer.disconnect();
+    };
+  }, [categoryTabs]);
 
   // One pin, one scrub, one row cache. All blur writes happen in onUpdate.
   useEffect(() => {
@@ -514,21 +1096,35 @@ export function ReelIndex({
     if (filterKeyRef.current === filterKey) return;
     filterKeyRef.current = filterKey;
 
-    const contents = listRef.current?.querySelectorAll('[data-ri-content]');
-    if (!reduced && contents?.length) {
-      gsap.killTweensOf(contents);
-      gsap.fromTo(
-        contents,
-        { opacity: 0 },
-        {
-          opacity: 1,
-          duration: 0.18,
-          stagger: 0.006,
-          ease: 'power1.out',
-          clearProps: 'opacity',
-        },
-      );
-    }
+    const ctx = gsap.context(() => {
+      if (!reduced) {
+        gsap.fromTo(
+          '[data-ri-item]',
+          { opacity: 0, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.28,
+            stagger: 0.038,
+            ease: 'power3.out',
+            clearProps: 'opacity,transform',
+            overwrite: 'auto',
+          },
+        );
+      } else {
+        gsap.fromTo(
+          '[data-ri-item]',
+          { opacity: 0 },
+          {
+            opacity: 1,
+            duration: 0.14,
+            ease: 'power2.out',
+            clearProps: 'opacity',
+            overwrite: 'auto',
+          },
+        );
+      }
+    }, listRef);
 
     ScrollTrigger.refresh();
     const start = triggerRef.current?.start ?? 0;
@@ -537,14 +1133,29 @@ export function ReelIndex({
     } else {
       window.scrollTo(0, start);
     }
+
+    return () => {
+      exitTweenRef.current?.kill();
+      exitTweenRef.current = null;
+      ctx.revert();
+    };
   }, [filterKey, reduced]);
 
   const openTicket = (index: number) => {
     setClosingTicket(null);
-    setTicket({ slug: activeSlug, index, dir: 'init' });
+    setTicket({ slug: activeSlug, index, stepDelta: 0, seq: 0 });
   };
-  const moveTicket = useCallback((index: number, dir: 'prev' | 'next') => {
-    setTicket((prev) => (prev ? { ...prev, index, dir } : null));
+  const stepTicket = useCallback((nextIndex: number, delta: number) => {
+    setTicket((prev) =>
+      prev
+        ? {
+            ...prev,
+            index: nextIndex,
+            stepDelta: delta,
+            seq: prev.seq + 1,
+          }
+        : null,
+    );
   }, []);
   const closeTicket = useCallback(() => {
     if (ticketIndex >= 0) {
@@ -554,7 +1165,8 @@ export function ReelIndex({
           video: currentVideo,
           index: ticketIndex,
           total: videos.length,
-          dir: 'init',
+          stepDelta: 0,
+          seq: 0,
         });
       }
     }
@@ -571,7 +1183,7 @@ export function ReelIndex({
       }
       lastSurpriseRef.current = nextIndex;
       setClosingTicket(null);
-      setTicket({ slug: activeSlug, index: nextIndex, dir: 'init' });
+      setTicket({ slug: activeSlug, index: nextIndex, stepDelta: 0, seq: 0 });
     };
     window.addEventListener('dk:surprise-ticket', onSurprise);
     return () => window.removeEventListener('dk:surprise-ticket', onSurprise);
@@ -579,16 +1191,39 @@ export function ReelIndex({
 
   const pick = (next: Category | null) => {
     const nextKey = next?.slug ?? 'all';
-    if (nextKey === filterKeyRef.current) return;
-    const contents = listRef.current?.querySelectorAll('[data-ri-content]');
-    if (!reducedRef.current && contents?.length) {
-      gsap.killTweensOf(contents);
-      gsap.to(contents, {
+    if (nextKey === filterKeyRef.current) {
+      if (exitTweenRef.current) {
+        exitTweenRef.current.kill();
+        exitTweenRef.current = null;
+        const items = listRef.current?.querySelectorAll('[data-ri-item]');
+        if (items?.length) {
+          gsap.to(items, {
+            opacity: 1,
+            y: 0,
+            duration: 0.16,
+            ease: 'power3.out',
+            clearProps: 'opacity,transform',
+            overwrite: 'auto',
+          });
+        }
+      }
+      return;
+    }
+    exitTweenRef.current?.kill();
+    exitTweenRef.current = null;
+    const items = listRef.current?.querySelectorAll('[data-ri-item]');
+    if (!reducedRef.current && items?.length) {
+      exitTweenRef.current = gsap.to(items, {
         opacity: 0,
-        duration: 0.12,
-        stagger: 0.006,
-        ease: 'power1.in',
-        onComplete: () => onPickCategory(next),
+        y: -12,
+        duration: 0.16,
+        stagger: { amount: 0.08, from: 'start' },
+        ease: 'power3.out',
+        overwrite: 'auto',
+        onComplete: () => {
+          exitTweenRef.current = null;
+          onPickCategory(next);
+        },
       });
     } else {
       onPickCategory(next);
@@ -629,27 +1264,82 @@ export function ReelIndex({
         <div className="ri-header-main">
           <h2 className="ri-title">The Archive</h2>
           <span className="reel-mark ri-mark" aria-hidden="true" />
-          <nav className="ri-tabs" aria-label="Filter by Category">
-            {tabs.map((tab) => {
-              const isActive = activeSlug === tab.slug;
-              return (
-                <button
-                  key={tab.slug ?? 'all'}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => pick(tab.slug ? (categoryBySlug.get(tab.slug) ?? null) : null)}
-                  className="ri-tab"
-                >
-                  {tab.label}
-                  <span
-                    aria-hidden
-                    className={`ri-tab-indicator ${isActive ? tab.accent : 'bg-transparent'}`}
-                  />
-                </button>
-              );
-            })}
-          </nav>
+          <span className="ri-header-count">
+            SHOWING {shownCountLabel} {videos.length === 1 ? 'REEL' : 'REELS'}
+          </span>
         </div>
+
+        <nav className="ri-filter-rail" aria-label="Filter by Category">
+          <button
+            type="button"
+            aria-pressed={activeSlug === null}
+            onClick={() => pick(null)}
+            className="ri-tab ri-tab--all"
+            style={{ '--tab-accent': 'var(--color-bone)' } as CSSProperties}
+          >
+            <span>ALL</span>
+            <span className="ri-tab-count">{totalCountLabel}</span>
+            <span aria-hidden className="ri-tab-line" />
+          </button>
+
+          <span aria-hidden className="ri-rail-divider" />
+
+          <div
+            ref={railViewportRef}
+            className="ri-rail-viewport"
+            data-overflow={railOverflows ? 'true' : 'false'}
+          >
+            {railOverflows && (
+              <>
+                <span aria-hidden className="ri-rail-edge ri-rail-edge--left" />
+                <span aria-hidden className="ri-rail-edge ri-rail-edge--right" />
+              </>
+            )}
+            <div className="ri-rail-track">
+              <div ref={railGroupRef} className="ri-rail-group">
+                {categoryTabs.map((tab) => {
+                  const isActive = activeSlug === tab.slug;
+                  return (
+                    <button
+                      key={tab.slug}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => pick(categoryBySlug.get(tab.slug) ?? null)}
+                      className="ri-tab"
+                      style={{ '--tab-accent': tab.accent } as CSSProperties}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="ri-tab-count">{tab.count}</span>
+                      <span aria-hidden className="ri-tab-line" />
+                    </button>
+                  );
+                })}
+              </div>
+              {railOverflows && (
+                <div className="ri-rail-group" aria-hidden="true">
+                  {categoryTabs.map((tab) => {
+                    const isActive = activeSlug === tab.slug;
+                    return (
+                      <button
+                        key={`${tab.slug}-clone`}
+                        type="button"
+                        tabIndex={-1}
+                        aria-pressed={isActive}
+                        onClick={() => pick(categoryBySlug.get(tab.slug) ?? null)}
+                        className="ri-tab"
+                        style={{ '--tab-accent': tab.accent } as CSSProperties}
+                      >
+                        <span>{tab.label}</span>
+                        <span className="ri-tab-count">{tab.count}</span>
+                        <span aria-hidden className="ri-tab-line" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </nav>
       </header>
 
       <div ref={viewportRef} className="ri-viewport">
@@ -685,9 +1375,11 @@ export function ReelIndex({
         categoryIndexBySlug={categoryIndexBySlug}
         fallbackCategory={fallbackCategory}
         index={ticketIndex}
-        stepDir={ticketDir}
+        stepDelta={ticketStepDelta}
+        seq={ticketSeq}
         closing={closingTicket}
-        onIndex={moveTicket}
+        reduced={reduced}
+        onStep={stepTicket}
         onClose={closeTicket}
         onExitDone={finishCloseTicket}
       />

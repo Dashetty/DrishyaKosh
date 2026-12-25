@@ -93,6 +93,7 @@ function TicketFrameBase({
           href={watchHref}
           target="_blank"
           rel="noopener noreferrer"
+          draggable={false}
           className="ri-ticket-half ri-ticket-video duotone-paper"
           aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
         >

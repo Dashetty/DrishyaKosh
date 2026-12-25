@@ -167,8 +167,8 @@ test.describe('ReelIndex', () => {
   test('every tab renders titles and creators', async ({ page }) => {
     await openReelIndex(page);
     for (const [name, count] of [
-      ['01 DESIGN', 3],
-      ['03 CINEMA', 4],
+      [/^DESIGN\b/i, 3],
+      [/^CINEMA\b/i, 4],
     ] as const) {
       await page.getByRole('button', { name }).click();
       await expect(page.locator('.ri-row')).toHaveCount(count);
@@ -379,7 +379,7 @@ test.describe('ReelIndex', () => {
           border: plate.borderTopWidth,
           pad: plate.padding,
         },
-        shellFillsDialog: Math.abs(box(dlg).width - s.width),
+        shellCenteredInDialog: Math.abs(s.left + s.width / 2 - (box(dlg).left + box(dlg).width / 2)),
       };
     });
 
@@ -393,9 +393,9 @@ test.describe('ReelIndex', () => {
     expect(geom.mask).toContain('14px');
     expect(geom.composite).toContain('intersect');
 
-    // the old dark plate around the card is gone
+    // the old dark plate around the card is gone; dialog spans viewport for peeks
     expect(geom.plate).toEqual({ bg: 'rgba(0, 0, 0, 0)', border: '0px', pad: '0px' });
-    expect(geom.shellFillsDialog).toBeLessThan(1);
+    expect(geom.shellCenteredInDialog).toBeLessThan(2);
 
     // the opened ticket is a link to YouTube, not an in-site player
     await expect(dialog.locator('.ri-ticket-video')).toHaveAttribute('href', /youtube\.com\/watch/);
@@ -424,10 +424,10 @@ test.describe('ReelIndex', () => {
   }) => {
     await openReelIndex(page);
     const cases = [
-      { tab: '01 DESIGN', label: 'SPEAKER', code: 'DK-001', count: 3 },
-      { tab: '02 MUSIC', label: 'ARTIST', code: 'DK-004', count: 3 },
-      { tab: '03 CINEMA', label: 'DIRECTOR', code: 'DK-007', count: 4 },
-      { tab: '04 SHORT FILMS', label: 'CREATOR', code: 'DK-011', count: 2 },
+      { tab: /^DESIGN\b/i, label: 'SPEAKER', code: 'DK-001', count: 3 },
+      { tab: /^MUSIC\b/i, label: 'ARTIST', code: 'DK-004', count: 3 },
+      { tab: /^CINEMA\b/i, label: 'DIRECTOR', code: 'DK-007', count: 4 },
+      { tab: /^SHORT FILMS\b/i, label: 'CREATOR', code: 'DK-011', count: 2 },
     ];
 
     for (const c of cases) {
@@ -455,8 +455,97 @@ test.describe('ReelIndex', () => {
     }
   });
 
+  test('continuous track shows crumpled side cards, glides cleanly both ways, and zero ghosts', async ({
+    page,
+  }) => {
+    await openReelIndex(page);
+    await page.locator('.ri-row').first().click();
+    const dialog = page.locator('dialog[open]');
+    const counter = dialog.locator('.ri-nav-count');
+    const prevPeek = dialog.locator('[data-ticket-peek="prev"]');
+    const nextPeek = dialog.locator('[data-ticket-peek="next"]');
+    const centerCard = dialog.locator('[data-ticket-active] [data-slot-card]');
+    const track = dialog.locator('.ri-track');
+
+    await expect(dialog.locator('.ri-center-frame')).toHaveCount(0);
+    await expect(prevPeek).toBeVisible();
+    await expect(nextPeek).toBeVisible();
+    await expect(counter).toHaveText('01 / 12');
+    await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
+
+    // Right paper stub never overlaps the WATCH footer inside the ticket.
+    const stubBounds = await dialog.evaluate(() => {
+      const main = document.querySelector('.ri-ticket-paper .ri-take-main')!;
+      const foot = document.querySelector('.ri-ticket-paper .ri-take-foot')!;
+      return {
+        mainBottom: main.getBoundingClientRect().bottom,
+        footTop: foot.getBoundingClientRect().top,
+      };
+    });
+    expect(stubBounds.mainBottom).toBeLessThanOrEqual(stubBounds.footTop + 2);
+
+    // Center ticket stays completely straight; side cards hold folded-paper polygons.
+    await expect(centerCard).toHaveCSS('clip-path', 'none');
+    const nextClip = await nextPeek
+      .locator('[data-slot-card]')
+      .evaluate((el) => getComputedStyle(el).clipPath);
+    expect(nextClip).toContain('polygon');
+
+    // Clicking Prev arrow moves cleanly left from 01 / 12 to 12 / 12.
+    await dialog.locator('[data-dir="prev"]').click();
+    await expect(counter).toHaveText('12 / 12');
+    await expect(track).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/, {
+      timeout: 3_000,
+    });
+
+    // Clicking Next arrow returns cleanly right once to 01 / 12.
+    await dialog.locator('[data-dir="next"]').click();
+    await expect(counter).toHaveText('01 / 12');
+    await expect(track).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/, {
+      timeout: 3_000,
+    });
+
+    const nextBox = await nextPeek.boundingBox();
+    expect(nextBox).not.toBeNull();
+    await nextPeek.click({ position: { x: 40, y: (nextBox?.height ?? 160) / 2 } });
+    await expect(counter).toHaveText('02 / 12');
+    await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
+
+    await expect(track).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/, {
+      timeout: 3_000,
+    });
+
+    const prevBox = await prevPeek.boundingBox();
+    expect(prevBox).not.toBeNull();
+    await prevPeek.click({
+      position: { x: (prevBox?.width ?? 400) - 40, y: (prevBox?.height ?? 160) / 2 },
+    });
+    await expect(counter).toHaveText('01 / 12');
+    await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
+
   test.describe('reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
+
+    test('stepping ticket under reduced motion mounts no outgoing ghost and disables masks', async ({
+      page,
+    }) => {
+      await openReelIndex(page);
+      await page.locator('.ri-row').first().click();
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog.locator('.ri-nav-count')).toHaveText('01 / 12');
+      await expect(dialog.locator('[data-ticket-peek="next"] [data-slot-card]')).toHaveCSS(
+        'clip-path',
+        'none',
+      );
+
+      await dialog.locator('[data-dir="next"]').click();
+      await expect(dialog.locator('.ri-nav-count')).toHaveText('02 / 12');
+      await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
+    });
 
     test('keeps the pin and leaves rows sharp', async ({ page }) => {
       await openReelIndex(page);
