@@ -17,7 +17,9 @@ const getPositions = (page: Page) =>
   page.evaluate(() => {
     const hero = document.querySelector<HTMLElement>('[data-title-card]')!;
     const archive = document.querySelector<HTMLElement>('#section-carousel')!;
-    const heroTop = Math.round(hero.getBoundingClientRect().top + window.scrollY);
+    const rawTop = Math.round(hero.getBoundingClientRect().top + window.scrollY);
+    const rawSettled = hero.dataset.heroSettled ? Number(hero.dataset.heroSettled) : NaN;
+    const heroTop = Number.isFinite(rawSettled) && rawSettled >= rawTop ? Math.round(rawSettled) : rawTop;
     const archiveStart = Math.round(Number(archive.dataset.archiveStart));
     return {
       y: Math.round(window.scrollY),

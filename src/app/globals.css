@@ -121,6 +121,14 @@
   --font-hand: 'Litterbox ICG', cursive;
   --font-count: 'Brahmos', 'Unbounded', sans-serif;
   --font-deva: 'Brahmos Devanagari', 'Noto Sans Devanagari', sans-serif;
+
+  /* Shared motion tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-fast: 180ms;
+  --dur-base: 240ms;
+  --dur-modal: 260ms;
 }
 
 html {
@@ -214,7 +222,6 @@ summary,
 }
 
 .aperture-cue {
-  --cue-progress: 0;
   display: inline-flex;
   flex-direction: column;
   gap: 7px;
@@ -282,11 +289,17 @@ summary,
   background: var(--color-amber);
   transform-origin: left center;
   transform: scaleX(var(--seg-fill, 0));
-  transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 110ms var(--ease-out);
 }
 
 .aperture-cue[data-state='release'] .aperture-cue-seg-fill {
   background: var(--color-bone);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aperture-cue-seg-fill {
+    transition: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -352,20 +365,344 @@ html.projector-hold-native {
 
 /* Landing ground texture — the red is a printed surface, not a flat fill.
    One grey turbulence tile at 200px, mixed at soft light so the ground keeps
-   its hue and only its exposure moves. The intercept is set below mid so the
-   layer neither lightens nor darkens the ground on average; it only adds
-   tooth. */
-.prelude::before {
-  content: '';
+   its hue and only its exposure moves. */
+.prelude {
+  position: relative;
+}
+
+.prelude-sticky {
+  min-height: 100svh;
+  width: 100%;
+  contain: layout style paint;
+}
+
+/* Full-height panoramic vintage theater interior — sweeps in from right to
+   left on scroll with living tungsten lamp flicker and 35mm projector beam */
+.prelude-pano-wrap {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+
+.prelude-pano-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.prelude-pano-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  opacity: 0.56;
+  filter: contrast(1.06) brightness(0.88);
+}
+
+@keyframes prelude-lamp-flicker {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  18% {
+    opacity: 0.88;
+  }
+  21% {
+    opacity: 0.52;
+  }
+  25% {
+    opacity: 0.84;
+  }
+  58% {
+    opacity: 0.72;
+  }
+  62% {
+    opacity: 0.94;
+  }
+  65% {
+    opacity: 0.58;
+  }
+  82% {
+    opacity: 0.82;
+  }
+}
+
+@keyframes prelude-beam-pulse {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: rotate(-16deg) scaleY(0.98);
+  }
+  35% {
+    opacity: 0.56;
+    transform: rotate(-16deg) scaleY(1.02);
+  }
+  39% {
+    opacity: 0.28;
+    transform: rotate(-16deg) scaleY(0.99);
+  }
+  44% {
+    opacity: 0.52;
+    transform: rotate(-16deg) scaleY(1.01);
+  }
+  75% {
+    opacity: 0.42;
+    transform: rotate(-16deg) scaleY(1);
+  }
+}
+
+.prelude-lamp-glow {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle,
+    oklch(82% 0.14 78deg / 42%) 0%,
+    oklch(74% 0.14 60deg / 16%) 45%,
+    transparent 74%
+  );
+  animation: prelude-lamp-flicker 5.6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.prelude-lamp-sconce-l {
+  left: 11%;
+  top: 28%;
+  width: 14%;
+  aspect-ratio: 1;
+  animation-delay: -0.9s;
+}
+
+.prelude-lamp-sconce-r {
+  left: 29%;
+  top: 28%;
+  width: 14%;
+  aspect-ratio: 1;
+  animation-delay: -2.4s;
+}
+
+.prelude-lamp-counter {
+  left: 41%;
+  top: 27%;
+  width: 24%;
+  height: 28%;
+  animation-duration: 6.8s;
+  animation-delay: -1.6s;
+}
+
+.prelude-beam-shimmer {
+  position: absolute;
+  left: 78%;
+  top: 8%;
+  width: 24%;
+  height: 26%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    90deg,
+    oklch(84% 0.13 78deg / 48%) 0%,
+    oklch(78% 0.12 72deg / 16%) 55%,
+    transparent 100%
+  );
+  clip-path: polygon(0% 42%, 100% 0%, 100% 100%, 0% 58%);
+  transform-origin: left center;
+  animation: prelude-beam-pulse 4.4s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.prelude[data-prelude-visible='0'] .prelude-lamp-glow,
+.prelude[data-prelude-visible='0'] .prelude-beam-shimmer,
+.projector-hold .prelude-lamp-glow,
+.projector-hold .prelude-beam-shimmer {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prelude-lamp-glow,
+  .prelude-beam-shimmer {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+.prelude-pano-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      oklch(16% 0.044 14deg / 52%) 0%,
+      oklch(16% 0.044 14deg / 18%) 44%,
+      oklch(15.2% 0.036 14deg / 62%) 100%
+    ),
+    radial-gradient(
+      ellipse 72% 58% at 50% 52%,
+      oklch(15.2% 0.036 14deg / 16%) 0%,
+      oklch(15.2% 0.036 14deg / 68%) 100%
+    );
+}
+
+.prelude-tooth {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   pointer-events: none;
   mix-blend-mode: soft-light;
   opacity: var(--tex-strength, 0.44);
   background-repeat: repeat;
   background-size: 384px 384px;
   background-image: url('/textures/paper-tooth.webp');
+}
+
+.prelude-story-copy {
+  text-shadow: 0 4px 28px oklch(8% 0.02 14deg / 72%);
+}
+
+.prelude-word {
+  display: inline-block;
+}
+
+.prelude-h-track {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.prelude-panel,
+.prelude-story-panel {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.prelude-cue-line {
+  display: block;
+  width: 2.25rem;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-bone-dim) 55%, transparent);
+}
+
+.prelude-sprocket-rail {
+  position: absolute;
+  left: clamp(1.5rem, 4vw, 3rem);
+  right: clamp(1.5rem, 4vw, 3rem);
+  bottom: 1.4rem;
+  z-index: 12;
+  height: 2px;
+  pointer-events: none;
+}
+
+.prelude-sprocket-track {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--color-bone) 18%, transparent) 0 10px,
+    transparent 10px 20px
+  );
+}
+
+.prelude-sprocket-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-amber) 72%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .prelude {
+    min-height: 235svh;
+  }
+
+  .prelude-sticky {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+
+  .prelude-pano-wrap {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0.2;
+  }
+
+  .prelude-pano-stage {
+    width: 175%;
+    max-width: none;
+  }
+
+  .prelude-pano-img {
+    object-position: left center;
+    opacity: 0.6;
+  }
+
+  .prelude-h-track {
+    flex-direction: row;
+    width: 300%;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .prelude-panel,
+  .prelude-story-panel {
+    width: 33.3333%;
+    height: 100%;
+  }
+}
+
+/* 6-strip 35mm cinema-roll curtain raiser (Archive button shortcut) */
+.archive-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.archive-curtain.is-active {
+  visibility: visible;
+}
+
+.archive-curtain-strip {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #1b0609 0%, #2c0b10 50%, #180507 100%);
+  border-left: 1px solid oklch(77.5% 0.13 78deg / 22%);
+  border-right: 1px solid oklch(90.5% 0.012 55deg / 10%);
+  transform: translateY(105%);
+  will-change: transform;
+}
+
+.archive-curtain-strip::before,
+.archive-curtain-strip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: repeating-linear-gradient(
+    180deg,
+    oklch(77.5% 0.13 78deg / 32%) 0 7px,
+    transparent 7px 18px
+  );
+}
+
+.archive-curtain-strip::before {
+  left: 6px;
+}
+
+.archive-curtain-strip::after {
+  right: 6px;
 }
 
 .footer-stock::before {
@@ -387,10 +724,12 @@ html.projector-hold-native {
    but a slow hover zoom keeps the print alive) */
 .portrait-grade {
   filter: grayscale(1) sepia(0.36) contrast(1.04) brightness(0.84) saturate(0.95);
-  transition: transform 0.8s cubic-bezier(0.2, 0.6, 0.2, 1);
+  transition: transform 280ms var(--ease-out);
 }
-.portrait-grade:hover {
-  transform: scale(1.015);
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .portrait-grade:hover {
+    transform: scale(1.015);
+  }
 }
 
 /* Ticket-stub notches on the WATCH button */
@@ -482,7 +821,7 @@ html.intro-pending [data-intro-overlay] {
   -webkit-mask-image: url('/loader/mark-chest.svg');
   mask-image: url('/loader/mark-chest.svg');
   background-color: var(--color-bone);
-  animation: loader-develop 0.85s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: loader-develop 0.85s var(--ease-out) both;
 }
 /* a print developing: revealed bottom → top */
 @keyframes loader-develop {
@@ -630,7 +969,7 @@ html.intro-pending [data-intro-overlay] {
   cursor: pointer;
   transition:
     color 0.2s ease,
-    scale 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    scale 180ms var(--ease-out);
 }
 .loader-skip:hover {
   color: var(--color-amber);
@@ -689,9 +1028,9 @@ dialog::backdrop {
     translate: 0 22px;
     scale: 0.975;
     transition:
-      opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1),
-      translate 0.26s cubic-bezier(0.23, 1, 0.32, 1),
-      scale 0.26s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.22s var(--ease-out),
+      translate 0.26s var(--ease-out),
+      scale 0.26s var(--ease-out),
       display 0.22s allow-discrete,
       overlay 0.22s allow-discrete;
   }
@@ -711,7 +1050,7 @@ dialog::backdrop {
 
   dialog::backdrop {
     transition:
-      opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.22s var(--ease-out),
       display 0.22s allow-discrete,
       overlay 0.22s allow-discrete;
   }
@@ -729,7 +1068,7 @@ dialog::backdrop {
   dialog {
     opacity: 0;
     transition:
-      opacity 0.12s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.12s var(--ease-out),
       display 0.12s allow-discrete,
       overlay 0.12s allow-discrete;
   }
@@ -744,7 +1083,7 @@ dialog::backdrop {
 
   dialog::backdrop {
     transition:
-      opacity 0.12s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.12s var(--ease-out),
       display 0.12s allow-discrete,
       overlay 0.12s allow-discrete;
   }
@@ -808,12 +1147,203 @@ dialog::backdrop {
 --------------------------------------------------------------------------- */
 
 .cinema-hero {
+  position: relative;
+  min-height: 215svh;
+  width: 100%;
+  background: #24090e;
+}
+
+.cinema-hero-stage {
+  position: sticky;
+  top: 0;
   display: grid;
   place-items: center;
-  min-height: 100svh;
+  height: 100svh;
   width: 100%;
+  overflow: clip;
+  contain: layout style paint;
+  background: #24090e;
+}
+
+/* Continues Panel 3's raised oxblood ground (#24090e -> #3b0f16 + paper tooth)
+   behind the closed projector crest so the vertical handoff stays seamless. */
+.cinema-portal-ground {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #24090e 0%, var(--color-landing) 100%);
+}
+
+.cinema-portal-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: var(--tex-strength, 0.44);
+  background-repeat: repeat;
+  background-size: 384px 384px;
+  background-image: url('/textures/paper-tooth.webp');
+}
+
+.cinema-aperture-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   overflow: hidden;
   background: var(--color-ink);
+  clip-path: circle(0 at 50% 50%);
+  will-change: clip-path;
+}
+
+.cinema-portal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 3vh, 2.25rem) clamp(1.25rem, 4vw, 3.5rem);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cinema-portal-rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-bone-dim);
+  will-change: opacity;
+}
+
+.cinema-portal-rule-top {
+  border-top: 1px solid color-mix(in oklab, var(--color-bone) 16%, transparent);
+  padding-top: 0.75rem;
+}
+
+.cinema-portal-rule-bottom {
+  border-bottom: 1px solid color-mix(in oklab, var(--color-bone) 16%, transparent);
+  padding-bottom: 0.75rem;
+}
+
+.cinema-portal-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(0.85rem, 3vw, 3rem);
+  width: 100%;
+}
+
+.cinema-portal-word {
+  font-size: clamp(1.5rem, 5.8vw, 5.8rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-bone);
+  text-shadow: 0 8px 32px oklch(8% 0.02 14deg / 45%);
+  will-change: transform, opacity;
+}
+
+.cinema-portal-left {
+  justify-self: end;
+}
+
+.cinema-portal-right {
+  justify-self: start;
+}
+
+.cinema-portal-iris {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(6.5rem, 13.5vw, 12.2rem);
+  height: clamp(6.5rem, 13.5vw, 12.2rem);
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+
+.cinema-portal-crest-plate {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle, #2a0a0f 0%, var(--color-ink) 100%);
+  box-shadow:
+    0 0 0 6px oklch(15.2% 0.036 14deg / 52%),
+    0 18px 46px oklch(6% 0.015 14deg / 68%);
+}
+
+.cinema-portal-mark {
+  position: relative;
+  z-index: 2;
+  width: 58%;
+  height: 58%;
+  background-color: var(--color-bone);
+  -webkit-mask-image: url('/mark-treasure.png');
+  mask-image: url('/mark-treasure.png');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  will-change: transform, opacity;
+}
+
+.cinema-portal-iris-ring {
+  position: absolute;
+  inset: -4px;
+  z-index: 3;
+  border: 1.5px solid oklch(79.1% 0.134 79.5deg / 82%);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px oklch(15.2% 0.036 14deg / 55%),
+    0 0 32px oklch(77.5% 0.13 78deg / 24%);
+}
+
+.cinema-portal-iris-ring::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed oklch(79.1% 0.134 79.5deg / 48%);
+  border-radius: 999px;
+}
+
+.cinema-portal-iris-burn {
+  position: absolute;
+  inset: -12px;
+  z-index: 4;
+  border-radius: 999px;
+  border: 4px solid oklch(77.5% 0.13 78deg / 85%);
+  box-shadow:
+    0 0 36px oklch(77.5% 0.13 78deg / 65%),
+    inset 0 0 22px oklch(66.5% 0.165 25deg / 55%);
+  opacity: 0;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-hero {
+    min-height: 100svh;
+    background: var(--color-ink);
+  }
+
+  .cinema-hero-stage {
+    position: relative;
+    height: auto;
+    min-height: 100svh;
+    background: var(--color-ink);
+  }
+
+  .cinema-aperture-clip {
+    clip-path: none;
+    will-change: auto;
+  }
 }
 
 .cinema-bg {
@@ -1045,15 +1575,6 @@ dialog::backdrop {
   text-shadow: 0 4px 20px oklch(6% 0.02 14deg / 85%);
 }
 
-.cinema-meta {
-  margin: 0;
-  font-size: 0.66rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--color-hand-mark);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (max-width: 48rem) {
   .cinema-stamp {
     top: -1.75rem;
@@ -1229,7 +1750,13 @@ dialog::backdrop {
   color: var(--color-bone);
   text-decoration: none;
   cursor: pointer;
-  transition: color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition:
+    color var(--dur-fast) ease,
+    scale var(--dur-press) var(--ease-out);
+}
+
+.mq-info-link:active {
+  scale: 0.97;
 }
 
 .mq-info-link:focus-visible {
@@ -1329,6 +1856,15 @@ dialog::backdrop {
   pointer-events: none;
   mix-blend-mode: color-dodge;
   opacity: 0.24;
+  overflow: hidden;
+}
+
+.mq-bulb-wave::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  left: -100%;
+  width: 200%;
   background: linear-gradient(
     90deg,
     transparent 0%,
@@ -1337,7 +1873,7 @@ dialog::backdrop {
     transparent 68%,
     transparent 100%
   );
-  background-size: 200% 100%;
+  will-change: transform;
   animation: mq-bulb-wave 4.2s linear infinite;
 }
 
@@ -1347,15 +1883,18 @@ dialog::backdrop {
 
 .mq-bulb-wave--bottom {
   top: 44.8%;
+}
+
+.mq-bulb-wave--bottom::before {
   animation-direction: reverse;
 }
 
 @keyframes mq-bulb-wave {
   from {
-    background-position-x: 100%;
+    transform: translate3d(0%, 0, 0);
   }
   to {
-    background-position-x: -100%;
+    transform: translate3d(50%, 0, 0);
   }
 }
 
@@ -1524,11 +2063,11 @@ dialog::backdrop {
   text-transform: uppercase;
   mix-blend-mode: multiply;
   filter: drop-shadow(0 1.5px 1.2px oklch(15.2% 0.036 14deg / 30%));
-  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 160ms var(--ease-out);
   user-select: none;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .mq-tile:hover {
     transform: translateY(-1.5px) rotate(0deg) scale(1.06) !important;
   }
@@ -1671,6 +2210,7 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .mq-bulb-breath,
   .mq-bulb-wave,
+  .mq-bulb-wave::before,
   .mq-fluorescent-fault,
   .mq-track--fault {
     animation: none;
@@ -1685,8 +2225,11 @@ dialog::backdrop {
     opacity: 0;
   }
 
-  .mq-tile,
-  .mq-info-link {
+  .mq-tile {
     transition: none;
+  }
+
+  .mq-info-link:active {
+    scale: 1;
   }
 }

@@ -53,7 +53,10 @@ const settleHero = (page: Page) =>
 const scrollToHero = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('[data-title-card]') as HTMLElement;
-    const top = root.getBoundingClientRect().top + window.scrollY;
+    const rawSettled = root.dataset.heroSettled ? Number(root.dataset.heroSettled) : NaN;
+    const top = Number.isFinite(rawSettled)
+      ? rawSettled
+      : root.getBoundingClientRect().top + window.scrollY;
     window.scrollTo(0, top);
   });
 
@@ -94,8 +97,59 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
     expect(settled.sub.opacity).toBe(1);
     expect(settled.medallion.opacity).toBe(1);
     expect(settled.tagline.opacity).toBe(1);
-    expect(Math.abs(settled.sectionTop)).toBeLessThan(2);
+    const stageTop = await page.evaluate(() => {
+      const stage = document.querySelector<HTMLElement>('.cinema-hero-stage');
+      return stage ? +stage.getBoundingClientRect().top.toFixed(1) : -999;
+    });
+    expect(Math.abs(stageTop)).toBeLessThan(2);
     expect(gsapWarnings).toEqual([]);
+  });
+
+  test('opening portal frames WELCOME [aperture] TO at heroTop and parts cleanly by heroSettled', async ({
+    page,
+  }) => {
+    await gotoHome(page, BASE_URL);
+
+    const stops = await page.evaluate(() => {
+      const root = document.querySelector<HTMLElement>('[data-title-card]')!;
+      const heroTop = Math.round(root.getBoundingClientRect().top + window.scrollY);
+      const heroSettled = Math.round(Number(root.dataset.heroSettled));
+      return { heroTop, heroSettled };
+    });
+    expect(stops.heroSettled).toBeGreaterThan(stops.heroTop + 200);
+
+    // At heroTop (portal resting frame), WELCOME and TO are visible and the
+    // projection screen is masked to the circular aperture.
+    await scrollToY(page, stops.heroTop);
+    const atPortal = await settleOn(
+      () =>
+        page.evaluate(() => {
+          const left = document.querySelector<HTMLElement>('[data-portal-left]');
+          const right = document.querySelector<HTMLElement>('[data-portal-right]');
+          const clip = document.querySelector<HTMLElement>('[data-portal-clip]');
+          return {
+            leftOpacity: left ? parseFloat(getComputedStyle(left).opacity) : -1,
+            rightOpacity: right ? parseFloat(getComputedStyle(right).opacity) : -1,
+            clipPath: clip ? getComputedStyle(clip).clipPath : 'none',
+          };
+        }),
+      (s) => s.leftOpacity > 0.9 && s.rightOpacity > 0.9 && s.clipPath.startsWith('circle('),
+    );
+    expect(atPortal.leftOpacity).toBeGreaterThan(0.9);
+    expect(atPortal.rightOpacity).toBeGreaterThan(0.9);
+    expect(atPortal.clipPath.startsWith('circle(')).toBe(true);
+
+    // At heroSettled, WELCOME and TO have parted away and all 5 Title Card
+    // lockup elements are fully settled.
+    await scrollToY(page, stops.heroSettled);
+    await settleHero(page);
+    const atSettled = await page.evaluate(() => {
+      const overlay = document.querySelector<HTMLElement>('[data-portal-overlay]');
+      return {
+        overlayOpacity: overlay ? parseFloat(getComputedStyle(overlay).opacity) : -1,
+      };
+    });
+    expect(atSettled.overlayOpacity).toBeLessThan(0.05);
   });
 
   test('seamless flow below Prelude with no stuck cover overlap', async ({ page }) => {
@@ -164,8 +218,10 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
     // Passing further down gently drifts the background scale.
     await page.evaluate(() => {
       const root = document.querySelector('[data-title-card]') as HTMLElement;
-      const top = root.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top + root.offsetHeight * 0.65);
+      const settled = root.dataset.heroSettled
+        ? Number(root.dataset.heroSettled)
+        : root.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, settled + window.innerHeight * 0.45);
     });
     const moved = await settleOn(
       () => heroState(page),

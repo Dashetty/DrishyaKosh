@@ -36,21 +36,45 @@ function normalizeWheelDelta(e: WheelEvent): number {
 }
 
 function getSectionStops() {
+  const preludeEl = document.querySelector<HTMLElement>('#prelude');
   const hero = document.querySelector<HTMLElement>('[data-title-card]');
   const archive = document.querySelector<HTMLElement>('#section-carousel');
   const heroTop = hero
     ? Math.round(hero.getBoundingClientRect().top + window.scrollY)
     : window.innerHeight;
+  const rawHeroSettled = hero?.dataset.heroSettled ? Number(hero.dataset.heroSettled) : NaN;
+  const heroSettled =
+    Number.isFinite(rawHeroSettled) && rawHeroSettled >= heroTop
+      ? Math.round(rawHeroSettled)
+      : heroTop;
+
+  let preludeStops: number[] = [0];
+  if (preludeEl?.dataset.preludeStops) {
+    try {
+      const parsed = JSON.parse(preludeEl.dataset.preludeStops) as unknown;
+      if (Array.isArray(parsed) && parsed.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+        preludeStops = parsed as number[];
+      }
+    } catch {
+      preludeStops = [0];
+    }
+  }
 
   const rawPinStart = archive?.dataset.archiveStart ? Number(archive.dataset.archiveStart) : NaN;
   const archiveTop =
-    Number.isFinite(rawPinStart) && rawPinStart > heroTop
+    Number.isFinite(rawPinStart) && rawPinStart > heroSettled
       ? Math.round(rawPinStart)
       : archive
         ? Math.round(archive.getBoundingClientRect().top + window.scrollY)
-        : heroTop + window.innerHeight;
+        : heroSettled + window.innerHeight;
 
-  return { prelude: 0, hero: heroTop, archive: archiveTop };
+  const carouselStops = [
+    ...preludeStops,
+    ...(heroSettled > heroTop + 40 ? [heroTop] : []),
+    heroSettled,
+  ].filter((v, i, arr) => i === 0 || v > arr[i - 1] + 24);
+
+  return { prelude: 0, heroTop, hero: heroSettled, archive: archiveTop, carouselStops };
 }
 
 function isScrollBlocked(target: EventTarget | null): boolean {
@@ -79,6 +103,16 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     gsap.ticker.add(raf);
     gsap.ticker.lagSmoothing(0);
 
+    // Cache section stops so onScroll never forces a per-frame layout reflow
+    // (getBoundingClientRect + JSON.parse) at 60-120fps.
+    let cachedStops = getSectionStops();
+    const refreshStops = () => {
+      cachedStops = getSectionStops();
+    };
+    ScrollTrigger.addEventListener('refresh', refreshStops);
+    window.addEventListener('resize', refreshStops, { passive: true });
+    window.addEventListener('dk:category-change', refreshStops);
+
     // State for magnetic section detents (Prelude <-> Hero <-> Archive start)
     // and upward boundary resistance at the top of the pinned Archive (DK-001).
     let inArchiveZone = false;
@@ -105,7 +139,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       }
     };
 
-    const scheduleCueIdle = (ms = 1100, resetBoundary = true) => {
+    const scheduleCueIdle = (ms = 1800, resetBoundary = true) => {
       clearCueIdle();
       cueIdleTimer = window.setTimeout(() => {
         cueIdleTimer = null;
@@ -135,7 +169,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         const now = performance.now();
         if (now < lockUntil || now - lastUserInputAt > 1800) return;
 
-        const { prelude, hero, archive } = getSectionStops();
+        const { prelude, hero, archive, carouselStops } = cachedStops;
         const y = instance.scroll;
         // Only apply magnetic stops in the Prelude <-> Hero <-> Archive-start zone.
         // Continuous smooth scrolling inside the Archive list and Footer stays untouched.
@@ -147,16 +181,26 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           return;
         }
 
-        const nearHero = Math.abs(y - hero) <= 4;
-        if (nearHero) return;
+        const nearAnyStop = carouselStops.some((stop) => Math.abs(y - stop) <= 6);
+        if (nearAnyStop) return;
 
         let dest: number;
         if (y < hero) {
-          const span = Math.max(1, hero - prelude);
-          const ratio = (y - prelude) / span;
-          if (lastUserDir > 0) dest = ratio > 0.42 ? hero : prelude;
-          else if (lastUserDir < 0) dest = ratio < 0.58 ? prelude : hero;
-          else dest = ratio >= 0.5 ? hero : prelude;
+          // Find nearest magnetic carousel stop in the user's travel direction
+          let prevStop = carouselStops[0] ?? 0;
+          let nextStop = hero;
+          for (const stop of carouselStops) {
+            if (stop <= y) prevStop = stop;
+            if (stop > y) {
+              nextStop = stop;
+              break;
+            }
+          }
+          const span = Math.max(1, nextStop - prevStop);
+          const ratio = (y - prevStop) / span;
+          if (lastUserDir > 0) dest = ratio > 0.25 ? nextStop : prevStop;
+          else if (lastUserDir < 0) dest = ratio < 0.75 ? prevStop : nextStop;
+          else dest = ratio >= 0.5 ? nextStop : prevStop;
         } else {
           const span = Math.max(1, archive - hero);
           const ratio = (y - hero) / span;
@@ -166,13 +210,13 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         }
 
         if (Math.abs(dest - y) > 4) {
-          snapTo(dest, dest > y ? 1 : -1, 0.72);
+          snapTo(dest, dest > y ? 1 : -1, 0.85);
         }
       }, SETTLE_DEBOUNCE_MS);
     };
 
     const onScroll = () => {
-      const { archive } = getSectionStops();
+      const { archive } = cachedStops;
       const y = instance.scroll;
       if (y >= archive - 4) {
         inArchiveZone = true;
@@ -206,7 +250,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         lockDir = 0;
       }
 
-      const { hero, archive } = getSectionStops();
+      const { heroTop, hero, archive, carouselStops } = cachedStops;
       const y = instance.scroll;
       if (y >= archive - 4) {
         inArchiveZone = true;
@@ -233,7 +277,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
               });
             }
             emitScrollCue('catch', 0.25, 1);
-            scheduleCueIdle(1100, true);
+            scheduleCueIdle(1800, true);
             return;
           }
 
@@ -252,7 +296,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
             snapTo(hero, -1, 0.82);
           } else {
             emitScrollCue('catch', progress, step);
-            scheduleCueIdle(1100, true);
+            scheduleCueIdle(1800, true);
           }
           return;
         }
@@ -267,13 +311,42 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
         return;
       }
 
-      // 2. Single downward flick from Prelude: land squarely on the Hero instead
-      //    of skipping straight past it into the Archive.
-      if (dir > 0 && y < hero - 24 && projected > hero + 24) {
+      // 2. Massive single downward flick from Prelude or portal: glide
+      //    deliberately through the opening iris and land squarely on the
+      //    settled Hero instead of skipping straight past it into the Archive.
+      if (dir > 0 && y < hero - 24 && (dy >= 1500 || projected > heroTop + 260)) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        snapTo(hero, 1, 0.82);
+        snapTo(hero, 1, 1.15);
         return;
+      }
+
+      // 2b. One-slide-at-a-time magnetic carousel stepping across Prelude
+      //     Panels 1 -> 2 -> 3 -> Option A Portal -> Title Card (and back up).
+      if (carouselStops.length > 2 && y <= hero + 24 && Math.abs(dy) >= 35) {
+        if (dir > 0 && y < hero - 16) {
+          const next = carouselStops.find((stop) => stop > y + 24);
+          if (next !== undefined) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            snapTo(next, 1, 0.92);
+            return;
+          }
+        } else if (dir < 0 && y > 16) {
+          let prev: number | undefined;
+          for (let i = carouselStops.length - 1; i >= 0; i -= 1) {
+            if (carouselStops[i] < y - 24) {
+              prev = carouselStops[i];
+              break;
+            }
+          }
+          if (prev !== undefined) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            snapTo(prev, -1, 0.92);
+            return;
+          }
+        }
       }
 
       // 3. Single downward flick from Hero: land cleanly on the Archive header
@@ -312,7 +385,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       if (Math.abs(dy) < 16) return;
       lastUserInputAt = performance.now();
       lastUserDir = dy > 0 ? 1 : -1;
-      const { archive } = getSectionStops();
+      const { archive } = cachedStops;
       if (instance.scroll < archive - 4) {
         scheduleSectionSettle();
       }
@@ -329,6 +402,9 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       clearSettle();
       clearCueIdle();
       emitScrollCue('idle', 0);
+      ScrollTrigger.removeEventListener('refresh', refreshStops);
+      window.removeEventListener('resize', refreshStops);
+      window.removeEventListener('dk:category-change', refreshStops);
       window.removeEventListener('wheel', onWheel, { capture: true });
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);

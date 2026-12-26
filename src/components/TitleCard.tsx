@@ -20,13 +20,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
  * - Server markup paints the resting pre-reveal opacity so nothing flashes
  *   before the visitor scrolls past "WELCOME TO".
  */
-export function TitleCard({
-  reelCount = 12,
-  categoryCount = 4,
-}: {
-  reelCount?: number;
-  categoryCount?: number;
-}) {
+export function TitleCard() {
   const rootRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
@@ -59,11 +53,21 @@ export function TitleCard({
     const root = rootRef.current;
     if (!root) return;
 
+    const publishHeroSettled = () => {
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      const travel = reduced ? 0 : Math.max(0, root.offsetHeight - window.innerHeight);
+      root.dataset.heroSettled = String(Math.round(top + travel));
+    };
+
     if (reduced) {
-      gsap.set(root.querySelectorAll('[data-hero-reveal], [data-hero-media]'), {
+      publishHeroSettled();
+      gsap.set(root.querySelectorAll('[data-hero-reveal], [data-hero-media], [data-portal-clip]'), {
         clearProps: 'all',
       });
-      return;
+      window.addEventListener('resize', publishHeroSettled, { passive: true });
+      return () => {
+        window.removeEventListener('resize', publishHeroSettled);
+      };
     }
 
     gsap.registerPlugin(ScrollTrigger);
@@ -75,25 +79,107 @@ export function TitleCard({
       const medallion = root.querySelector<HTMLElement>('[data-hero-medallion]');
       const tagline = root.querySelector<HTMLElement>('[data-hero-tagline]');
       const media = root.querySelector<HTMLElement>('[data-hero-media]');
-      if (!wordmark || !stamp || !sub || !medallion || !tagline || !media) return;
+      const clip = root.querySelector<HTMLElement>('[data-portal-clip]');
+      const leftWord = root.querySelector<HTMLElement>('[data-portal-left]');
+      const rightWord = root.querySelector<HTMLElement>('[data-portal-right]');
+      const iris = root.querySelector<HTMLElement>('[data-portal-iris]');
+      const crestMark = root.querySelector<HTMLElement>('[data-portal-mark]');
+      const burn = root.querySelector<HTMLElement>('[data-portal-burn]');
+      const portalRules = root.querySelectorAll<HTMLElement>('[data-portal-rule]');
+      const portalOverlay = root.querySelector<HTMLElement>('[data-portal-overlay]');
+      if (!wordmark || !stamp || !sub || !medallion || !tagline || !media || !clip) return;
 
-      // Scrubbed arrival: completes by the time the Hero fills the viewport.
+      publishHeroSettled();
+
+      // Scrubbed opening portal (Option A): WELCOME [closed DrishyaKosh crest] TO
+      // holds closed at rest, then expands the circular projector iris to reveal
+      // the looping film montage and Movie Title Card lockup.
       const compose = gsap.timeline({
         scrollTrigger: {
           trigger: root,
-          start: 'top 85%',
-          end: 'top 15%',
-          scrub: 0.65,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.55,
           invalidateOnRefresh: true,
+          onRefresh: publishHeroSettled,
         },
       });
+
+      if (leftWord) {
+        compose.fromTo(
+          leftWord,
+          { xPercent: 0, opacity: 1 },
+          { xPercent: -125, opacity: 0, duration: 0.42, ease: 'power2.in' },
+          0.06,
+        );
+      }
+
+      if (rightWord) {
+        compose.fromTo(
+          rightWord,
+          { xPercent: 0, opacity: 1 },
+          { xPercent: 125, opacity: 0, duration: 0.42, ease: 'power2.in' },
+          0.06,
+        );
+      }
+
+      if (portalRules.length) {
+        compose.fromTo(
+          portalRules,
+          { opacity: 1 },
+          { opacity: 0, duration: 0.28, ease: 'power2.in' },
+          0.06,
+        );
+      }
+
+      if (crestMark) {
+        compose.fromTo(
+          crestMark,
+          { scale: 1, opacity: 1 },
+          { scale: 1.35, opacity: 0, duration: 0.16, ease: 'power2.in' },
+          0.06,
+        );
+      }
+
+      compose.fromTo(
+        clip,
+        { clipPath: 'circle(0vmax at 50% 50%)' },
+        { clipPath: 'circle(84vmax at 50% 50%)', duration: 0.5, ease: 'power2.inOut' },
+        0.08,
+      );
+
+      if (iris) {
+        compose.fromTo(
+          iris,
+          { scale: 1, opacity: 1 },
+          { scale: 11, opacity: 0, duration: 0.5, ease: 'power2.inOut' },
+          0.08,
+        );
+      }
+
+      if (burn) {
+        compose
+          .fromTo(burn, { opacity: 0 }, { opacity: 0.88, duration: 0.14, ease: 'power2.out' }, 0.12)
+          .to(burn, { opacity: 0, duration: 0.24, ease: 'power2.in' }, 0.28);
+      }
+
+      if (portalOverlay) {
+        compose.to(portalOverlay, { autoAlpha: 0, duration: 0.06, ease: 'none' }, 0.52);
+      }
 
       compose
         .fromTo(
           wordmark,
-          { opacity: 0, y: 24 },
-          { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', immediateRender: false },
-          0,
+          { opacity: 0, y: 26, scale: 0.96 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.26,
+            ease: 'power2.out',
+            immediateRender: false,
+          },
+          0.46,
         )
         .fromTo(
           stamp,
@@ -102,37 +188,39 @@ export function TitleCard({
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: 0.35,
+            duration: 0.22,
             ease: 'power2.out',
             immediateRender: false,
           },
-          0.18,
+          0.54,
         )
         .fromTo(
           sub,
           { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.38, ease: 'power2.out', immediateRender: false },
-          0.26,
+          { opacity: 1, y: 0, duration: 0.22, ease: 'power2.out', immediateRender: false },
+          0.6,
         )
         .fromTo(
           medallion,
           { opacity: 0, scale: 0.94 },
-          { opacity: 1, scale: 1, duration: 0.4, ease: 'power2.out', immediateRender: false },
-          0.36,
+          { opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out', immediateRender: false },
+          0.66,
         )
         .fromTo(
           tagline,
           { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.38, ease: 'power2.out', immediateRender: false },
-          0.48,
-        );
+          { opacity: 1, y: 0, duration: 0.18, ease: 'power2.out', immediateRender: false },
+          0.72,
+        )
+        // Quiet hold beat at the end so the settled Title Card rests clean.
+        .to({}, { duration: 0.1 }, 0.9);
 
-      // Quiet scale drift on the projection backdrop across the full viewport pass.
+      // Quiet scale drift on the projection backdrop across the full pass.
       gsap.fromTo(
         media,
         { scale: 1.02 },
         {
-          scale: 1.07,
+          scale: 1.08,
           ease: 'none',
           scrollTrigger: {
             trigger: root,
@@ -147,7 +235,10 @@ export function TitleCard({
 
     let alive = true;
     document.fonts?.ready.then(() => {
-      if (alive) ScrollTrigger.refresh();
+      if (alive) {
+        publishHeroSettled();
+        ScrollTrigger.refresh();
+      }
     });
 
     return () => {
@@ -157,8 +248,6 @@ export function TitleCard({
   }, [reduced]);
 
   const hidden = reduced ? undefined : { opacity: 0 };
-  const reelsLabel = String(reelCount).padStart(2, '0');
-  const catsLabel = String(categoryCount).padStart(2, '0');
 
   return (
     <section
@@ -168,95 +257,136 @@ export function TitleCard({
       aria-label="DrishyaKosh — a personal archive of moving pictures"
       className="cinema-hero relative isolate z-20"
     >
-      <div className="cinema-bg" aria-hidden="true">
-        {reduced ? (
-          /* eslint-disable-next-line @next/next/no-img-element
-             -- full-bleed static fallback poster for reduced motion */
-          <img
-            data-hero-media=""
-            src="/hero/title-reel-poster.webp"
-            alt=""
-            width={1280}
-            height={720}
-            loading="eager"
-            decoding="async"
-            className="cinema-media"
-          />
-        ) : (
-          <video
-            ref={videoRef}
-            data-hero-media=""
-            src="/hero/title-reel.mp4"
-            poster="/hero/title-reel-poster.webp"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            className="cinema-media"
-          />
+      <div className="cinema-hero-stage">
+        <div className="cinema-portal-ground" aria-hidden="true" />
+
+        <div className="cinema-aperture-clip" data-portal-clip="">
+          <div className="cinema-bg" aria-hidden="true">
+            {reduced ? (
+              /* eslint-disable-next-line @next/next/no-img-element
+                 -- full-bleed static fallback poster for reduced motion */
+              <img
+                data-hero-media=""
+                src="/hero/title-reel-poster.webp"
+                alt=""
+                width={1280}
+                height={720}
+                loading="eager"
+                decoding="async"
+                className="cinema-media"
+              />
+            ) : (
+              <video
+                ref={videoRef}
+                data-hero-media=""
+                src="/hero/title-reel.mp4"
+                poster="/hero/title-reel-poster.webp"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="cinema-media"
+              />
+            )}
+          </div>
+
+          {/* Seamless darkroom veil: #3b0f16 maroon top melt -> vignette -> #180507 oxblood bottom */}
+          <div className="cinema-veil" aria-hidden="true" />
+          <div className="cinema-top-tooth" aria-hidden="true" />
+          <div className="cinema-grain" aria-hidden="true" />
+        </div>
+
+        {!reduced && (
+          <div className="cinema-portal" data-portal-overlay="" aria-hidden="true">
+            <div className="cinema-portal-rule cinema-portal-rule-top font-meta" data-portal-rule="">
+              <span>DRISHYAKOSH</span>
+              <span>35MM · PERSONAL ARCHIVE</span>
+            </div>
+
+            <div className="cinema-portal-row">
+              <span
+                className="cinema-portal-word cinema-portal-left font-display"
+                data-portal-left=""
+              >
+                WELCOME
+              </span>
+              <span className="cinema-portal-iris" data-portal-iris="">
+                <span className="cinema-portal-crest-plate" />
+                <span className="cinema-portal-mark" data-portal-mark="" />
+                <span className="cinema-portal-iris-ring" />
+                <span className="cinema-portal-iris-burn" data-portal-burn="" />
+              </span>
+              <span
+                className="cinema-portal-word cinema-portal-right font-display"
+                data-portal-right=""
+              >
+                TO
+              </span>
+            </div>
+
+            <div
+              className="cinema-portal-rule cinema-portal-rule-bottom font-meta"
+              data-portal-rule=""
+            >
+              <span>SCROLL TO OPEN IRIS</span>
+              <span>MMXXVI</span>
+            </div>
+          </div>
         )}
-      </div>
 
-      {/* Seamless darkroom veil: #3b0f16 maroon top melt -> vignette -> #180507 oxblood bottom */}
-      <div className="cinema-veil" aria-hidden="true" />
-      <div className="cinema-top-tooth" aria-hidden="true" />
-      <div className="cinema-grain" aria-hidden="true" />
+        <div className="cinema-lockup">
+          <div className="cinema-wordmark-wrap">
+            <h1
+              data-hero-reveal=""
+              data-hero-wordmark=""
+              className="cinema-wordmark font-display"
+              style={hidden}
+            >
+              DRISHYAKOSH
+            </h1>
+            <div
+              data-hero-reveal=""
+              data-hero-stamp=""
+              className="cinema-stamp"
+              style={hidden}
+              aria-hidden="true"
+            >
+              <span className="cinema-stamp-hi" lang="hi">
+                दृश्यकोश
+              </span>
+              <span className="cinema-stamp-sub font-meta">ARCHIVE · MMXXVI</span>
+            </div>
+          </div>
 
-      <div className="cinema-lockup">
-        <div className="cinema-wordmark-wrap">
-          <h1
-            data-hero-reveal=""
-            data-hero-wordmark=""
-            className="cinema-wordmark font-display"
-            style={hidden}
-          >
-            DRISHYAKOSH
-          </h1>
+          <p data-hero-reveal="" data-hero-sub="" className="cinema-sub font-meta" style={hidden}>
+            A personal vault of handpicked films, talks, and music videos saved from the algorithm
+          </p>
+
           <div
             data-hero-reveal=""
-            data-hero-stamp=""
-            className="cinema-stamp"
+            data-hero-medallion=""
+            className="cinema-medallion"
             style={hidden}
             aria-hidden="true"
           >
-            <span className="cinema-stamp-hi" lang="hi">
-              दृश्यकोश
+            <span className="cinema-year font-display">20</span>
+            <span className="cinema-ring">
+              <span className="cinema-mark" />
             </span>
-            <span className="cinema-stamp-sub font-meta">ARCHIVE · MMXXVI</span>
+            <span className="cinema-year font-display">26</span>
           </div>
-        </div>
 
-        <p data-hero-reveal="" data-hero-sub="" className="cinema-sub font-meta" style={hidden}>
-          A personal vault of handpicked films, talks, and music videos saved from the algorithm
-        </p>
-
-        <div
-          data-hero-reveal=""
-          data-hero-medallion=""
-          className="cinema-medallion"
-          style={hidden}
-          aria-hidden="true"
-        >
-          <span className="cinema-year font-display">20</span>
-          <span className="cinema-ring">
-            <span className="cinema-mark" />
-          </span>
-          <span className="cinema-year font-display">26</span>
-        </div>
-
-        <div
-          data-hero-reveal=""
-          data-hero-tagline=""
-          className="cinema-tagline-block"
-          style={hidden}
-        >
-          <p className="cinema-tagline font-display">
-            IF IT&rsquo;S ON HERE. IT&rsquo;S WORTH THE WATCH
-          </p>
-          <p className="cinema-meta font-meta">
-            {reelsLabel} REELS · {catsLabel} CATEGORIES · SCROLL TO ENTER ↓
-          </p>
+          <div
+            data-hero-reveal=""
+            data-hero-tagline=""
+            className="cinema-tagline-block"
+            style={hidden}
+          >
+            <p className="cinema-tagline font-display">
+              IF IT&rsquo;S ON HERE. IT&rsquo;S WORTH THE WATCH
+            </p>
+          </div>
         </div>
       </div>
     </section>
