@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project rules
 
-- Always use the `simple-english` skill for all chat replies and document writing.
+- Always follow ISO 24495-1:2023 (Plain Language) for every chat reply and explanation. Use short sentences, everyday words, clear structure, and zero unexplained technical jargon so the owner can read and decide fast.
 - Never remove existing content, branded display type, typography treatments, named labels, category colours, icons, or other recognisable design elements during a refactor unless the user explicitly asks for that change. If a change seems to require removal, stop and ask first.
 - Preserve explicit branded-font utilities in markup, such as `font-display`, when moving or restructuring elements. Do not rely only on a CSS class to carry that intent.
 - When an asset is needed (image, texture, logo, audio), ask for it with the
@@ -33,3 +33,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   go to a gitignored folder; delivery files go to `public/`.
 - If you need any tool, skill, or setup added or removed at any point, tell the
   owner right away. The owner and assistant work in sync.
+- When a conversation gets long enough to waste tokens or need compaction, tell
+  the user right away to run `/compact` or switch to a fresh chat (after
+  updating `CONTEXT.md`) so they get the best output and protect their quota.
+- During fast UI tweaks, run only the affected Playwright spec; run the full
+  Playwright suite before committing.

@@ -36,24 +36,13 @@ function RevealWords({
 }
 
 /**
- * Prelude — Act I maroon landing + panoramic vintage theater entrance (Phase 2).
+ * Prelude — Act I maroon landing + slow 35mm film light-leak transition
+ * (Option 2) into the 3-panel horizontal panoramic vintage theater.
  *
- * Panel 1 sits on the pure printed deep-maroon ground (#3b0f16) with five
- * calm arrival beats:
- *   1. Corner chrome (Drishyakosh wordmark + Archive pill)
- *   2. "Hello there" + framed curator portrait
- *   3. "i am Hardeep Dilip Shetty"
- *   4. Full opening sentence ("I spend an unreasonable amount of time watching YouTube")
- *   5. "Scroll to enter" cue at the bottom (last)
- *
- * On scroll from Panel 1 -> Panel 2, the panoramic vintage theater interior
- * sweeps in from right to left like stepping through cinema curtains into the
- * hushed lobby (living tungsten sconce glow + ticket counter), then pans to
- * the screening-room doors and flickering 35mm projector beam on Panel 3.
- *
- * Panel 2 and Panel 3 text reveals are triggered on slide arrival (never
- * pre-played off-screen) so every word cascades unhurriedly from muted ghost
- * opacity into full bone white and warm amber right in front of the viewer.
+ * Panel 1 sits on the pure printed maroon ground (#3b0f16). As you scroll
+ * horizontally into Panel 2, a warm golden-red 35mm film light-leak blooms
+ * slowly across the cut like a reel change in an old projector and melts away
+ * to reveal the panoramic vintage theater lobby and Panel 2's word cascade.
  */
 export function Prelude() {
   const rootRef = useRef<HTMLElement>(null);
@@ -177,7 +166,7 @@ export function Prelude() {
       }
 
       // 3. Name ("i am Hardeep Dilip Shetty") -> WordsStagger delay 1.15s
-      // 4. First sentence ("I spend an unreasonable amount of time watching YouTube") -> WordsStagger delay 1.75s
+      // 4. First sentence -> WordsStagger delay 1.75s
       // 5. "Scroll to enter" cue arrives last
       if (scrollCue) {
         tl.to(
@@ -202,10 +191,8 @@ export function Prelude() {
 
       introCleanup = onIntroDone(start);
 
-      // Desktop/tablet (>= 768px): Panel 1 starts on pure solid maroon (#3b0f16).
-      // Scrolling sweeps the panoramic theater interior in from right to left,
-      // and each panel plays an unhurried word-by-word arrival timeline once
-      // the slide actually arrives in view.
+      // Desktop/tablet (>= 768px): 3-panel horizontal slide + slow wavy organic
+      // rug-contour edge sweeping the panoramic theater lobby in from the right.
       const mm = gsap.matchMedia();
       mm.add('(min-width: 768px)', () => {
         const sticky = root.querySelector<HTMLElement>('[data-prelude-sticky]');
@@ -221,8 +208,6 @@ export function Prelude() {
 
         publishStops();
 
-        // Resting muted ghost state before each slide arrives (pure GPU
-        // opacity + transform — zero per-word Gaussian blur passes)
         const resetPanel2 = () => {
           if (p2Lead.length) gsap.set(p2Lead, { opacity: 0.14, y: 10 });
           if (p2Sub.length) gsap.set(p2Sub, { opacity: 0.12, y: 8 });
@@ -235,7 +220,6 @@ export function Prelude() {
         resetPanel2();
         resetPanel3();
 
-        // Dedicated unhurried arrival timeline for Panel 2 (plays ON arrival)
         const p2Tl = gsap.timeline({ paused: true });
         if (p2Lead.length) {
           p2Tl.to(
@@ -247,7 +231,7 @@ export function Prelude() {
               stagger: 0.068,
               ease: 'power2.out',
             },
-            0.12,
+            0.14,
           );
         }
         if (p2Sub.length) {
@@ -260,11 +244,10 @@ export function Prelude() {
               stagger: 0.045,
               ease: 'power2.out',
             },
-            0.72,
+            0.74,
           );
         }
 
-        // Dedicated unhurried arrival timeline for Panel 3 (plays ON arrival)
         const p3Tl = gsap.timeline({ paused: true });
         if (p3Words.length) {
           p3Tl.to(
@@ -299,14 +282,13 @@ export function Prelude() {
             trigger: root,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.6,
+            scrub: 0.65,
             invalidateOnRefresh: true,
             onRefresh: publishStops,
             onUpdate: (self) => {
               const p = self.progress;
 
-              // Trigger Panel 2 word cascade as Panel 2 arrives in view
-              if (p >= 0.36 && !p2Played) {
+              if (p >= 0.38 && !p2Played) {
                 p2Played = true;
                 p2Tl.restart(true);
               } else if (p < 0.16 && p2Played) {
@@ -315,11 +297,10 @@ export function Prelude() {
                 resetPanel2();
               }
 
-              // Trigger Panel 3 word cascade as Panel 3 arrives in view
-              if (p >= 0.82 && !p3Played) {
+              if (p >= 0.84 && !p3Played) {
                 p3Played = true;
                 p3Tl.restart(true);
-              } else if (p < 0.62 && p3Played) {
+              } else if (p < 0.64 && p3Played) {
                 p3Played = false;
                 p3Tl.pause(0);
                 resetPanel3();
@@ -328,7 +309,7 @@ export function Prelude() {
           },
         });
 
-        // 3 horizontal panels: Panel 1 (0%) -> Panel 2 (50%) -> Panel 3 (100%)
+        // 3 horizontal panels slide smoothly left: Panel 1 (0%) -> Panel 2 (50%) -> Panel 3 (100%)
         hTl.fromTo(
           track,
           { xPercent: 0 },
@@ -336,29 +317,28 @@ export function Prelude() {
           0,
         );
 
-        // Panel 1 is pure solid maroon (#3b0f16). As you scroll into Panel 2,
-        // the panoramic theater interior sweeps in cleanly from right to left.
+        // Panoramic theater interior sweeps in from right to left behind a
+        // wavy organic rug-contour edge (pure GPU transform, zero light-leak).
         if (panoWrap) {
           hTl.fromTo(
             panoWrap,
-            { clipPath: 'inset(0% 0% 0% 100%)', opacity: 0.2 },
-            { clipPath: 'inset(0% 0% 0% 0%)', opacity: 1, ease: 'power2.out', duration: 0.48 },
-            0.04,
+            { x: 0, xPercent: 72 },
+            { x: 0, xPercent: -26, ease: 'none', duration: 0.48 },
+            0.02,
           );
         }
 
-        // Panoramic theater pans across ticket counter (Panel 2) -> screening
-        // doors & golden 35mm projector beam (Panel 3)
         if (pano) {
-          hTl.fromTo(
-            pano,
-            { xPercent: -12, scale: 1.04 },
-            { xPercent: -42.85, scale: 1, ease: 'none', duration: 1 },
-            0,
-          );
+          hTl
+            .fromTo(
+              pano,
+              { xPercent: -14, scale: 1.03 },
+              { xPercent: -20, scale: 1, ease: 'none', duration: 0.48 },
+              0.02,
+            )
+            .to(pano, { xPercent: -42.85, ease: 'none', duration: 0.5 }, 0.5);
         }
 
-        // Subtle darkroom ground shift behind the theater interior
         hTl
           .fromTo(
             sticky,
@@ -373,7 +353,7 @@ export function Prelude() {
         }
       });
 
-      // Mobile (< 768px): vertical stack with unhurried scroll-triggered reveals
+      // Mobile (< 768px): vertical stack with clean scroll reveals
       mm.add('(max-width: 767px)', () => {
         publishStops();
         const words = root.querySelectorAll<HTMLElement>('[data-reveal-word]');
@@ -451,18 +431,15 @@ export function Prelude() {
         },
       });
 
-      // 1. 6 vertical 35mm cinema strips rise staggered from bottom to cover screen
       tl.to(strips, {
         yPercent: 0,
         duration: 0.46,
         stagger: 0.045,
         ease: 'power3.out',
       })
-        // 2. While covered, jump silently to The Archive top (DK-001)
         .add(() => {
           jumpToArchiveImmediate();
         })
-        // 3. Roll strips upward off the top edge like a cinema curtain raiser
         .to(
           strips,
           {
@@ -490,34 +467,43 @@ export function Prelude() {
           data-prelude-sticky=""
           className="prelude-sticky relative flex flex-col bg-landing"
         >
-          {/* Panoramic vintage theater interior — hidden on Panel 1, sweeps in
-              from right to left on scroll with living tungsten lamp flicker */}
-          <div
-            data-prelude-pano-wrap=""
-            className="prelude-pano-wrap"
+          {/* Organic wavy rug-contour clip path for the incoming theater lobby */}
+          <svg
             aria-hidden="true"
+            width="0"
+            height="0"
+            className="pointer-events-none absolute"
           >
-            <div data-prelude-pano="" className="prelude-pano-stage">
-              {/* eslint-disable-next-line @next/next/no-img-element
-                  -- full-bleed panoramic background plate paired with CSS parallax */}
-              <img
-                src="/prelude/theater-panorama.webp"
-                alt=""
-                width={1344}
-                height={756}
-                loading="eager"
-                decoding="async"
-                fetchPriority="low"
-                className="prelude-pano-img"
-              />
-              {/* Living theater micro-animations: warm tungsten sconces &
-                  recessed downlight shimmer + 35mm projector beam flicker */}
-              <span className="prelude-lamp-glow prelude-lamp-sconce-l" />
-              <span className="prelude-lamp-glow prelude-lamp-sconce-r" />
-              <span className="prelude-lamp-glow prelude-lamp-counter" />
-              <span className="prelude-beam-shimmer" />
+            <defs>
+              <clipPath id="prelude-rug-clip" clipPathUnits="objectBoundingBox">
+                <path d="M 0.14 0 C 0.03 0.08, 0.01 0.18, 0.13 0.26 C 0.23 0.33, 0.20 0.42, 0.06 0.51 C -0.01 0.58, 0.05 0.68, 0.19 0.74 C 0.25 0.79, 0.22 0.88, 0.13 0.95 C 0.09 0.98, 0.11 1, 0.16 1 L 1 1 L 1 0 Z" />
+              </clipPath>
+            </defs>
+          </svg>
+
+          {/* Panoramic vintage theater interior clipped to the wavy rug contour */}
+          <div className="prelude-pano-shadow" aria-hidden="true">
+            <div data-prelude-pano-wrap="" className="prelude-pano-wrap">
+              <div data-prelude-pano="" className="prelude-pano-stage">
+                {/* eslint-disable-next-line @next/next/no-img-element
+                    -- full-bleed panoramic background plate paired with CSS parallax */}
+                <img
+                  src="/prelude/theater-panorama.webp"
+                  alt=""
+                  width={1344}
+                  height={756}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="low"
+                  className="prelude-pano-img"
+                />
+                <span className="prelude-lamp-glow prelude-lamp-sconce-l" />
+                <span className="prelude-lamp-glow prelude-lamp-sconce-r" />
+                <span className="prelude-lamp-glow prelude-lamp-counter" />
+                <span className="prelude-beam-shimmer" />
+              </div>
+              <div className="prelude-pano-veil" />
             </div>
-            <div className="prelude-pano-veil" />
           </div>
 
           <div className="prelude-tooth" aria-hidden="true" />
@@ -563,7 +549,6 @@ export function Prelude() {
                 </button>
               </header>
 
-              {/* Step 2 (Hello + Portrait), Step 3 (Name), Step 4 (Opening sentence) */}
               <div className="flex flex-1 items-center justify-center py-[clamp(0.75rem,3svh,2.5rem)]">
                 <div className="grid w-full max-w-[74rem] grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
                   <p className="order-2 text-bone lg:order-1 lg:justify-self-end lg:text-right">
@@ -662,7 +647,6 @@ export function Prelude() {
                 </div>
               </div>
 
-              {/* Step 5: Scroll to enter arrives last */}
               <div
                 data-prelude-in=""
                 data-prelude-scroll-cue=""

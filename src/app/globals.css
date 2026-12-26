@@ -377,14 +377,21 @@ html.projector-hold-native {
 }
 
 /* Full-height panoramic vintage theater interior — sweeps in from right to
-   left on scroll with living tungsten lamp flicker and 35mm projector beam */
-.prelude-pano-wrap {
+   left behind an organic wavy rug-contour edge with living tungsten lamp flicker */
+.prelude-pano-shadow {
   position: absolute;
   inset: 0;
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  will-change: clip-path, opacity;
+}
+
+.prelude-pano-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: transform;
 }
 
 .prelude-pano-stage {
@@ -618,7 +625,7 @@ html.projector-hold-native {
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .prelude {
-    min-height: 235svh;
+    min-height: 245svh;
   }
 
   .prelude-sticky {
@@ -628,19 +635,25 @@ html.projector-hold-native {
     overflow: clip;
   }
 
+  .prelude-pano-shadow {
+    filter: drop-shadow(-14px 0 26px oklch(6% 0.02 14deg / 70%));
+  }
+
   .prelude-pano-wrap {
-    clip-path: inset(0 0 0 100%);
-    opacity: 0.2;
+    inset: 0 auto 0 0;
+    width: 142%;
+    height: 100%;
+    clip-path: url('#prelude-rug-clip');
   }
 
   .prelude-pano-stage {
-    width: 175%;
+    width: 140%;
     max-width: none;
   }
 
   .prelude-pano-img {
     object-position: left center;
-    opacity: 0.6;
+    opacity: 0.62;
   }
 
   .prelude-h-track {

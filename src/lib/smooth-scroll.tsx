@@ -151,13 +151,21 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       }, ms);
     };
 
-    const snapTo = (target: number, dir: 1 | -1, duration = 0.82) => {
+    const easeQuartOut = (t: number) => 1 - (1 - t) ** 4;
+    const easeCinemaInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+    const snapTo = (
+      target: number,
+      dir: 1 | -1,
+      duration = 0.82,
+      easing: (t: number) => number = easeQuartOut,
+    ) => {
       clearSettle();
       lockDir = dir;
       lockUntil = performance.now() + SNAP_LOCK_MS;
       instance.scrollTo(target, {
         duration,
-        easing: (t) => 1 - (1 - t) ** 4,
+        easing,
       });
     };
 
@@ -323,13 +331,21 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
       // 2b. One-slide-at-a-time magnetic carousel stepping across Prelude
       //     Panels 1 -> 2 -> 3 -> Option A Portal -> Title Card (and back up).
+      //     Prelude -> Panel 2 uses a slower, deliberate 1.28s glide so the
+      //     growing portrait flood and warm light-leak breathe smoothly.
       if (carouselStops.length > 2 && y <= hero + 24 && Math.abs(dy) >= 35) {
         if (dir > 0 && y < hero - 16) {
           const next = carouselStops.find((stop) => stop > y + 24);
           if (next !== undefined) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            snapTo(next, 1, 0.92);
+            const isOpeningGlide = y < 40 && next === carouselStops[1];
+            snapTo(
+              next,
+              1,
+              isOpeningGlide ? 1.35 : 0.92,
+              isOpeningGlide ? easeCinemaInOut : easeQuartOut,
+            );
             return;
           }
         } else if (dir < 0 && y > 16) {
@@ -343,7 +359,13 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
           if (prev !== undefined) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            snapTo(prev, -1, 0.92);
+            const isReturnToPrelude = prev === 0;
+            snapTo(
+              prev,
+              -1,
+              isReturnToPrelude ? 1.2 : 0.92,
+              isReturnToPrelude ? easeCinemaInOut : easeQuartOut,
+            );
             return;
           }
         }
