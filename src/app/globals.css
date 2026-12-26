@@ -984,8 +984,10 @@ html.intro-pending [data-intro-overlay] {
     color 0.2s ease,
     scale 180ms var(--ease-out);
 }
-.loader-skip:hover {
-  color: var(--color-amber);
+@media (hover: hover) {
+  .loader-skip:hover {
+    color: var(--color-amber);
+  }
 }
 .loader-skip:active {
   scale: 0.97;
@@ -2055,6 +2057,21 @@ dialog::backdrop {
   }
 }
 
+.mq-footer[data-footer-visible='0'] .mq-bulb-breath,
+.mq-footer[data-footer-visible='0'] .mq-bulb-wave::before,
+.mq-footer[data-footer-visible='0'] .mq-fluorescent-fault,
+.mq-footer[data-footer-visible='0'] .mq-track--fault,
+html.projector-hold .mq-bulb-breath,
+html.projector-hold .mq-bulb-wave::before,
+html.projector-hold .mq-fluorescent-fault,
+html.projector-hold .mq-track--fault,
+html.projector-hold-native .mq-bulb-breath,
+html.projector-hold-native .mq-bulb-wave::before,
+html.projector-hold-native .mq-fluorescent-fault,
+html.projector-hold-native .mq-track--fault {
+  animation-play-state: paused;
+}
+
 .mq-track {
   display: flex;
   align-items: center;
@@ -2089,7 +2106,6 @@ dialog::backdrop {
 .mq-tile-crimson {
   font-family: var(--font-meta);
   font-size: max(6px, 0.9cqw);
-  font-weight: 600;
   letter-spacing: 0.12em;
   color: oklch(38% 0.13 18deg);
 }
@@ -2116,7 +2132,6 @@ dialog::backdrop {
   display: block;
   font-family: var(--font-hand);
   font-size: max(10px, 2.7cqw);
-  font-weight: 700;
   line-height: 0.92;
   color: oklch(38% 0.13 18deg);
   transform: rotate(-4deg);
@@ -2129,7 +2144,6 @@ dialog::backdrop {
   margin-top: 0.3cqw;
   font-family: var(--font-deva);
   font-size: max(6px, 0.9cqw);
-  font-weight: 600;
   letter-spacing: 0.08em;
   color: oklch(38% 0.13 18deg);
   opacity: 0.9;

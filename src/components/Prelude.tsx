@@ -8,6 +8,21 @@ import { useLenisInstance } from '@/lib/smooth-scroll';
 import { onIntroDone } from '@/lib/introGate';
 import { WordsStagger } from '@/components/WordsStagger';
 
+type CurtainPhase = 'idle' | 'closing' | 'opening';
+type PanelRevealState = 'hidden' | 'revealed';
+
+/** Hysteresis helper for Panel 2 & Panel 3 word reveals across horizontal scroll progress. */
+function resolvePanelReveal(
+  current: PanelRevealState,
+  progress: number,
+  enterThreshold: number,
+  resetThreshold: number,
+): PanelRevealState {
+  if (current === 'hidden' && progress >= enterThreshold) return 'revealed';
+  if (current === 'revealed' && progress < resetThreshold) return 'hidden';
+  return current;
+}
+
 const CURTAIN_STRIPS = [0, 1, 2, 3, 4, 5] as const;
 
 /** Split a string into word spans for unhurried arrival reveals on Panels 2 and 3. */
@@ -47,10 +62,28 @@ function RevealWords({
 export function Prelude() {
   const rootRef = useRef<HTMLElement>(null);
   const curtainRef = useRef<HTMLDivElement>(null);
-  const curtainBusyRef = useRef(false);
-  const [curtainActive, setCurtainActive] = useState(false);
+  const [curtainPhase, setCurtainPhase] = useState<CurtainPhase>('idle');
+  const curtainPhaseRef = useRef<CurtainPhase>('idle');
+  const rafIdRef = useRef<number | null>(null);
+  const curtainTlRef = useRef<gsap.core.Timeline | null>(null);
   const reduced = useReducedMotion();
   const lenis = useLenisInstance();
+
+  const setPhase = useCallback((next: CurtainPhase) => {
+    curtainPhaseRef.current = next;
+    setCurtainPhase(next);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      curtainTlRef.current?.kill();
+      curtainTlRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -274,8 +307,8 @@ export function Prelude() {
           );
         }
 
-        let p2Played = false;
-        let p3Played = false;
+        let p2State: PanelRevealState = 'hidden';
+        let p3State: PanelRevealState = 'hidden';
 
         const hTl = gsap.timeline({
           scrollTrigger: {
@@ -283,27 +316,32 @@ export function Prelude() {
             start: 'top top',
             end: 'bottom bottom',
             scrub: 0.65,
+            refreshPriority: 30,
             invalidateOnRefresh: true,
             onRefresh: publishStops,
             onUpdate: (self) => {
               const p = self.progress;
 
-              if (p >= 0.38 && !p2Played) {
-                p2Played = true;
-                p2Tl.restart(true);
-              } else if (p < 0.16 && p2Played) {
-                p2Played = false;
-                p2Tl.pause(0);
-                resetPanel2();
+              const nextP2 = resolvePanelReveal(p2State, p, 0.38, 0.16);
+              if (nextP2 !== p2State) {
+                p2State = nextP2;
+                if (nextP2 === 'revealed') {
+                  p2Tl.restart(true);
+                } else {
+                  p2Tl.pause(0);
+                  resetPanel2();
+                }
               }
 
-              if (p >= 0.84 && !p3Played) {
-                p3Played = true;
-                p3Tl.restart(true);
-              } else if (p < 0.64 && p3Played) {
-                p3Played = false;
-                p3Tl.pause(0);
-                resetPanel3();
+              const nextP3 = resolvePanelReveal(p3State, p, 0.84, 0.64);
+              if (nextP3 !== p3State) {
+                p3State = nextP3;
+                if (nextP3 === 'revealed') {
+                  p3Tl.restart(true);
+                } else {
+                  p3Tl.pause(0);
+                  resetPanel3();
+                }
               }
             },
           },
@@ -372,6 +410,7 @@ export function Prelude() {
               scrollTrigger: {
                 trigger: scribble,
                 start: 'top 85%',
+                refreshPriority: 30,
                 once: true,
               },
             },
@@ -409,27 +448,28 @@ export function Prelude() {
       jumpToArchiveImmediate();
       return;
     }
-    if (curtainBusyRef.current) return;
-    curtainBusyRef.current = true;
-    setCurtainActive(true);
+    if (curtainPhaseRef.current !== 'idle') return;
+    setPhase('closing');
 
-    requestAnimationFrame(() => {
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
       const overlay = curtainRef.current;
       const strips = overlay?.querySelectorAll<HTMLElement>('[data-curtain-strip]');
       if (!overlay || !strips?.length) {
-        curtainBusyRef.current = false;
-        setCurtainActive(false);
+        setPhase('idle');
         jumpToArchiveImmediate();
         return;
       }
 
+      curtainTlRef.current?.kill();
       gsap.set(strips, { yPercent: 105 });
       const tl = gsap.timeline({
         onComplete: () => {
-          curtainBusyRef.current = false;
-          setCurtainActive(false);
+          curtainTlRef.current = null;
+          setPhase('idle');
         },
       });
+      curtainTlRef.current = tl;
 
       tl.to(strips, {
         yPercent: 0,
@@ -438,6 +478,7 @@ export function Prelude() {
         ease: 'power3.out',
       })
         .add(() => {
+          setPhase('opening');
           jumpToArchiveImmediate();
         })
         .to(
@@ -446,13 +487,14 @@ export function Prelude() {
             yPercent: -105,
             duration: 0.48,
             stagger: 0.04,
-            ease: 'power3.in',
+            ease: 'power3.out',
           },
           '+=0.08',
         );
     });
-  }, [reduced, jumpToArchiveImmediate]);
+  }, [reduced, jumpToArchiveImmediate, setPhase]);
 
+  const curtainActive = curtainPhase !== 'idle';
   const fade = reduced ? undefined : 0;
 
   return (
@@ -602,10 +644,20 @@ export function Prelude() {
                       <div className="relative w-[min(19rem,66vw)] md:w-[21rem]">
                         <div className="relative overflow-hidden rounded-[1.9rem] shadow-paper">
                           <picture>
-                            <source type="image/avif" srcSet="/curator-portrait@2x.avif" />
-                            <source type="image/webp" srcSet="/curator-portrait@2x.webp" />
+                            <source
+                              type="image/avif"
+                              srcSet="/curator-portrait-672.avif 672w, /curator-portrait@2x.avif 1400w"
+                              sizes="(min-width: 768px) 336px, 66vw"
+                            />
+                            <source
+                              type="image/webp"
+                              srcSet="/curator-portrait-672.webp 672w, /curator-portrait@2x.webp 1400w"
+                              sizes="(min-width: 768px) 336px, 66vw"
+                            />
                             <img
                               src="/curator-portrait@2x.webp"
+                              srcSet="/curator-portrait-672.webp 672w, /curator-portrait@2x.webp 1400w"
+                              sizes="(min-width: 768px) 336px, 66vw"
                               alt="Hardeep Dilip Shetty, smiling in front of a massive tree"
                               width={1400}
                               height={1750}

@@ -36,7 +36,7 @@ export function StudioLogin() {
               required
               autoComplete="current-password"
               autoFocus
-              className="mt-2 w-full rounded-md border border-hairline bg-ink px-3.5 py-2.5 text-sm text-bone outline-none transition-colors focus:border-amber"
+              className="mt-2 w-full rounded-md border border-hairline bg-ink px-3.5 py-2.5 text-base text-bone transition-colors focus:border-amber focus-visible:ring-2 focus-visible:ring-amber focus-visible:outline-none sm:text-sm"
             />
           </div>
 
@@ -52,7 +52,7 @@ export function StudioLogin() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full rounded-md bg-amber px-4 py-2.5 font-meta text-xs tracking-[0.25em] text-ink uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="w-full rounded-md bg-amber px-4 py-2.5 font-meta text-xs tracking-[0.25em] text-ink uppercase transition-[opacity,transform] duration-[140ms] ease-[var(--ease-out)] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-amber focus-visible:ring-offset-2 focus-visible:ring-offset-ink-2 focus-visible:outline-none active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-50"
           >
             {isPending ? 'Checking…' : 'Enter Studio'}
           </button>
@@ -61,7 +61,7 @@ export function StudioLogin() {
         <div className="mt-6 border-t border-hairline pt-4">
           <Link
             href="/"
-            className="font-meta text-xs tracking-[0.2em] text-smoke uppercase transition-colors hover:text-bone"
+            className="inline-block rounded font-meta text-xs tracking-[0.2em] text-smoke uppercase transition-colors hover:text-bone focus-visible:ring-2 focus-visible:ring-amber focus-visible:outline-none"
           >
             ← Return to public Archive
           </Link>

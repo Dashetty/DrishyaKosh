@@ -61,7 +61,7 @@ test.describe('Backend routes and Studio isolation', () => {
     await page.addInitScript(() => sessionStorage.setItem('dk-intro', '1'));
     await page.goto('/?category=category-02');
     await expect(page.locator('.ri-row')).toHaveCount(3);
-    await expect(page.getByRole('button', { name: '02 MUSIC' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: /^MUSIC\b/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

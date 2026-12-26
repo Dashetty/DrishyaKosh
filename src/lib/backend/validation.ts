@@ -44,7 +44,7 @@ export function parseYouTubeId(raw: string): string | null {
   let candidate: string | null = null;
 
   if (host === 'youtu.be') {
-    candidate = parsed.pathname.split('/').filter(Boolean)[0] ?? null;
+    candidate = parsed.pathname.split('/').find(Boolean) ?? null;
   } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
     if (parsed.pathname === '/watch') {
       candidate = parsed.searchParams.get('v');

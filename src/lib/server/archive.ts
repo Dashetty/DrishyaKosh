@@ -317,16 +317,22 @@ export async function createReel(input: CreateReelInput): Promise<StudioReel> {
   await requireStudioSession();
   const supabase = requireSupabaseAdmin();
 
-  const id = input.id ?? (await generateUniqueReelId(input.title, input.youtubeInput));
+  const [id, rawStill] = await Promise.all([
+    input.id
+      ? Promise.resolve(input.id)
+      : generateUniqueReelId(input.title, input.youtubeInput),
+    input.syncYoutubeThumbnail
+      ? downloadYouTubeThumbnail(input.youtubeInput).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
   let uploadedThumb: { path: string; updatedAt: string } | null = null;
-  if (input.syncYoutubeThumbnail) {
+  if (rawStill) {
     try {
-      const rawStill = await downloadYouTubeThumbnail(input.youtubeInput);
       const processed = await processThumbnailBuffer(rawStill);
       uploadedThumb = await uploadWebpToStorage(input.youtubeInput, processed.buffer);
     } catch {
-      // Do not block Reel creation if YouTube thumbnail download fails temporarily;
+      // Do not block Reel creation if YouTube thumbnail processing/upload fails temporarily;
       // the frontend gracefully falls back to i.ytimg.com and Curator can sync later.
       uploadedThumb = null;
     }

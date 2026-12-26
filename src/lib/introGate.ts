@@ -11,30 +11,48 @@ export function introDone() {
   return !document.documentElement.classList.contains('intro-pending');
 }
 
+type GateState = 'waiting' | 'fired' | 'cancelled';
+
 export function onIntroDone(cb: () => void): () => void {
   if (introDone()) {
     cb();
     return () => {};
   }
 
-  let fired = false;
+  let gateState: GateState = 'waiting';
+  let observer: MutationObserver | null = null;
 
-  const cancel = () => {
-    window.removeEventListener('dk:intro:done', run);
-    clearTimeout(poll);
+  const cleanup = () => {
+    window.removeEventListener('dk:intro:done', fire);
+    observer?.disconnect();
+    observer = null;
   };
-  const run = () => {
-    if (fired) return;
-    fired = true;
-    cancel();
+
+  const fire = () => {
+    if (gateState !== 'waiting') return;
+    gateState = 'fired';
+    cleanup();
     cb();
   };
 
-  window.addEventListener('dk:intro:done', run, { once: true });
-  // safety net if the event fired between hydration passes
-  const poll = setTimeout(() => {
-    if (introDone()) run();
-  }, 250);
+  const cancel = () => {
+    if (gateState !== 'waiting') return;
+    gateState = 'cancelled';
+    cleanup();
+  };
+
+  window.addEventListener('dk:intro:done', fire, { once: true });
+
+  observer = new MutationObserver(() => {
+    if (introDone()) fire();
+  });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+
+  // Re-check immediately in case `intro-pending` was cleared between checks.
+  if (introDone()) fire();
 
   return cancel;
 }

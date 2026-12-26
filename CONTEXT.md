@@ -223,29 +223,15 @@ it went.
 
 ## Current Working State
 
-- **Landed on `origin/main` through `112e434`**: Stage 1 unified Deep Oxblood /
-  Crisp Alabaster palette and System 1 inks (ADR-0022), Stage 2 Movie Title Card
-  Hero (ADR-0023), Supabase DAL and `/studio` admin (ADR-0024), Stage 3
-  die-cut 80s/90s Ticket modal with stub tear-hinge, Lenis scroll detents with
-  4-step Archive exit cursor cue, 35mm `Film 187` sprocket rail and optical
-  bottom fade, centered Ticket play glyph and projector transport deck, and
-  Texturelabs WebP textures (`public/textures/`).
-- **Uncommitted in working tree (pending Hardeep's final Footer tweaks)**:
-  - Act IV 3-layer cinema marquee footer (`src/components/Footer.tsx`,
-    `src/components/ReelIndex.tsx`, `src/app/globals.css`,
-    `public/footer/marquee-plate.webp`).
-  - Relaxed behavioral assertions and new Footer smoke test in
-    `tests/reel-index.spec.ts`.
+- **Landed on `main`**:
+  - Core architecture through `c8fbb3e`: Deep Oxblood / Crisp Alabaster palette & System 1 inks (ADR-0022), Movie Title Card Hero (ADR-0023), Supabase DAL & `/studio` admin (ADR-0024), 5-slot die-cut Ticket modal with crumpled side cards, panoramic Prelude & curtain raiser, Lenis scroll detents with 4-step exit cue, Texturelabs textures, and Act IV 3-layer cinema marquee footer.
+  - Hardening & performance pass: 8 explicit state machines (`scrollStateMachine.ts`, `loaderStateMachine.ts`, `reelStateMachines.ts`, Prelude/Cursor/TicketFrame/WordsStagger/StudioDashboard), 60% smaller initial transfer (`mark-treasure.png`, `curator-portrait-672.{avif,webp}`, `preload="none"` hero video, font/logo preloads), offscreen Footer pause, quantized `ReelIndex` scroll loop, memoized Studio forms, 100/100 Lighthouse Accessibility (0 Axe violations), 0 lint/motion warnings, and `supabase/0001_init.sql` index/trigger (applied in Supabase).
 - **Untouched local user files (never stage)**: `.agents/skills/*`,
   `skills-lock.json`, `Inspo/*`.
 - **Workflow rule**: run only the affected Playwright spec during fast UI
   tweaks; save the full Playwright suite (`pnpm test`) for before commits.
 - **Pre-launch checklist**:
-  1. Apply Hardeep's remaining Marquee Footer tweaks and commit.
-  2. Run full Playwright suite (`pnpm test`) on all specs.
-  3. Run `pnpm run audit:a11y` and `pnpm run audit:perf` against a production
-     `pnpm run build && pnpm run start` server.
-  4. Run `pnpm run verify:videos` to confirm all YouTube IDs are live.
-  5. Remove unused legacy files in `public/` (`Glossy Marbled Ruby Smiley Icon.png`,
+  1. Run `pnpm run verify:videos` to confirm all YouTube IDs are live.
+  2. Remove unused legacy files in `public/` (`Glossy Marbled Ruby Smiley Icon.png`,
      empty `My Potrait/`).
-  6. Generate `public/og.jpg` (`pnpm run make:og`) and wire Open Graph metadata.
+  3. Generate `public/og.jpg` (`pnpm run make:og`) and wire Open Graph metadata.

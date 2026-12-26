@@ -1,9 +1,14 @@
 'use client';
 
-import { memo, useState, type SyntheticEvent } from 'react';
+import { memo, useCallback, useMemo, useState, type SyntheticEvent } from 'react';
 import { thumbnailUrl, youtubeUrl, type Category, type Video } from '@/types';
 import { categories } from '@/data/videos';
 import { resolveCategoryCreditLabel, resolveCategorySpine } from '@/lib/reelTokens';
+import {
+  createThumbFallbackState,
+  reduceThumbFallback,
+  type ThumbFallbackState,
+} from '@/lib/reelStateMachines';
 
 /**
  * TicketFrame — the opened 80s/90s die-cut cinema ticket (ADR-0019).
@@ -26,26 +31,46 @@ import { resolveCategoryCreditLabel, resolveCategorySpine } from '@/lib/reelToke
  * onLoad (naturalWidth <= 120) and step down cleanly to hqdefault.
  */
 export function useThumbFallback(youtubeId: string, thumbUrl?: string | null) {
-  const candidates = thumbUrl
-    ? [thumbUrl, thumbnailUrl(youtubeId, 'maxres'), thumbnailUrl(youtubeId, 'hq')]
-    : [thumbnailUrl(youtubeId, 'maxres'), thumbnailUrl(youtubeId, 'hq')];
+  const candidates = useMemo(
+    () =>
+      thumbUrl
+        ? [thumbUrl, thumbnailUrl(youtubeId, 'maxres'), thumbnailUrl(youtubeId, 'hq')]
+        : [thumbnailUrl(youtubeId, 'maxres'), thumbnailUrl(youtubeId, 'hq')],
+    [youtubeId, thumbUrl],
+  );
   const primary = candidates[0];
-  const [state, setState] = useState({ key: primary, step: 0 });
-  const step = state.key === primary ? state.step : 0;
-  const src = candidates[Math.min(step, candidates.length - 1)];
-  const advance = () => {
-    setState((prev) => {
-      const currentStep = prev.key === primary ? prev.step : 0;
-      const nextStep = Math.min(currentStep + 1, candidates.length - 1);
-      return nextStep === currentStep ? prev : { key: primary, step: nextStep };
-    });
-  };
-  const onLoad = (e: SyntheticEvent<HTMLImageElement>) => {
-    if (src.includes('maxres') && e.currentTarget.naturalWidth <= 120) {
-      advance();
-    }
-  };
-  return { src, onError: advance, onLoad };
+  const [state, setState] = useState<ThumbFallbackState>(() => createThumbFallbackState(primary));
+  const effective = state.key === primary ? state : createThumbFallbackState(primary);
+  const src = candidates[Math.min(effective.index, candidates.length - 1)];
+
+  const onError = useCallback(() => {
+    setState((prev) =>
+      reduceThumbFallback(prev, {
+        type: 'FAIL',
+        key: primary,
+        candidateCount: candidates.length,
+      }),
+    );
+  }, [primary, candidates.length]);
+
+  const onLoad = useCallback(
+    (e: SyntheticEvent<HTMLImageElement>) => {
+      if (src.includes('maxres') && e.currentTarget.naturalWidth <= 120) {
+        setState((prev) =>
+          reduceThumbFallback(prev, {
+            type: 'FAIL',
+            key: primary,
+            candidateCount: candidates.length,
+          }),
+        );
+      } else {
+        setState((prev) => reduceThumbFallback(prev, { type: 'RECOVER', key: primary }));
+      }
+    },
+    [src, primary, candidates.length],
+  );
+
+  return { src, onError, onLoad };
 }
 
 function PlayGlyph() {
@@ -100,6 +125,8 @@ function TicketFrameBase({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
+            width={1280}
+            height={720}
             onError={onError}
             onLoad={onLoad}
             alt=""
@@ -193,6 +220,8 @@ function TicketFrameBase({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
+            width={1280}
+            height={720}
             onError={onError}
             onLoad={onLoad}
             alt={`Thumbnail for ${video.title}`}

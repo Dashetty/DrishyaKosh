@@ -2,6 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+
+type CursorState = {
+  visibility: 'hidden' | 'visible';
+  hover: 'default' | 'interactive';
+  cue: 'idle' | 'catch' | 'release';
+};
+
+const INTERACTIVE_SELECTOR = 'a, button, [data-frame], .ri-row';
 
 /** Aperture cursor — center dot + contracting ring, fine pointers only. */
 export function Cursor() {
@@ -10,8 +19,10 @@ export function Cursor() {
   const cueRef = useRef<HTMLDivElement>(null);
   const cueLabelRef = useRef<HTMLSpanElement>(null);
   const cueStepRef = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
+    if (reduced) return;
     if (!window.matchMedia('(pointer: fine)').matches) return;
     const dot = dotRef.current;
     const ring = ringRef.current;
@@ -34,25 +45,32 @@ export function Cursor() {
     const root = document.documentElement;
     root.dataset.cursor = 'fine';
 
+    const state: CursorState = {
+      visibility: 'hidden',
+      hover: 'default',
+      cue: 'idle',
+    };
+
     let lastMouseX = window.innerWidth / 2;
     let lastMouseY = window.innerHeight / 2;
-    let hasMoved = false;
 
-    gsap.set([dot, ring], { xPercent: -50, yPercent: -50, opacity: 0 });
-    gsap.set(cue, {
-      opacity: 0,
-      scale: 0.94,
-      xPercent: 0,
-      yPercent: -50,
-      x: lastMouseX > window.innerWidth - 240 ? lastMouseX - 216 : lastMouseX + 20,
-      y: lastMouseY - 12,
+    const ctx = gsap.context(() => {
+      gsap.set([dot, ring], { xPercent: -50, yPercent: -50, opacity: 0, scale: 1 });
+      gsap.set(cue, {
+        opacity: 0,
+        scale: 0.94,
+        xPercent: 0,
+        yPercent: -50,
+        x: lastMouseX > window.innerWidth - 240 ? lastMouseX - 216 : lastMouseX + 20,
+        y: lastMouseY - 12,
+      });
     });
-    const ringX = gsap.quickTo(ring, 'x', { duration: 0.32, ease: 'power3' });
-    const ringY = gsap.quickTo(ring, 'y', { duration: 0.32, ease: 'power3' });
-    const dotX = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power2' });
-    const dotY = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power2' });
-    const cueX = gsap.quickTo(cue, 'x', { duration: 0.24, ease: 'power3' });
-    const cueY = gsap.quickTo(cue, 'y', { duration: 0.24, ease: 'power3' });
+    const ringX = gsap.quickTo(ring, 'x', { duration: 0.24, ease: 'power3.out' });
+    const ringY = gsap.quickTo(ring, 'y', { duration: 0.24, ease: 'power3.out' });
+    const dotX = gsap.quickTo(dot, 'x', { duration: 0.1, ease: 'power2.out' });
+    const dotY = gsap.quickTo(dot, 'y', { duration: 0.1, ease: 'power2.out' });
+    const cueX = gsap.quickTo(cue, 'x', { duration: 0.2, ease: 'power3.out' });
+    const cueY = gsap.quickTo(cue, 'y', { duration: 0.2, ease: 'power3.out' });
 
     const positionCue = (x: number, y: number) => {
       cueX(x > window.innerWidth - 240 ? x - 216 : x + 20);
@@ -77,13 +95,11 @@ export function Cursor() {
     };
     document.addEventListener('toggle', onToggle, true);
 
-    let shown = false;
     const onMove = (e: MouseEvent) => {
-      if (!shown) {
-        shown = true;
-        gsap.to([dot, ring], { opacity: 1, duration: 0.3 });
+      if (state.visibility === 'hidden') {
+        state.visibility = 'visible';
+        gsap.to([dot, ring], { opacity: 1, duration: 0.22, ease: 'power3.out', overwrite: 'auto' });
       }
-      hasMoved = true;
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
       ringX(e.clientX);
@@ -103,13 +119,13 @@ export function Cursor() {
         }>
       ).detail;
       if (!detail) return;
-      if (!hasMoved && detail.state !== 'idle') {
+      if (state.visibility === 'hidden' && detail.state !== 'idle') {
         lastMouseX = window.innerWidth / 2;
         lastMouseY = window.innerHeight / 2;
         positionCue(lastMouseX, lastMouseY);
       }
+      state.cue = detail.state;
       cue.dataset.state = detail.state;
-      cue.style.setProperty('--cue-progress', String(detail.progress));
       cueSegments.forEach((seg, i) => {
         const segFill = Math.max(0, Math.min(1, detail.progress * 4 - i));
         const fill = seg.querySelector<HTMLElement>('.aperture-cue-seg-fill');
@@ -145,24 +161,30 @@ export function Cursor() {
           opacity: 0,
           scale: 0.94,
           duration: 0.18,
-          ease: 'power2.in',
+          ease: 'power3.out',
           overwrite: 'auto',
         });
       }
     };
 
     const onOver = (e: MouseEvent) => {
-      const target = e.target as Element | null;
-      if (target?.closest?.('a, button, [data-frame], .ri-row')) {
-        gsap.to(ring, { scale: 0.55, duration: 0.3, ease: 'power3' });
-        gsap.to(dot, { scale: 0.5, duration: 0.3 });
-      }
+      const interactive = (e.target as Element | null)?.closest?.(INTERACTIVE_SELECTOR) ?? null;
+      if (!interactive || state.hover === 'interactive') return;
+      state.hover = 'interactive';
+      gsap.to(ring, { scale: 0.55, duration: 0.18, ease: 'power3.out', overwrite: 'auto' });
+      gsap.to(dot, { scale: 0.5, duration: 0.18, ease: 'power3.out', overwrite: 'auto' });
     };
     const onOut = (e: MouseEvent) => {
-      const target = e.target as Element | null;
-      if (target?.closest?.('a, button, [data-frame], .ri-row')) {
-        gsap.to(ring, { scale: 1, duration: 0.4, ease: 'power3' });
-        gsap.to(dot, { scale: 1, duration: 0.4 });
+      const fromInteractive =
+        (e.target as Element | null)?.closest?.(INTERACTIVE_SELECTOR) ?? null;
+      if (!fromInteractive) return;
+      const toInteractive =
+        (e.relatedTarget as Element | null)?.closest?.(INTERACTIVE_SELECTOR) ?? null;
+      if (toInteractive) return;
+      if (state.hover !== 'default') {
+        state.hover = 'default';
+        gsap.to(ring, { scale: 1, duration: 0.22, ease: 'power3.out', overwrite: 'auto' });
+        gsap.to(dot, { scale: 1, duration: 0.22, ease: 'power3.out', overwrite: 'auto' });
       }
     };
 
@@ -171,6 +193,8 @@ export function Cursor() {
     document.addEventListener('mouseover', onOver, true);
     document.addEventListener('mouseout', onOut, true);
     return () => {
+      gsap.killTweensOf([dot, ring, cue]);
+      ctx.revert();
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('dk:scroll-cue', onScrollCue);
       document.removeEventListener('mouseover', onOver, true);
@@ -181,7 +205,7 @@ export function Cursor() {
       }
       delete root.dataset.cursor;
     };
-  }, []);
+  }, [reduced]);
 
   return (
     <>

@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       });
     }
 
-    revalidateTag(ARCHIVE_CACHE_TAG, 'max');
+    revalidateTag(ARCHIVE_CACHE_TAG, { expire: 0 });
     revalidatePath('/');
     revalidatePath('/studio');
 

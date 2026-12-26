@@ -60,11 +60,12 @@ export function ArchiveHome({ categories, videos }: { categories: Category[]; vi
   return (
     <>
       <Prelude />
-      <TitleCard reelCount={videos.length} categoryCount={categories.length} />
+      <TitleCard />
       <main>
         <ReelIndex
           categories={categories}
           videos={shown}
+          allVideos={videos}
           category={active}
           onPickCategory={chooseCategory}
         />

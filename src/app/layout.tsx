@@ -60,6 +60,15 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           type="font/woff2"
           crossOrigin="anonymous"
         />
+        {/* Handwritten accent face (font-display: block) — preloaded ahead of
+            first paint so Prelude marks never block */}
+        <link
+          rel="preload"
+          href="/fonts/litterbox-icg.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
         {/* Loading screen faces + mask art — all tiny, and the overlay is the
             first thing painted, so none of it may arrive late */}
         <link
@@ -76,7 +85,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           type="font/woff2"
           crossOrigin="anonymous"
         />
-        <link rel="preload" href="/loader/mark-chest.svg" as="image" crossOrigin="anonymous" />
+        <link
+          rel="preload"
+          href="/loader/mark-chest.svg"
+          as="image"
+          fetchPriority="high"
+          crossOrigin="anonymous"
+        />
         <link rel="preload" href="/loader/mark-ring.svg" as="image" crossOrigin="anonymous" />
         {/* P22 Parrish Roman dresses every Curator's Note in the Archive and
             opened Ticket, so preload it ahead of first scroll. */}

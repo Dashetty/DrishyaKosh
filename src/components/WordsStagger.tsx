@@ -41,6 +41,8 @@ import { onIntroDone } from '@/lib/introGate';
  * text isn't left as per-word blur layers.
  */
 
+type RevealPhase = 'waiting-intro' | 'waiting-trigger' | 'playing' | 'done';
+
 type WordsStaggerProps = {
   children: ReactNode;
   /** wrapper tag; defaults to an inline span (pass `block` via className) */
@@ -142,58 +144,88 @@ export function WordsStagger({
       return;
     }
 
-    const cleanups: Array<() => void> = [];
-    gsap.set(words, { opacity: 0, y: 10, filter: 'blur(10px)' });
+    let phase: RevealPhase = gate ? 'waiting-intro' : 'waiting-trigger';
+    let removeScrollListener: (() => void) | null = null;
+    let tl: gsap.core.Timeline | null = null;
 
-    const tl = gsap.timeline({ paused: true });
-    tl.to(
-      words,
-      {
-        opacity: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: speed,
-        ease: 'power2.out',
-        stagger,
-        onStart: () => callbacks.current.onStart?.(),
-        onComplete: () => {
-          gsap.set(words, { clearProps: 'opacity,transform,filter' });
-          callbacks.current.onComplete?.();
+    const ctx = gsap.context(() => {
+      gsap.set(words, { opacity: 0, y: 10, filter: 'blur(10px)' });
+
+      tl = gsap.timeline({ paused: true });
+      tl.to(
+        words,
+        {
+          opacity: 1,
+          y: 0,
+          filter: 'blur(0px)',
+          duration: speed,
+          ease: 'power2.out',
+          stagger,
+          onStart: () => {
+            phase = 'playing';
+            callbacks.current.onStart?.();
+          },
+          onComplete: () => {
+            phase = 'done';
+            gsap.set(words, { clearProps: 'opacity,transform,filter' });
+            callbacks.current.onComplete?.();
+          },
         },
-      },
-      delay,
-    );
-    cleanups.push(() => tl.kill());
+        delay,
+      );
+    }, root);
 
     const play = () => {
-      if (tl.progress() === 0) tl.play();
+      if (phase === 'done' || phase === 'playing') return;
+      if (tl && tl.progress() === 0) {
+        phase = 'playing';
+        tl.play();
+      }
     };
+
     const arm = () => {
+      if (phase === 'done' || phase === 'playing') return;
+      phase = 'waiting-trigger';
+
       if (startOnScroll != null) {
-        if (window.scrollY > startOnScroll) return play();
+        if (window.scrollY > startOnScroll) {
+          play();
+          return;
+        }
         const onScroll = () => {
           if (window.scrollY <= startOnScroll) return;
           window.removeEventListener('scroll', onScroll);
+          removeScrollListener = null;
           play();
         };
         window.addEventListener('scroll', onScroll, { passive: true });
-        cleanups.push(() => window.removeEventListener('scroll', onScroll));
+        removeScrollListener = () => window.removeEventListener('scroll', onScroll);
         return;
       }
-      if (!inView) return play();
-      gsap.registerPlugin(ScrollTrigger);
-      const st = ScrollTrigger.create({
-        trigger: root,
-        start: 'top 88%',
-        once,
-        onEnter: play,
+
+      if (!inView) {
+        play();
+        return;
+      }
+
+      ctx.add(() => {
+        gsap.registerPlugin(ScrollTrigger);
+        ScrollTrigger.create({
+          trigger: root,
+          start: 'top 88%',
+          once,
+          onEnter: play,
+        });
       });
-      cleanups.push(() => st.kill());
     };
 
-    cleanups.push(gate ? onIntroDone(arm) : (arm(), () => {}));
+    const cancelGate = gate ? onIntroDone(arm) : (arm(), () => {});
 
-    return () => cleanups.forEach((fn) => fn());
+    return () => {
+      cancelGate();
+      removeScrollListener?.();
+      ctx.revert();
+    };
   }, [reduced, delay, stagger, speed, inView, once, startOnScroll, gate]);
 
   const Root = Tag as ElementType<{

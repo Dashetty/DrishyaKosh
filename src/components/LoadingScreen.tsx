@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import gsap from 'gsap';
+import {
+  createLoaderState,
+  reduceLoaderState,
+  type LoaderEvent,
+  type LoaderSignal,
+} from '@/lib/loaderStateMachine';
 import { MARK_ASPECT, MARK_RAYS, MARK_VIEWBOX } from './loader-mark-rays';
 
 const INTRO_FLAG = 'dk-intro';
@@ -9,16 +15,11 @@ const INTRO_FLAG = 'dk-intro';
 // 0–9 then 0 again, so a column can roll 9 → 0 without a visual jump
 const DIGIT_STACK = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 
-// Share of the bar each real loading signal owns (sums to 1)
-const WEIGHTS = {
-  fonts: 0.3,
-  assets: 0.15,
-  portrait: 0.25,
-  load: 0.3,
-} as const;
-type Signal = keyof typeof WEIGHTS;
-
 const smooth = (t: number) => t * t * (3 - 2 * t);
+
+function setDigitTransform(el: HTMLElement | undefined, pos: number) {
+  if (el) el.style.transform = `translate3d(0, ${-pos * (100 / 11)}%, 0)`;
+}
 
 /**
  * Loading screen (plans/008) — the treasure mark develops on ink while a
@@ -44,13 +45,14 @@ export function LoadingScreen() {
     if (!html.classList.contains('intro-pending')) return;
 
     const page = document.getElementById('page-content');
+    let state = createLoaderState();
+    let disposed = false;
+    let holdTween: gsap.core.Tween | null = null;
+    let tl: gsap.core.Timeline | undefined;
 
     // Event + session flag fire once, as early as the exit allows — the
     // Prelude listens for the event, not for the overlay's removal.
-    let signalled = false;
-    const signalDone = () => {
-      if (signalled) return;
-      signalled = true;
+    const emitIntroDone = () => {
       try {
         sessionStorage.setItem(INTRO_FLAG, '1');
       } catch {
@@ -58,20 +60,11 @@ export function LoadingScreen() {
       }
       window.dispatchEvent(new Event('dk:intro:done'));
     };
-    const finish = () => {
-      signalDone();
+
+    const applyFinish = () => {
       page?.removeAttribute('inert');
       html.classList.remove('intro-pending');
     };
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish();
-      return;
-    }
-
-    // The overlay is the only thing on screen — take the page underneath out
-    // of the tab order and the accessibility tree until the intro is done.
-    page?.setAttribute('inert', '');
 
     const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
     const bg = q('[data-loader-bg]');
@@ -92,19 +85,130 @@ export function LoadingScreen() {
     const minMs = lean ? 600 : 1200;
     const capMs = lean ? 1600 : 2800;
 
-    // ── real progress signals ──────────────────────────────────────────
-    const done: Partial<Record<Signal, true>> = {};
-    let target = 0;
-    const signal = (key: Signal) => {
-      if (done[key]) return;
-      done[key] = true;
-      target += WEIGHTS[key];
+    // ── the counter ───────────────────────────────────────────────────
+    let lastPlacedValue = -1;
+    const place = (value: number) => {
+      if (Math.abs(value - lastPlacedValue) <= 0.002 && value !== 100) return;
+      lastPlacedValue = value;
+      // value 0–100, continuous — every column rolls the reel (transitions.dev
+      // feel): units slide *fractionally* between cells instead of snapping
+      // cell-per-cell (a snapped float at ~20 jumps/s reads as strobe), tens
+      // slide across each 9 → 0 carry, and hundreds slide only across 99 → 100.
+      const [hundreds, tens, units] = stacks;
+      const u = value % 10;
+      const t = Math.floor(value / 10) + smooth(Math.min(Math.max((value % 10) - 9, 0), 1));
+      const h = Math.min(Math.max(value - 99, 0), 1);
+      setDigitTransform(hundreds, h);
+      setDigitTransform(tens, t);
+      setDigitTransform(units, u);
     };
+
+    const t0 = performance.now();
+    let last = t0;
+    let shown = 0; // 0–1, eased toward the goal
+    let lastInt = -1;
+
+    const onTick = () => {
+      if (disposed || state.phase !== 'counting') return;
+      const now = performance.now();
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      const elapsed = now - t0;
+
+      // never ahead of the real signals, never behind the brand-beat ramp
+      const ramp = 1 - (1 - Math.min(elapsed / minMs, 1)) ** 2;
+      const goal = elapsed >= capMs ? 1 : Math.min(state.target, ramp);
+      shown += (goal - shown) * (1 - Math.exp(-dt * 9));
+      if (goal === 1 && shown > 0.995) shown = 1;
+
+      const value = shown * 100;
+      place(value);
+      const whole = Math.floor(value);
+      if (whole !== lastInt) {
+        lastInt = whole;
+        ring?.style.setProperty('--p', String(whole));
+      }
+
+      if (shown === 1) {
+        gsap.ticker.remove(onTick);
+        dispatch({ type: 'COUNTER_REACHED_100' });
+      }
+    };
+
+    let ctx: gsap.Context | null = null;
+
+    const killAnimations = () => {
+      gsap.ticker.remove(onTick);
+      holdTween?.kill();
+      holdTween = null;
+      tl?.kill();
+      tl = undefined;
+    };
+
+    const dispatch = (event: LoaderEvent) => {
+      if (disposed) return;
+      const next = reduceLoaderState(state, event);
+      state = next.state;
+      for (const effect of next.effects) {
+        switch (effect.type) {
+          case 'startHoldDelay': {
+            const schedule = () => {
+              holdTween = gsap.delayedCall(0.14, () => {
+                holdTween = null;
+                dispatch({ type: 'HOLD_COMPLETE' });
+              });
+            };
+            if (ctx) ctx.add(schedule);
+            else schedule();
+            break;
+          }
+          case 'startExitTimeline': {
+            // Exit: counter drops, chest settles, ink lifts.
+            // The Reel Mark lives in the Archive header and scrolls with the page,
+            // so the chest settles in place while the Prelude starts underneath.
+            const startExit = () => {
+              tl = gsap.timeline({ onComplete: () => dispatch({ type: 'COMPLETE' }) });
+              tl.to(skipBtn, { opacity: 0, duration: 0.2, ease: 'power2.out' }, 0)
+                .to(caption, { opacity: 0, duration: 0.25, ease: 'power2.out' }, 0)
+                .to(count, { y: 48, opacity: 0, duration: 0.4, ease: 'power3.out' }, 0)
+                .to(markEl, { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power3.out' }, 0.1)
+                .to(bg, { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.25)
+                .call(() => dispatch({ type: 'EXIT_SIGNAL_DONE' }), undefined, 0.35);
+            };
+            if (ctx) ctx.add(startExit);
+            else startExit();
+            break;
+          }
+          case 'killAll':
+            killAnimations();
+            break;
+          case 'signalDone':
+            emitIntroDone();
+            break;
+          case 'finish':
+            applyFinish();
+            break;
+        }
+      }
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dispatch({ type: 'REDUCED_MOTION' });
+      return;
+    }
+
+    // The overlay is the only thing on screen — take the page underneath out
+    // of the tab order and the accessibility tree until the intro is done.
+    page?.setAttribute('inert', '');
+    dispatch({ type: 'START' });
+
+    const signal = (key: LoaderSignal) => dispatch({ type: 'SIGNAL_ARRIVED', key });
 
     void document.fonts.ready.then(() => signal('fonts'));
 
+    const onLoad = () => signal('load');
     if (document.readyState === 'complete') signal('load');
-    else window.addEventListener('load', () => signal('load'), { once: true });
+    else window.addEventListener('load', onLoad, { once: true });
 
     // the loader art is CSS-masked, so probe the same URLs (cache-shared)
     void Promise.all(
@@ -115,7 +219,9 @@ export function LoadingScreen() {
             // same CORS mode as the CSS mask fetch, so the preload and the
             // browser cache are shared instead of fetching twice
             img.crossOrigin = 'anonymous';
-            img.onload = img.onerror = () => resolve();
+            const done = () => resolve();
+            img.addEventListener('load', done, { once: true });
+            img.addEventListener('error', done, { once: true });
             img.src = src;
           }),
       ),
@@ -132,83 +238,14 @@ export function LoadingScreen() {
       signal('portrait');
     }
 
-    // ── the counter ───────────────────────────────────────────────────
-    const place = (value: number) => {
-      // value 0–100, continuous — every column rolls the reel (transitions.dev
-      // feel): units slide *fractionally* between cells instead of snapping
-      // cell-per-cell (a snapped float at ~20 jumps/s reads as strobe), tens
-      // slide across each 9 → 0 carry, and hundreds slide only across 99 → 100.
-      const [hundreds, tens, units] = stacks;
-      const u = value % 10;
-      const t = Math.floor(value / 10) + smooth(Math.min(Math.max((value % 10) - 9, 0), 1));
-      const h = Math.min(Math.max(value - 99, 0), 1);
-      const set = (el: HTMLElement | undefined, pos: number) => {
-        if (el) el.style.transform = `translate3d(0, ${-pos * (100 / 11)}%, 0)`;
-      };
-      set(hundreds, h);
-      set(tens, t);
-      set(units, u);
-    };
-
-    const t0 = performance.now();
-    let last = t0;
-    let shown = 0; // 0–1, eased toward the goal
-    let lastInt = -1;
-    let exiting = false;
-    let tl: gsap.core.Timeline | undefined;
-
-    const onTick = () => {
-      const now = performance.now();
-      const dt = Math.min((now - last) / 1000, 0.1);
-      last = now;
-      const elapsed = now - t0;
-
-      // never ahead of the real signals, never behind the brand-beat ramp
-      const ramp = 1 - (1 - Math.min(elapsed / minMs, 1)) ** 2;
-      const goal = elapsed >= capMs ? 1 : Math.min(target, ramp);
-      shown += (goal - shown) * (1 - Math.exp(-dt * 9));
-      if (goal === 1 && shown > 0.995) shown = 1;
-
-      const value = shown * 100;
-      place(value);
-      const whole = Math.floor(value);
-      if (whole !== lastInt) {
-        lastInt = whole;
-        ring?.style.setProperty('--p', String(whole));
-      }
-
-      if (shown === 1 && !exiting) {
-        exiting = true;
-        gsap.ticker.remove(onTick);
-        // a beat on "100" so the number is read before it leaves
-        gsap.delayedCall(0.14, exit);
-      }
-    };
-
-    // ── exit: counter drops, chest settles, ink lifts ────────────────
-    // The Reel Mark is no longer fixed chrome: it lives in the Archive
-    // header and scrolls with the page. There is no home rect to fly to
-    // without throwing the chest off-screen on first load, so it settles
-    // in place while the Prelude starts underneath.
-    const exit = () => {
-      tl = gsap.timeline({ onComplete: finish });
-      tl.to(skipBtn, { opacity: 0, duration: 0.2, ease: 'power1.out' }, 0)
-        .to(caption, { opacity: 0, duration: 0.25, ease: 'power1.out' }, 0)
-        .to(count, { y: 48, opacity: 0, duration: 0.4, ease: 'power3.in' }, 0)
-        .to(markEl, { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power2.in' }, 0.1)
-        .to(bg, { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 0.25)
-        .call(signalDone, undefined, 0.35);
-    };
-
-    gsap.ticker.add(onTick);
+    ctx = gsap.context(() => {
+      gsap.ticker.add(onTick);
+    }, root);
 
     // Guarded so click, the skip button, and Escape can't finish twice.
     const skip = () => {
       if (!html.classList.contains('intro-pending')) return;
-      gsap.ticker.remove(onTick);
-      gsap.killTweensOf(exit);
-      tl?.kill();
-      finish();
+      dispatch({ type: 'SKIP' });
     };
     // Clicking anywhere on the overlay skips — the skip button's click
     // bubbles up to this same handler.
@@ -229,9 +266,14 @@ export function LoadingScreen() {
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      disposed = true;
       gsap.ticker.remove(onTick);
-      gsap.killTweensOf(exit);
+      holdTween?.kill();
+      holdTween = null;
       tl?.kill();
+      tl = undefined;
+      ctx?.revert();
+      window.removeEventListener('load', onLoad);
       root.removeEventListener('click', skip);
       window.removeEventListener('keydown', onKeyDown);
       page?.removeAttribute('inert');

@@ -32,6 +32,13 @@ export function TitleCard() {
     const video = videoRef.current;
     if (!root || !video) return;
 
+    if (typeof IntersectionObserver === 'undefined') {
+      void video.play().catch(() => {});
+      return () => {
+        video.pause();
+      };
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
@@ -100,6 +107,7 @@ export function TitleCard() {
           start: 'top top',
           end: 'bottom bottom',
           scrub: 0.55,
+          refreshPriority: 20,
           invalidateOnRefresh: true,
           onRefresh: publishHeroSettled,
         },
@@ -227,22 +235,14 @@ export function TitleCard() {
             start: 'top bottom',
             end: 'bottom top',
             scrub: 0.6,
+            refreshPriority: 20,
             invalidateOnRefresh: true,
           },
         },
       );
     }, root);
 
-    let alive = true;
-    document.fonts?.ready.then(() => {
-      if (alive) {
-        publishHeroSettled();
-        ScrollTrigger.refresh();
-      }
-    });
-
     return () => {
-      alive = false;
       ctx.revert();
     };
   }, [reduced]);
@@ -281,11 +281,10 @@ export function TitleCard() {
                 data-hero-media=""
                 src="/hero/title-reel.mp4"
                 poster="/hero/title-reel-poster.webp"
-                autoPlay
                 muted
                 loop
                 playsInline
-                preload="metadata"
+                preload="none"
                 className="cinema-media"
               />
             )}

@@ -52,7 +52,6 @@ test.describe('ReelIndex', () => {
         creatorWidths: [...document.querySelectorAll<HTMLElement>('.ri-creator')].map((c) =>
           Math.round(c.getBoundingClientRect().width),
         ),
-        firstAria: rows[0].getAttribute('aria-label'),
         sharpNoteCount: sharpNotes.length,
         sharpNoteXs: [
           ...new Set(sharpNotes.map((n) => Math.round(n.getBoundingClientRect().left))),
@@ -73,7 +72,9 @@ test.describe('ReelIndex', () => {
     expect(geometry.dashed.every((d) => d === 'dashed')).toBe(true);
     expect(geometry.titleWidths.every((w) => w > 0)).toBe(true);
     expect(geometry.creatorWidths.every((w) => w > 0)).toBe(true);
-    expect(geometry.firstAria).toBe('Open ticket for Helvetica, Gary Hustwit');
+    await expect(page.locator('.ri-row').first()).toHaveAccessibleName(
+      /Open ticket for .*Helvetica.*Gary Hustwit/i,
+    );
     expect(geometry.sharpNoteCount).toBeGreaterThanOrEqual(4);
     expect(geometry.sharpNoteXs).toHaveLength(1);
     expect(geometry.tagText).toBe('04 SHORT FILMS');
@@ -119,10 +120,10 @@ test.describe('ReelIndex', () => {
     const { start } = await reelIndexPin(page);
     await scrollToY(page, start + 200);
 
-    await page.getByRole('button', { name: '02 MUSIC' }).click();
+    await page.getByRole('button', { name: /^MUSIC\b/i }).click();
     await expect(page.locator('.ri-row')).toHaveCount(3);
     await expect(page).toHaveURL(/\?category=category-02$/);
-    await expect(page.getByRole('button', { name: '02 MUSIC' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: /^MUSIC\b/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -142,7 +143,7 @@ test.describe('ReelIndex', () => {
     const short = await reelIndexPin(page);
     expect(short.end - short.start).toBeLessThanOrEqual(2);
 
-    await page.getByRole('button', { name: '04 SHORT FILMS' }).click();
+    await page.getByRole('button', { name: /^SHORT FILMS\b/i }).click();
     await expect(page.locator('.ri-row')).toHaveCount(2);
     expect(
       await page.evaluate(
@@ -156,7 +157,7 @@ test.describe('ReelIndex', () => {
       ),
     ).toBe(true);
 
-    await page.getByRole('button', { name: 'ALL', exact: true }).click();
+    await page.getByRole('button', { name: /^ALL\b/i }).click();
     await expect(page.locator('.ri-row')).toHaveCount(12);
     await expect(page).not.toHaveURL(/category=/);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(start);

@@ -69,6 +69,10 @@ create index if not exists reels_public_feed_idx
   on public.reels (category, sort, catalog_number)
   where status = 'published';
 
+-- Non-partial category/order index for FK checks, Studio listings, and reorder_reels across all statuses.
+create index if not exists reels_category_sort_idx
+  on public.reels (category, sort, catalog_number);
+
 -- Studio listing and sorting across draft, published, and archived states.
 create index if not exists reels_status_updated_idx
   on public.reels (status, updated_at desc);
@@ -123,6 +127,27 @@ drop trigger if exists set_categories_updated_at on public.categories;
 create trigger set_categories_updated_at
 before update on public.categories
 for each row execute function public.set_updated_at();
+
+create or replace function public.assign_category_sort()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.sort is null or new.sort <= 0 then
+    perform pg_advisory_xact_lock(hashtext('dk:categories:order'));
+    select coalesce(max(c.sort), 0) + 1
+      into new.sort
+      from public.categories c;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists assign_category_sort on public.categories;
+create trigger assign_category_sort
+before insert on public.categories
+for each row execute function public.assign_category_sort();
 
 create or replace function public.assign_reel_defaults()
 returns trigger
@@ -484,6 +509,7 @@ revoke all on public.studio_rate_limits from public, anon, authenticated;
 revoke all on sequence public.catalog_number_seq from public, anon, authenticated;
 revoke execute on function public.format_catalog_number(bigint) from public, anon, authenticated;
 revoke execute on function public.set_updated_at() from public, anon, authenticated;
+revoke execute on function public.assign_category_sort() from public, anon, authenticated;
 revoke execute on function public.assign_reel_defaults() from public, anon, authenticated;
 revoke execute on function public.guard_reel_update() from public, anon, authenticated;
 revoke execute on function public.reorder_reels(text, text[]) from public, anon, authenticated;
@@ -498,6 +524,7 @@ grant select, insert, update, delete on public.studio_rate_limits to service_rol
 grant usage, select on sequence public.catalog_number_seq to service_role;
 grant execute on function public.format_catalog_number(bigint) to service_role;
 grant execute on function public.set_updated_at() to service_role;
+grant execute on function public.assign_category_sort() to service_role;
 grant execute on function public.assign_reel_defaults() to service_role;
 grant execute on function public.guard_reel_update() to service_role;
 grant execute on function public.reorder_reels(text, text[]) to service_role;

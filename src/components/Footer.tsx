@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenisInstance } from '@/lib/smooth-scroll';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 
 // Module scope: evaluated once per runtime (server render + client hydration
 // both re-evaluate the module fresh, then never again) — so the two agree
@@ -29,6 +30,10 @@ function seededUnit(seed: number): number {
   return x - Math.floor(x);
 }
 
+function openSurpriseTicket() {
+  window.dispatchEvent(new CustomEvent('dk:surprise-ticket'));
+}
+
 /**
  * Footer — Act IV photorealistic 3-layer cinema marquee closing the Archive.
  *
@@ -43,12 +48,37 @@ export function Footer() {
   const ref = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const lenis = useLenisInstance();
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      el.dataset.footerVisible = '1';
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        el.dataset.footerVisible = entry?.isIntersecting ? '1' : '0';
+      },
+      { rootMargin: '120px 0px' },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
     const inner = innerRef.current;
     if (!el || !inner) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduced) {
+      const items = el.querySelectorAll('.mq-info-item');
+      gsap.set([inner, ...Array.from(items)], { clearProps: 'all' });
+      return;
+    }
 
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
@@ -65,6 +95,7 @@ export function Footer() {
               start: 'top bottom',
               end: 'bottom bottom',
               scrub: true,
+              refreshPriority: 0,
               invalidateOnRefresh: true,
             },
           },
@@ -82,17 +113,18 @@ export function Footer() {
           stagger: 0.055,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: el, start: 'top 65%', once: true },
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 65%',
+            refreshPriority: 0,
+            once: true,
+          },
         },
       );
     }, el);
 
     return () => ctx.revert();
-  }, []);
-
-  const openSurpriseTicket = () => {
-    window.dispatchEvent(new CustomEvent('dk:surprise-ticket'));
-  };
+  }, [reduced]);
 
   const rewindToTop = () => {
     if (lenis) {
@@ -103,7 +135,11 @@ export function Footer() {
   };
 
   return (
-    <footer ref={ref} className="footer-stock mq-footer relative overflow-hidden">
+    <footer
+      ref={ref}
+      data-footer-visible="0"
+      className="footer-stock mq-footer relative overflow-hidden"
+    >
       <div ref={innerRef} className="mq-curtain-inner">
         {/* Full-scene 16:9 vintage theater street photograph with live marquee overlays */}
         <div
