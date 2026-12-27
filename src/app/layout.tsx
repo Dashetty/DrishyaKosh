@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 const title = 'DrishyaKosh — A Personal Archive of Moving Pictures';
@@ -113,7 +114,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             embeds a YouTube player, so no nocookie preconnect. */}
         <link rel="preconnect" href="https://i.ytimg.com" />
       </head>
-      <body className="min-h-full overflow-x-clip">{children}</body>
+      <body className="min-h-full overflow-x-clip">
+        {children}
+        <SpeedInsights />
+      </body>
     </html>
   );
 }
