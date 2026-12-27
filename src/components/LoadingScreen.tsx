@@ -66,6 +66,8 @@ export function LoadingScreen() {
       html.classList.remove('intro-pending');
     };
 
+    const isPhone = window.matchMedia('(max-width: 767px)').matches;
+
     const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
     const bg = q('[data-loader-bg]');
     const markEl = q('[data-loader-mark]');
@@ -124,7 +126,7 @@ export function LoadingScreen() {
       const value = shown * 100;
       place(value);
       const whole = Math.floor(value);
-      if (whole !== lastInt) {
+      if (!isPhone && whole !== lastInt) {
         lastInt = whole;
         ring?.style.setProperty('--p', String(whole));
       }
@@ -169,11 +171,19 @@ export function LoadingScreen() {
             const startExit = () => {
               tl = gsap.timeline({ onComplete: () => dispatch({ type: 'COMPLETE' }) });
               tl.to(skipBtn, { opacity: 0, duration: 0.2, ease: 'power2.out' }, 0)
-                .to(caption, { opacity: 0, duration: 0.25, ease: 'power2.out' }, 0)
-                .to(count, { y: 48, opacity: 0, duration: 0.4, ease: 'power3.out' }, 0)
-                .to(markEl, { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power3.out' }, 0.1)
-                .to(bg, { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.25)
-                .call(() => dispatch({ type: 'EXIT_SIGNAL_DONE' }), undefined, 0.35);
+                .to(count, { y: 48, opacity: 0, duration: 0.4, ease: 'power3.out' }, 0);
+              if (!isPhone) {
+                tl.to(caption, { opacity: 0, duration: 0.25, ease: 'power2.out' }, 0).to(
+                  markEl,
+                  { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power3.out' },
+                  0.1,
+                );
+              }
+              tl.to(bg, { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.25).call(
+                () => dispatch({ type: 'EXIT_SIGNAL_DONE' }),
+                undefined,
+                0.35,
+              );
             };
             if (ctx) ctx.add(startExit);
             else startExit();
@@ -210,22 +220,27 @@ export function LoadingScreen() {
     if (document.readyState === 'complete') signal('load');
     else window.addEventListener('load', onLoad, { once: true });
 
-    // the loader art is CSS-masked, so probe the same URLs (cache-shared)
-    void Promise.all(
-      ['/loader/mark-chest.svg', '/loader/mark-ring.svg'].map(
-        (src) =>
-          new Promise<void>((resolve) => {
-            const img = new Image();
-            // same CORS mode as the CSS mask fetch, so the preload and the
-            // browser cache are shared instead of fetching twice
-            img.crossOrigin = 'anonymous';
-            const done = () => resolve();
-            img.addEventListener('load', done, { once: true });
-            img.addEventListener('error', done, { once: true });
-            img.src = src;
-          }),
-      ),
-    ).then(() => signal('assets'));
+    if (isPhone) {
+      // Phone shows the numbers-only counter, so skip probing chest/ring SVG art.
+      signal('assets');
+    } else {
+      // the loader art is CSS-masked, so probe the same URLs (cache-shared)
+      void Promise.all(
+        ['/loader/mark-chest.svg', '/loader/mark-ring.svg'].map(
+          (src) =>
+            new Promise<void>((resolve) => {
+              const img = new Image();
+              // same CORS mode as the CSS mask fetch, so the preload and the
+              // browser cache are shared instead of fetching twice
+              img.crossOrigin = 'anonymous';
+              const done = () => resolve();
+              img.addEventListener('load', done, { once: true });
+              img.addEventListener('error', done, { once: true });
+              img.src = src;
+            }),
+        ),
+      ).then(() => signal('assets'));
+    }
 
     // the Prelude portrait — whichever source <picture> picked
     const portrait = document.querySelector<HTMLImageElement>('img[src*="curator-portrait"]');

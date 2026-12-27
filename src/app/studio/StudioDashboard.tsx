@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { MAX_THUMBNAIL_BYTES } from '@/lib/backend/validation';
 import { resolveCategorySpine } from '@/lib/reelTokens';
 import { thumbnailUrl, type ReelStatus, type StudioCategory, type StudioReel } from '@/types';
 import {
@@ -1079,6 +1080,13 @@ export function StudioDashboard({
         fd.set('reelId', reelId);
         fd.set('source', payload.source);
         if (payload.source === 'upload') {
+          if (payload.file.size === 0 || payload.file.size > MAX_THUMBNAIL_BYTES) {
+            setNotice({
+              kind: 'error',
+              text: 'Image must be non-empty and 4 MB or smaller (Vercel upload limit)',
+            });
+            return;
+          }
           fd.set('file', payload.file);
         }
         const response = await fetch('/api/studio/thumbnails', {

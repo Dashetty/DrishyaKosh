@@ -80,50 +80,57 @@ export function Footer() {
       return;
     }
 
-    gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-      mm.add('(min-width: 1024px)', () => {
+    let ctx: gsap.Context | null = null;
+    // Defer below-the-fold Footer ScrollTrigger setup off the initial hydration frame.
+    const timer = window.setTimeout(() => {
+      gsap.registerPlugin(ScrollTrigger);
+      ctx = gsap.context(() => {
+        const mm = gsap.matchMedia();
+        mm.add('(min-width: 1024px)', () => {
+          gsap.fromTo(
+            inner,
+            { y: () => -(el.offsetHeight * 0.78) },
+            {
+              y: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: el,
+                start: 'top bottom',
+                end: 'bottom bottom',
+                scrub: true,
+                refreshPriority: 0,
+                invalidateOnRefresh: true,
+              },
+            },
+          );
+        });
+
+        const items = el.querySelectorAll('.mq-info-item');
         gsap.fromTo(
-          inner,
-          { y: () => -(el.offsetHeight * 0.78) },
+          items,
+          { y: 18, opacity: 0 },
           {
             y: 0,
-            ease: 'none',
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.055,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: el,
-              start: 'top bottom',
-              end: 'bottom bottom',
-              scrub: true,
+              start: 'top 65%',
               refreshPriority: 0,
-              invalidateOnRefresh: true,
+              once: true,
             },
           },
         );
-      });
+      }, el);
+    }, 150);
 
-      const items = el.querySelectorAll('.mq-info-item');
-      gsap.fromTo(
-        items,
-        { y: 18, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.65,
-          stagger: 0.055,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 65%',
-            refreshPriority: 0,
-            once: true,
-          },
-        },
-      );
-    }, el);
-
-    return () => ctx.revert();
+    return () => {
+      window.clearTimeout(timer);
+      ctx?.revert();
+    };
   }, [reduced]);
 
   const rewindToTop = () => {

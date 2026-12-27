@@ -960,7 +960,18 @@ html.intro-pending [data-intro-overlay] {
 .loader-stack [data-d='7'] {
   translate: 0.032em 0;
 }
-@media (min-width: 640px) {
+@media (max-width: 767px) {
+  .loader-stage {
+    display: none;
+  }
+  .loader-count {
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(4.5rem, 26vw, 8.5rem);
+  }
+}
+@media (min-width: 768px) {
   .loader-count {
     left: max(2rem, env(safe-area-inset-left));
   }

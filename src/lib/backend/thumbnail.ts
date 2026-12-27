@@ -29,7 +29,7 @@ export async function processThumbnailBuffer(
     throw new Error('Image file is empty');
   }
   if (input.byteLength > MAX_THUMBNAIL_BYTES) {
-    throw new Error('Image file exceeds the 5 MB limit');
+    throw new Error('Image file exceeds the 4 MB limit');
   }
 
   const detectedMime = detectImageMimeFromBytes(input);
@@ -56,7 +56,7 @@ export async function processThumbnailBuffer(
   }
 
   if (output.byteLength > MAX_THUMBNAIL_BYTES) {
-    throw new Error('Encoded WebP thumbnail exceeds the 5 MB bucket limit');
+    throw new Error('Encoded WebP thumbnail exceeds the 4 MB bucket limit');
   }
 
   return {

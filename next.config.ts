@@ -3,8 +3,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      // Allow up to 6 MB so 5 MB thumbnail uploads plus multipart overhead succeed.
-      bodySizeLimit: '6mb',
+      // Keep within Vercel's 4.5 MB serverless body cap (4 MB image + multipart overhead).
+      bodySizeLimit: '4.5mb',
     },
   },
   async headers() {

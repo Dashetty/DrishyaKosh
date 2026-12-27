@@ -1,6 +1,6 @@
 'use client';
 
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -92,21 +92,29 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (reduced) return;
+    // Only run Lenis on fine-pointer desktop devices when motion is enabled.
+    // Phones and touch devices use native OS momentum scrolling directly.
+    if (reduced || !window.matchMedia('(pointer: fine)').matches) return;
 
-    const instance = new Lenis({
-      lerp: LENIS_LERP,
-      wheelMultiplier: WHEEL_MULTIPLIER,
-      touchMultiplier: 1,
-    });
+    let cancelled = false;
+    let teardown: (() => void) | undefined;
 
-    const raf = (time: number) => instance.raf(time * 1000);
-    const ctx = gsap.context(() => {
-      gsap.registerPlugin(ScrollTrigger);
-      instance.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add(raf);
-      gsap.ticker.lagSmoothing(0);
-    });
+    void import('lenis').then(({ default: LenisCtor }) => {
+      if (cancelled) return;
+
+      const instance = new LenisCtor({
+        lerp: LENIS_LERP,
+        wheelMultiplier: WHEEL_MULTIPLIER,
+        touchMultiplier: 1,
+      });
+
+      const raf = (time: number) => instance.raf(time * 1000);
+      const ctx = gsap.context(() => {
+        gsap.registerPlugin(ScrollTrigger);
+        instance.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add(raf);
+        gsap.ticker.lagSmoothing(0);
+      });
 
     // Cache section stops so onScroll never forces a per-frame layout reflow
     // (getBoundingClientRect + JSON.parse) at 60-120fps.
@@ -255,24 +263,30 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
 
-    // publish async so children re-render with the instance in hand
-    const id = setTimeout(() => setLenis(instance), 0);
+      // publish async so children re-render with the instance in hand
+      const id = setTimeout(() => setLenis(instance), 0);
+
+      teardown = () => {
+        clearSettle();
+        clearCueIdle();
+        emitScrollCue({ state: 'idle', progress: 0, step: 0, total: 4 });
+        ScrollTrigger.removeEventListener('refresh', refreshStops);
+        window.removeEventListener('resize', refreshStops);
+        window.removeEventListener('dk:category-change', refreshStops);
+        window.removeEventListener('wheel', onWheel, { capture: true });
+        window.removeEventListener('touchstart', onTouchStart);
+        window.removeEventListener('touchend', onTouchEnd);
+        clearTimeout(id);
+        gsap.ticker.remove(raf);
+        ctx.revert();
+        instance.destroy();
+        setLenis(null);
+      };
+    });
 
     return () => {
-      clearSettle();
-      clearCueIdle();
-      emitScrollCue({ state: 'idle', progress: 0, step: 0, total: 4 });
-      ScrollTrigger.removeEventListener('refresh', refreshStops);
-      window.removeEventListener('resize', refreshStops);
-      window.removeEventListener('dk:category-change', refreshStops);
-      window.removeEventListener('wheel', onWheel, { capture: true });
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchend', onTouchEnd);
-      clearTimeout(id);
-      gsap.ticker.remove(raf);
-      ctx.revert();
-      instance.destroy();
-      setLenis(null);
+      cancelled = true;
+      teardown?.();
     };
   }, [reduced]);
 

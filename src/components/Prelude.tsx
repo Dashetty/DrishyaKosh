@@ -531,6 +531,8 @@ export function Prelude() {
                     -- full-bleed panoramic background plate paired with CSS parallax */}
                 <img
                   src="/prelude/theater-panorama.webp"
+                  srcSet="/prelude/theater-panorama-640.webp 640w, /prelude/theater-panorama.webp 1344w"
+                  sizes="(min-width: 768px) 100vw, 640px"
                   alt=""
                   width={1344}
                   height={756}
@@ -646,17 +648,17 @@ export function Prelude() {
                           <picture>
                             <source
                               type="image/avif"
-                              srcSet="/curator-portrait-672.avif 672w, /curator-portrait@2x.avif 1400w"
+                              srcSet="/curator-portrait-360.avif 360w, /curator-portrait-672.avif 672w, /curator-portrait@2x.avif 1400w"
                               sizes="(min-width: 768px) 336px, 66vw"
                             />
                             <source
                               type="image/webp"
-                              srcSet="/curator-portrait-672.webp 672w, /curator-portrait@2x.webp 1400w"
+                              srcSet="/curator-portrait-360.webp 360w, /curator-portrait-672.webp 672w, /curator-portrait@2x.webp 1400w"
                               sizes="(min-width: 768px) 336px, 66vw"
                             />
                             <img
                               src="/curator-portrait@2x.webp"
-                              srcSet="/curator-portrait-672.webp 672w, /curator-portrait@2x.webp 1400w"
+                              srcSet="/curator-portrait-360.webp 360w, /curator-portrait-672.webp 672w, /curator-portrait@2x.webp 1400w"
                               sizes="(min-width: 768px) 336px, 66vw"
                               alt="Hardeep Dilip Shetty, smiling in front of a massive tree"
                               width={1400}
@@ -670,6 +672,8 @@ export function Prelude() {
                               content that next/image can size */}
                           <img
                             src="/portrait-frame@3x.webp"
+                            srcSet="/portrait-frame-360.webp 360w, /portrait-frame@3x.webp 1008w"
+                            sizes="(min-width: 768px) 336px, 66vw"
                             alt=""
                             aria-hidden
                             width={1008}

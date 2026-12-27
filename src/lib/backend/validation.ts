@@ -7,7 +7,7 @@ export const CATALOG_NUMBER_RE = /^DK-[0-9]{3,}$/;
 export const DURATION_RE = /^([0-9]{1,2}:[0-5][0-9]:[0-5][0-9]|[0-9]{1,3}:[0-5][0-9])$/;
 export const THUMB_PATH_RE = /^[A-Za-z0-9_-]{11}(?:-[0-9]+)?\.webp$/;
 
-export const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024; // 4 MB (fits Vercel's 4.5 MB request cap)
 
 export const ALLOWED_THUMBNAIL_MIME_TYPES = new Set([
   'image/jpeg',

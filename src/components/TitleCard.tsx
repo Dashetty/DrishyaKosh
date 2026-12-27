@@ -77,9 +77,12 @@ export function TitleCard() {
       };
     }
 
-    gsap.registerPlugin(ScrollTrigger);
+    let ctx: gsap.Context | null = null;
+    // Yield below-the-fold TitleCard ScrollTrigger setup off the initial hydration commit.
+    const timer = window.setTimeout(() => {
+      gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
+      ctx = gsap.context(() => {
       const wordmark = root.querySelector<HTMLElement>('[data-hero-wordmark]');
       const stamp = root.querySelector<HTMLElement>('[data-hero-stamp]');
       const sub = root.querySelector<HTMLElement>('[data-hero-sub]');
@@ -240,10 +243,12 @@ export function TitleCard() {
           },
         },
       );
-    }, root);
+      }, root);
+    }, 0);
 
     return () => {
-      ctx.revert();
+      window.clearTimeout(timer);
+      ctx?.revert();
     };
   }, [reduced]);
 

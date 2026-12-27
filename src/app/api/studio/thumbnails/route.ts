@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       }
       if (file.size === 0 || file.size > MAX_THUMBNAIL_BYTES) {
         return NextResponse.json(
-          { ok: false, error: 'Image must be non-empty and 5 MB or smaller' },
+          { ok: false, error: 'Image must be non-empty and 4 MB or smaller' },
           { status: 413 },
         );
       }

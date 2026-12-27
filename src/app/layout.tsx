@@ -89,10 +89,17 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           rel="preload"
           href="/loader/mark-chest.svg"
           as="image"
+          media="(min-width: 768px)"
           fetchPriority="high"
           crossOrigin="anonymous"
         />
-        <link rel="preload" href="/loader/mark-ring.svg" as="image" crossOrigin="anonymous" />
+        <link
+          rel="preload"
+          href="/loader/mark-ring.svg"
+          as="image"
+          media="(min-width: 768px)"
+          crossOrigin="anonymous"
+        />
         {/* P22 Parrish Roman dresses every Curator's Note in the Archive and
             opened Ticket, so preload it ahead of first scroll. */}
         <link
