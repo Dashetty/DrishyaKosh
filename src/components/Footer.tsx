@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenisInstance } from '@/lib/smooth-scroll';
+import { ExternalLaunchIcon, RewindTopIcon, SurpriseTicketIcon } from '@/components/Icons';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 // Module scope: evaluated once per runtime (server render + client hydration
@@ -254,16 +255,18 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={openSurpriseTicket}
-                  className="mq-info-item mq-info-link font-body"
+                  className="mq-info-item mq-info-link group inline-flex items-center gap-2 font-body"
                 >
-                  Surprise Ticket
+                  <SurpriseTicketIcon className="size-4 shrink-0 text-amber/85" />
+                  <span>Surprise Ticket</span>
                 </button>
                 <button
                   type="button"
                   onClick={rewindToTop}
-                  className="mq-info-item mq-info-link font-body"
+                  className="mq-info-item mq-info-link group inline-flex items-center gap-2 font-body"
                 >
-                  Rewind to Top
+                  <RewindTopIcon className="size-4 shrink-0 text-amber/85" />
+                  <span>Rewind to Top</span>
                 </button>
               </div>
 
@@ -273,9 +276,10 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Hardeep Dilip Shetty on GitHub, opens in a new tab"
-                  className="mq-info-item mq-info-link font-body"
+                  className="mq-info-item mq-info-link group inline-flex items-center gap-1.5 font-body"
                 >
-                  GitHub <span aria-hidden="true">↗</span>
+                  <span>GitHub</span>
+                  <ExternalLaunchIcon className="size-3.5 shrink-0" />
                 </a>
               </div>
             </div>

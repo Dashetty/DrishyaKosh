@@ -53,7 +53,7 @@
   opacity: 1;
 }
 
-/* Continuous 5-slot ticket strip + stationary 8fps center frame + 10fps crumpled side cards. */
+/* Continuous 5-slot ticket strip with Projector Gate 3D focus glide. */
 .ri-dialog-layout {
   width: 100%;
   min-width: 0;
@@ -115,17 +115,8 @@
     flex: 0 0 var(--slot-w);
     width: var(--slot-w);
     transform-origin: center center;
+    backface-visibility: hidden;
     will-change: transform, opacity;
-  }
-
-  .ri-track-slot[data-track-slot='-1'],
-  .ri-track-slot[data-track-slot='-2'] {
-    transform-origin: right center;
-  }
-
-  .ri-track-slot[data-track-slot='1'],
-  .ri-track-slot[data-track-slot='2'] {
-    transform-origin: left center;
   }
 }
 
@@ -133,7 +124,7 @@
   width: 100%;
 }
 
-/* Lightweight neighboring ticket cards clipped into folded-paper polygons. */
+/* Lightweight neighboring ticket cards styled smoothly along the projector track. */
 .ri-side-btn {
   display: block;
   width: 100%;
@@ -142,6 +133,7 @@
   background: transparent;
   cursor: pointer;
   text-align: left;
+  transition: opacity 160ms var(--ease-out);
 }
 
 .ri-side-btn:focus-visible {
@@ -153,108 +145,10 @@
   pointer-events: none;
 }
 
-.ri-side-card {
-  position: relative;
-  display: flex;
-  width: 100%;
-  aspect-ratio: 3182 / 1113;
-  overflow: hidden;
-  background: var(--color-ink-2);
-  transition: filter 180ms var(--ease-out);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .ri-side-btn:hover .ri-side-card {
-    filter: brightness(1.12);
+  .ri-side-btn:hover {
+    opacity: 0.92;
   }
-}
-
-.ri-side-media {
-  position: relative;
-  flex: 0 0 66%;
-  width: 66%;
-  height: 100%;
-  overflow: hidden;
-  background: var(--color-ink-2);
-}
-
-.ri-side-paper {
-  position: relative;
-  display: flex;
-  flex: 1 1 34%;
-  align-items: stretch;
-  justify-content: space-between;
-  min-width: 0;
-  background: url('/card/ticket-paper@2x.webp') center / cover no-repeat #ded7c7;
-  color: var(--color-ink);
-}
-
-.ri-side-meta {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0.45rem;
-  min-width: 0;
-  padding: clamp(0.85rem, 1.8vw, 1.35rem);
-}
-
-.ri-side-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-family: var(--font-meta);
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-ink) 72%, transparent);
-}
-
-.ri-side-code {
-  font-family: var(--font-meta);
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: 0.16em;
-  color: color-mix(in oklab, var(--color-ink) 76%, transparent);
-  font-variant-numeric: tabular-nums;
-}
-
-.ri-side-quote {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: clamp(13px, 1.2vw, 16px);
-  line-height: 1.36;
-  color: var(--color-ink);
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-}
-
-.ri-side-title {
-  margin-top: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  line-height: 1.15;
-  color: color-mix(in oklab, var(--color-ink) 78%, transparent);
-}
-
-.ri-side-spine {
-  display: grid;
-  flex: 0 0 2.4rem;
-  place-items: center;
-  height: 100%;
-  overflow: hidden;
-}
-
-.ri-side-spine-type {
-  font-size: 12px;
-  letter-spacing: 0.24em;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-  rotate: 180deg;
 }
 
 /* The card's die-cut step controls: icons only with a dashed ticket seam. */
@@ -293,10 +187,10 @@
 }
 
 .ri-nav-arrow {
-  width: 1.45rem;
-  height: 0.95rem;
+  width: 1rem;
+  height: 1rem;
   overflow: visible;
-  transition: transform 180ms var(--ease-out);
+  transition: transform 150ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -306,11 +200,11 @@
   }
 
   .ri-nav-btn[data-dir='prev']:hover .ri-nav-arrow {
-    transform: translateX(-3px);
+    transform: translateX(-1.5px);
   }
 
   .ri-nav-btn[data-dir='next']:hover .ri-nav-arrow {
-    transform: translateX(3px);
+    transform: translateX(1.5px);
   }
 }
 
@@ -329,18 +223,46 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 6.25rem;
-  padding: 0 1.25rem;
+  gap: 0.08em;
+  min-width: 4.25rem;
+  padding: 0 1rem;
   border-left: 1px dashed color-mix(in oklab, var(--color-bone) 28%, transparent);
   border-right: 1px dashed color-mix(in oklab, var(--color-bone) 28%, transparent);
   background: transparent;
   font-family: var(--font-meta);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1;
-  letter-spacing: 0.2em;
+  letter-spacing: 0;
   text-align: center;
   color: var(--color-amber);
   font-variant-numeric: tabular-nums;
+}
+
+.ri-digit-col {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 1ch;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1;
+  transform: translateY(0.09em);
+}
+
+.ri-digit-track {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  transition: transform 360ms cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
+}
+
+.ri-digit-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.25em;
+  line-height: 1;
 }
 
 /* ---------------------------------------------------------------------------
@@ -354,12 +276,13 @@
    Bites on the seam face (66%) are quarter circles, so the two halves
    together complete one half circle at the top and bottom of the tear.
 --------------------------------------------------------------------------- */
-.ri-ticket-shell {
+.ri-ticket-shell,
+.ri-ticket-preview-shell {
   --notch-r: 14px;
 
   position: relative;
   width: 100%;
-  aspect-ratio: 3182 / 1113;
+  aspect-ratio: 2.55 / 1;
   container-type: inline-size;
   /* a mask clips a shadow on the element it masks, so the shadow lives on
      the parent and follows the combined alpha of both halves */
@@ -389,38 +312,12 @@
   mask-composite: intersect;
 }
 
-/* Both halves meet cleanly at 66% so top and bottom notches align. */
-.ri-ticket-video {
+/* Both halves meet cleanly at 57% so top and bottom notches align. */
+.ri-ticket-video,
+.ri-ticket-preview-video {
   left: 0;
-  width: 66%;
+  width: 57%;
   background: var(--color-ink-2);
-}
-
-/* The play mark is a plain circle: the paper panel already carries the
-   WATCH ON YOUTUBE button, so the picture only needs to say "play". */
-.ri-ticket-play {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  width: 4.25rem;
-  height: 4.25rem;
-  border-radius: 999px;
-  border: 1.5px solid color-mix(in oklab, var(--color-bone) 85%, transparent);
-  background: oklch(12% 0.025 14deg / 76%);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 12px 32px oklch(4% 0.01 14deg / 60%);
-  color: var(--color-bone);
-  line-height: 1;
-  opacity: 0;
-  scale: 0.92;
-  transition:
-    opacity 220ms var(--ease-out),
-    scale 220ms var(--ease-out),
-    background-color 220ms var(--ease-out),
-    border-color 220ms var(--ease-out);
 }
 
 .ri-play-icon {
@@ -429,27 +326,16 @@
   height: 1.35rem;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .ri-ticket-video:hover .ri-ticket-play {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-.ri-ticket-video:focus-visible .ri-ticket-play {
-  opacity: 1;
-  scale: 1;
-}
-
-.ri-ticket-paper {
-  /* one inset for the left, top and bottom of the panel; the right inset
-     clears the Category spine and keeps a little air beside it */
-  --ri-pad: clamp(0.8rem, 1.85cqw, 1.85rem);
-  left: 66%;
+.ri-ticket-paper,
+.ri-ticket-preview-paper {
+  /* one inset for the block and leading edge; the trailing inset clears the Category spine */
+  --ri-pad: clamp(1rem, 2.2cqw, 2rem);
+  left: 57%;
   right: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--ri-pad) calc(2.9cqw + 1.1rem) var(--ri-pad) var(--ri-pad);
+  padding-block: var(--ri-pad);
+  padding-inline: var(--ri-pad) calc(2.9cqw + 1.25rem);
   /* clean interior slice of the designed plate + subtle warm lamplight sheen */
   background:
     linear-gradient(
@@ -460,7 +346,7 @@
     ),
     url('/card/ticket-paper@2x.webp') center / cover no-repeat #ded7c7;
   transform-origin: 0% 100%;
-  transition: transform 280ms var(--ease-out);
+  transition: transform 200ms var(--ease-out);
 }
 
 /* Signature ticket-native interaction: hovering WATCH ON YOUTUBE gently hinges
@@ -518,48 +404,41 @@
 .ri-take-head {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  justify-content: space-between;
+  gap: 0.75rem;
   font-family: var(--font-meta);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
   line-height: 1;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  /* 75% ink measured at 6.1:1 on the darkest sampled paper pixel and
-     7.2:1 on the base paper, so the quiet label still passes 4.5:1 */
-  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+  color: color-mix(in oklab, var(--color-ink) 65%, transparent);
 }
 
 .ri-take-label,
 .ri-mobile-label {
   margin: 0;
   font: inherit;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.14em;
   white-space: nowrap;
-}
-
-.ri-take-rule {
-  flex: 1 1 auto;
-  min-width: 1.5rem;
-  height: 1px;
-  background: color-mix(in oklab, var(--color-amber) 60%, transparent);
 }
 
 .ri-take-code {
   white-space: nowrap;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
 }
 
 .ri-take-quote {
-  margin: clamp(0.3rem, 0.7cqw, 0.55rem) 0 0;
+  margin: 0;
+  margin-block-start: clamp(0.65rem, 1.2cqw, 1rem);
   padding: 0;
 }
 
 /* The opening mark hangs on the first line, so it costs no line of its own. */
 .ri-take-mark {
   display: inline;
-  margin-right: 0.06em;
+  margin-inline-end: 0.06em;
   font-family: var(--font-quote);
   font-size: 1.1em;
   line-height: 1;
@@ -569,106 +448,69 @@
 .ri-take-note {
   margin: 0;
   font-family: var(--font-quote);
-  font-size: clamp(13.5px, 1.5cqw, 18px);
+  font-size: clamp(1rem, 1.8cqw, 1.32rem);
   font-weight: 400;
-  line-height: 1.38;
+  line-height: 1.44;
   letter-spacing: 0;
+  text-align: start;
   color: var(--color-ink);
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
 
-.ri-take-divider {
-  margin: clamp(0.35rem, 0.7cqw, 0.7rem) 0 0;
-  border: 0;
-  border-top: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
-}
-
 .ri-take-meta {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: clamp(0.22rem, 0.45cqw, 0.45rem) 1rem;
-  margin: clamp(0.3rem, 0.65cqw, 0.6rem) 0 0;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: clamp(0.55rem, 1cqw, 0.9rem) 1.25rem;
+  margin: 0;
+  margin-block-start: clamp(0.95rem, 1.8cqw, 1.5rem);
 }
 
 .ri-take-meta-cell {
+  display: block;
   min-width: 0;
 }
 
 .ri-take-meta-dt {
+  display: block;
   font-family: var(--font-meta);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: 0.2em;
+  line-height: 1.15;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+  text-align: start;
+  color: color-mix(in oklab, var(--color-ink) 62%, transparent);
 }
 
 .ri-take-meta-dd {
-  margin: 0.18rem 0 0;
-  font-family: var(--font-meta);
-  font-size: 13px;
+  display: block;
+  margin: 0;
+  margin-block-start: 0.2rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.875rem, 1.3cqw, 0.96rem);
+  font-weight: 500;
   line-height: 1.3;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-ink) 85%, transparent);
+  letter-spacing: 0;
+  text-align: start;
+  text-transform: none;
+  color: var(--color-ink);
   overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
 }
 
-/* Spare height lands here, between the facts and the link, never between
-   the note and the facts. */
+/* Spare height lands here, between the facts and the primary action. */
 .ri-take-foot {
-  margin-top: auto;
-  padding-top: clamp(0.3rem, 0.65cqw, 0.625rem);
+  display: block;
+  margin-block-start: auto;
+  padding-block-start: clamp(0.75rem, 1.3cqw, 1.15rem);
 }
 
-.ri-take-foot-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-/* Crooked 80s/90s cinema box-office rubber stamp tucked cleanly on the stub.
-   font-size stays at 12px so every node inside .ri-ticket-paper passes the
-   legibility floor. */
-.ri-take-stamp {
-  display: inline-block;
-  padding: 0.22rem 0.5rem;
-  border: 1.5px solid color-mix(in oklab, var(--color-landing) 34%, transparent);
-  outline: 1px solid color-mix(in oklab, var(--color-landing) 22%, transparent);
-  outline-offset: -3.5px;
-  font-family: var(--font-meta);
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: color-mix(in oklab, var(--color-landing) 38%, transparent);
-  transform: rotate(-6deg);
-  pointer-events: none;
-  user-select: none;
-  -webkit-mask-image: url('/textures/stamp-ink-mask.webp');
-  mask-image: url('/textures/stamp-ink-mask.webp');
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-}
-
-@media (max-width: 58rem) {
-  .ri-take-stamp {
-    display: none;
-  }
-}
-
-/* WATCH ON YOUTUBE borrows the outlined ticket-stub button from the footer:
-   transparent paper, a fine ink border, and side notches punched through the
-   mask. Hover and focus fill it with gold. The wrapper carries the focus ring
-   so the notched mask cannot clip it. */
+/* Full-width Solid Ink notched ticket button. Hover and focus fill it with amber.
+   The wrapper carries the focus ring so the notched mask cannot clip it. */
 .ri-take-watch-shell {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
 }
 
 .ri-take-watch-shell:has(.ri-take-watch:focus-visible) {
@@ -681,15 +523,17 @@
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  min-height: clamp(34px, 3.5cqw, 44px);
-  padding: 0 clamp(0.85rem, 1.4cqw, 1.5rem);
-  border: 1px solid color-mix(in oklab, var(--color-ink) 32%, transparent);
-  background: transparent;
-  color: var(--color-ink);
+  width: 100%;
+  min-height: clamp(40px, 4cqw, 46px);
+  padding-inline: 1.25rem;
+  border: 1px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-bone);
   font-family: var(--font-meta);
-  font-size: 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: clamp(0.14em, 0.24cqw, 0.3em);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
   mask-image:
@@ -715,7 +559,7 @@
   }
 
   .ri-take-watch:hover .ri-take-watch-arrow {
-    transform: translate(2px, -2px);
+    transform: translate(1.5px, -1.5px);
   }
 }
 
@@ -726,7 +570,7 @@
 }
 
 .ri-take-watch:focus-visible .ri-take-watch-arrow {
-  transform: translate(2px, -2px);
+  transform: translate(1.5px, -1.5px);
 }
 
 .ri-take-watch:active {
@@ -736,26 +580,7 @@
 .ri-take-watch-arrow {
   font-size: 1em;
   line-height: 1;
-  transition: transform 180ms var(--ease-out);
-}
-
-.ri-take-hint {
-  margin: 0.6rem 0 0;
-  font-family: var(--font-meta);
-  font-size: 12px;
-  line-height: 1.2;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
-}
-
-/* On the shorter desktop cards the note needs every line it can get, and the
-   button already names the destination. The quiet line is the first thing to
-   go; the note itself never shrinks or truncates. */
-@media (max-width: 80rem) {
-  .ri-take-hint {
-    display: none;
-  }
+  transition: transform 150ms var(--ease-out);
 }
 
 /* The category spine moves from the card's outer left edge to the stub's
@@ -785,7 +610,7 @@
   position: absolute;
   top: var(--notch-r);
   bottom: var(--notch-r);
-  left: 66%;
+  left: 57%;
   z-index: 2;
   width: 1.5px;
   translate: -50% 0;
@@ -796,8 +621,8 @@
   );
   pointer-events: none;
   transition:
-    transform 280ms var(--ease-out),
-    opacity 220ms var(--ease-out);
+    transform 200ms var(--ease-out),
+    opacity 160ms var(--ease-out);
 }
 
 /* ── Mobile vertical 80s/90s die-cut cream paper ticket ───────────────────── */
@@ -1068,7 +893,7 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition:
-    color var(--dur-base) ease,
+    color 160ms var(--ease-out),
     scale var(--dur-press) var(--ease-out);
 }
 
@@ -1085,8 +910,8 @@
   color: var(--color-smoke);
   opacity: 0.7;
   transition:
-    color 240ms ease,
-    opacity 240ms ease;
+    color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
 }
 
 .ri-tab-line {
@@ -1100,8 +925,8 @@
   transform-origin: left center;
   opacity: 0;
   transition:
-    transform 260ms var(--ease-out),
-    opacity 200ms ease;
+    transform 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1205,8 +1030,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    background-color 240ms var(--ease-out),
-    opacity 240ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out),
     scale 140ms var(--ease-out);
 }
 
@@ -1228,8 +1053,8 @@
   transform: scaleX(0.82);
   pointer-events: none;
   transition:
-    opacity var(--dur-base) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1506,11 +1331,15 @@
     transform: none !important;
   }
 
+  .ri-digit-track,
+  .ri-tab-line {
+    transition: none;
+  }
+
   .ri-row:active,
   .ri-tab:active,
   .ri-nav-btn:active,
-  .ri-take-watch:active,
-  .ri-ticket-play {
+  .ri-take-watch:active {
     scale: 1 !important;
   }
 

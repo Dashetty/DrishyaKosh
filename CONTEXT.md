@@ -89,15 +89,16 @@ time through the "gate" (settle-snap via Lenis on fine pointers; native CSS
 snap on touch where Lenis stands down).
 
 **Ticket** — the 80s/90s die-cut paper cinema ticket a Frame renders as inside
-the ReelIndex centered dialog (`TicketFrame.tsx`). Desktop renders one
-horizontal die-cut piece: the picture bleeds to the outer edge on the left,
+the ReelIndex centered dialog (`TicketFrame.tsx`), unified across all 5 track
+slots via `interactive`. Desktop renders one horizontal die-cut piece (`57%`
+video / `43%` cream stub): the picture bleeds to the outer edge on the left,
 round bites cut both halves, a dashed perforation marks the tear line, and the
-cream archival paper stub on the right carries the curator take, metadata, an
-`ADMIT ONE` ink stamp, spine perforation ticks, and the vertical Category spine.
-Hovering `WATCH ON YOUTUBE` gently hinges the right stub along the perforation.
-Mobile renders a vertical die-cut cream paper ticket (photo on top, horizontal
-tear seam, cream paper stub below). The surrounding dialog plate is gone, so
-only the ticket floats.
+cream archival paper stub on the right carries the curator take, metadata,
+spine perforation ticks, the vertical Category spine, and a full-width solid-ink
+`WATCH ON YOUTUBE` button. Hovering `WATCH ON YOUTUBE` gently hinges the right
+stub along the perforation. Mobile renders a vertical die-cut cream paper ticket
+(photo on top, horizontal tear seam, cream paper stub below). The surrounding
+dialog plate is gone, so only the ticket floats.
 
 **Layered Parallax** — inside a Ticket, the type layers slide a few pixels
 against the paper as the card drifts past centre: title/credits 26px
@@ -224,7 +225,7 @@ it went.
 ## Current Working State
 
 - **Landed on `main`**:
-  - Core architecture through `c8fbb3e`: Deep Oxblood / Crisp Alabaster palette & System 1 inks (ADR-0022), Movie Title Card Hero (ADR-0023), Supabase DAL & `/studio` admin (ADR-0024), 5-slot die-cut Ticket modal with crumpled side cards, panoramic Prelude & curtain raiser, Lenis scroll detents with 4-step exit cue, Texturelabs textures, and Act IV 3-layer cinema marquee footer.
+  - Core architecture through `c8fbb3e`: Deep Oxblood / Crisp Alabaster palette & System 1 inks (ADR-0022), Movie Title Card Hero (ADR-0023), Supabase DAL & `/studio` admin (ADR-0024), 5-slot die-cut Ticket modal with Projector Gate 3D perspective focus glide, panoramic Prelude with hover Archive shortcut cue & 6-strip cinema-roll curtain raiser, Lenis scroll detents with Slide 3 → closed Iris landing hold & 4-step exit cue, Texturelabs textures, and Act IV 3-layer cinema marquee footer.
   - Hardening & performance pass: 8 explicit state machines (`scrollStateMachine.ts`, `loaderStateMachine.ts`, `reelStateMachines.ts`, Prelude/Cursor/TicketFrame/WordsStagger/StudioDashboard), 60% smaller initial transfer (`mark-treasure.png`, `curator-portrait-672.{avif,webp}`, `preload="none"` hero video, font/logo preloads), offscreen Footer pause, quantized `ReelIndex` scroll loop, memoized Studio forms, 100/100 Lighthouse Accessibility (0 Axe violations), 0 lint/motion warnings, and `supabase/0001_init.sql` index/trigger (applied in Supabase).
 - **Untouched local user files (never stage)**: `.agents/skills/*`,
   `skills-lock.json`, `Inspo/*`.

@@ -7,6 +7,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useLenisInstance } from '@/lib/smooth-scroll';
 import { onIntroDone } from '@/lib/introGate';
 import { WordsStagger } from '@/components/WordsStagger';
+import { ArchiveDownIcon, ScrollRightCueIcon } from '@/components/Icons';
 
 type CurtainPhase = 'idle' | 'closing' | 'opening';
 type PanelRevealState = 'hidden' | 'revealed';
@@ -80,10 +81,13 @@ export function Prelude() {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
-      curtainTlRef.current?.kill();
-      curtainTlRef.current = null;
+      if (curtainTlRef.current) {
+        curtainTlRef.current.kill();
+        curtainTlRef.current = null;
+        lenis?.start();
+      }
     };
-  }, []);
+  }, [lenis]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -437,7 +441,7 @@ export function Prelude() {
         : window.innerHeight;
 
     if (lenis) {
-      lenis.scrollTo(target, { immediate: true });
+      lenis.scrollTo(target, { immediate: true, force: true });
     } else {
       window.scrollTo({ top: target, behavior: 'auto' });
     }
@@ -449,50 +453,57 @@ export function Prelude() {
       return;
     }
     if (curtainPhaseRef.current !== 'idle') return;
+    const overlay = curtainRef.current;
+    const strips = overlay?.querySelectorAll<HTMLElement>('[data-curtain-strip]');
+    if (!overlay || !strips?.length) {
+      jumpToArchiveImmediate();
+      return;
+    }
+
+    curtainTlRef.current?.kill();
+    gsap.set(strips, { y: 0, yPercent: 102, clearProps: 'transformOrigin' });
     setPhase('closing');
+    lenis?.stop();
 
     rafIdRef.current = requestAnimationFrame(() => {
       rafIdRef.current = null;
-      const overlay = curtainRef.current;
-      const strips = overlay?.querySelectorAll<HTMLElement>('[data-curtain-strip]');
-      if (!overlay || !strips?.length) {
-        setPhase('idle');
-        jumpToArchiveImmediate();
-        return;
-      }
-
-      curtainTlRef.current?.kill();
-      gsap.set(strips, { yPercent: 105 });
       const tl = gsap.timeline({
         onComplete: () => {
           curtainTlRef.current = null;
+          lenis?.start();
           setPhase('idle');
         },
       });
       curtainTlRef.current = tl;
 
+      // Phase 1: Raise the 6 cinema-roll strips from the bottom over the Prelude until 100% covered.
       tl.to(strips, {
+        y: 0,
         yPercent: 0,
-        duration: 0.46,
-        stagger: 0.045,
-        ease: 'power3.out',
+        duration: 0.48,
+        stagger: 0.04,
+        ease: 'power3.inOut',
       })
+        // Midpoint: Screen is fully covered — jump to the Archive and let ScrollTrigger settle.
         .add(() => {
           setPhase('opening');
           jumpToArchiveImmediate();
-        })
+          ScrollTrigger.update();
+        }, '+=0.06')
+        // Phase 2: Pull the strips upward from the bottom edge, revealing the Archive bottom-to-top.
         .to(
           strips,
           {
-            yPercent: -105,
-            duration: 0.48,
+            y: 0,
+            yPercent: -102,
+            duration: 0.56,
             stagger: 0.04,
-            ease: 'power3.out',
+            ease: 'power3.inOut',
           },
-          '+=0.08',
+          '+=0.12',
         );
     });
-  }, [reduced, jumpToArchiveImmediate, setPhase]);
+  }, [reduced, jumpToArchiveImmediate, lenis, setPhase]);
 
   const curtainActive = curtainPhase !== 'idle';
   const fade = reduced ? undefined : 0;
@@ -565,32 +576,41 @@ export function Prelude() {
                 >
                   Drishyakosh
                 </p>
-                <button
-                  type="button"
-                  onClick={goToArchive}
-                  data-prelude-in=""
-                  data-prelude-chrome=""
-                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-bone ps-3.5 pe-1.5 font-display text-[0.64rem] leading-none font-medium tracking-[0.16em] text-ink uppercase transition-[background-color,scale] duration-[180ms] ease-[var(--ease-out)] hover:bg-amber active:scale-[0.97] motion-reduce:active:scale-100 md:h-12 md:gap-4 md:ps-6 md:pe-1.5 md:text-[0.82rem] md:tracking-[0.22em]"
-                  style={{ opacity: fade }}
-                >
-                  Archive
-                  <span className="grid size-8 place-items-center rounded-full bg-ink text-bone transition-colors duration-200 group-hover:text-amber md:size-9">
+                <div className="group/archive relative flex items-center">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-full mr-4 hidden translate-x-2 items-center gap-2 whitespace-nowrap font-hand hand-mark text-[1.28rem] leading-none text-hand-mark opacity-0 transition-[opacity,transform] duration-300 ease-[var(--ease-out)] group-hover/archive:translate-x-0 group-hover/archive:opacity-100 group-focus-within/archive:translate-x-0 group-focus-within/archive:opacity-100 motion-reduce:translate-x-0 md:inline-flex"
+                  >
+                    <span className="-rotate-2">Skip straight to the list</span>
                     <svg
-                      aria-hidden
-                      viewBox="0 0 16 16"
+                      viewBox="0 0 36 16"
                       fill="none"
-                      className="size-4 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-y-0.5 motion-reduce:group-hover:translate-y-0"
+                      className="h-4 w-9 shrink-0 text-hand-mark/85"
                     >
                       <path
-                        d="M8 2.5V13M3 8.5L8 13.5L13 8.5"
+                        d="M2 10.5C11 12 22 9.5 32.5 6.5M26.5 3.5L33 6.5L28 11.5"
                         stroke="currentColor"
-                        strokeWidth="1.8"
+                        strokeWidth="1.6"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
                     </svg>
                   </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={goToArchive}
+                    aria-label="Archive — skip straight to the list"
+                    data-prelude-in=""
+                    data-prelude-chrome=""
+                    className="group inline-flex h-11 items-center gap-2 rounded-full bg-bone ps-3.5 pe-1.5 font-display text-[0.64rem] leading-none font-medium tracking-[0.16em] text-ink uppercase transition-[background-color,scale] duration-[180ms] ease-[var(--ease-out)] hover:bg-amber active:scale-[0.97] motion-reduce:active:scale-100 md:h-12 md:gap-4 md:ps-6 md:pe-1.5 md:text-[0.82rem] md:tracking-[0.22em]"
+                    style={{ opacity: fade }}
+                  >
+                    Archive
+                    <span className="grid size-8 place-items-center rounded-full bg-ink text-bone transition-colors duration-200 group-hover:text-amber md:size-9">
+                      <ArchiveDownIcon className="size-4" />
+                    </span>
+                  </button>
+                </div>
               </header>
 
               <div className="flex flex-1 items-center justify-center py-[clamp(0.75rem,3svh,2.5rem)]">
@@ -706,13 +726,13 @@ export function Prelude() {
               <div
                 data-prelude-in=""
                 data-prelude-scroll-cue=""
-                className="flex flex-col items-center gap-2.5 text-center"
+                className="flex items-center justify-center gap-2.5 text-center"
                 style={{ opacity: fade }}
               >
                 <span className="font-meta text-[0.72rem] tracking-[0.28em] text-bone-dim uppercase">
-                  Scroll to enter
+                  Scroll
                 </span>
-                <span aria-hidden className="prelude-cue-line" />
+                <ScrollRightCueIcon className="h-3.5 w-7 text-amber/85" />
               </div>
             </div>
 

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -10,7 +9,7 @@ import {
 } from 'react';
 import gsap from 'gsap';
 import type { Category, Video } from '@/types';
-import { resolveCategorySpine } from '@/lib/reelTokens';
+import { ReelNavArrowIcon } from '@/components/Icons';
 import {
   INITIAL_TRACK_DRAG_STATE,
   clampTrackOffset,
@@ -20,203 +19,60 @@ import {
   type TrackDragState,
 } from '@/lib/reelStateMachines';
 import { useLenisInstance } from '@/lib/smooth-scroll';
-import { TicketFrame, useThumbFallback } from './TicketFrame';
-
-function NavArrow({ dir }: { dir: 'prev' | 'next' }) {
-  return (
-    <svg className="ri-nav-arrow" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
-      <path
-        d={dir === 'prev' ? 'M23 8H2M8 2 2 8l6 6' : 'M1 8h21M16 2l6 6-6 6'}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-    </svg>
-  );
-}
-
-// Continuous ticket strip: 12-vertex perimeter order shared by straight & crumpled presets.
-const STRAIGHT_POLY: ReadonlyArray<readonly [number, number]> = [
-  [0, 0],
-  [33, 0],
-  [67, 0],
-  [100, 0],
-  [100, 28],
-  [100, 54],
-  [100, 78],
-  [100, 100],
-  [67, 100],
-  [33, 100],
-  [0, 100],
-  [0, 50],
-];
-
-const CRUMPLED_POLYS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
-  [
-    [5, 4],
-    [36, 0],
-    [72, 7],
-    [97, 2],
-    [91, 29],
-    [100, 52],
-    [93, 79],
-    [98, 96],
-    [64, 92],
-    [31, 100],
-    [4, 94],
-    [11, 48],
-  ],
-  [
-    [2, 7],
-    [31, 2],
-    [63, 0],
-    [93, 8],
-    [100, 31],
-    [92, 56],
-    [99, 82],
-    [92, 98],
-    [68, 95],
-    [29, 91],
-    [8, 99],
-    [1, 46],
-  ],
-  [
-    [8, 2],
-    [39, 8],
-    [70, 1],
-    [99, 5],
-    [94, 25],
-    [89, 53],
-    [97, 74],
-    [95, 97],
-    [62, 99],
-    [35, 90],
-    [2, 95],
-    [9, 52],
-  ],
-  [
-    [4, 9],
-    [34, 0],
-    [65, 9],
-    [96, 3],
-    [99, 34],
-    [91, 58],
-    [98, 84],
-    [90, 96],
-    [66, 91],
-    [32, 99],
-    [7, 92],
-    [0, 51],
-  ],
-  [
-    [7, 3],
-    [38, 6],
-    [69, 0],
-    [94, 10],
-    [90, 27],
-    [99, 49],
-    [91, 77],
-    [97, 98],
-    [61, 93],
-    [28, 97],
-    [5, 89],
-    [10, 44],
-  ],
-  [
-    [1, 5],
-    [32, 1],
-    [68, 6],
-    [98, 1],
-    [95, 32],
-    [88, 55],
-    [100, 79],
-    [93, 95],
-    [70, 99],
-    [34, 92],
-    [3, 98],
-    [8, 49],
-  ],
-];
-
-function buildMorphClipPath(presetIndex: number, factor: number): string {
-  if (factor <= 0.01) return 'none';
-  const target = CRUMPLED_POLYS[presetIndex % CRUMPLED_POLYS.length];
-  const clamped = Math.min(1, factor);
-  const pts = STRAIGHT_POLY.map(([sx, sy], i) => {
-    const [tx, ty] = target[i];
-    const x = sx + (tx - sx) * clamped;
-    const y = sy + (ty - sy) * clamped;
-    return `${x.toFixed(1)}% ${y.toFixed(1)}%`;
-  }).join(', ');
-  return `polygon(${pts})`;
-}
+import { TicketFrame } from './TicketFrame';
 
 const TRACK_OFFSETS = [-2, -1, 0, 1, 2] as const;
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
-type RenderedTicket = ClosingTicketSnapshot<Video>;
-
-const SideTicketCard = memo(function SideTicketCard({
-  video,
-  category,
-  categoryIndex,
-  slotOffset,
-  onCardMount,
+function RollingCounter({
+  value,
+  total,
+  reduced,
 }: {
-  video: Video;
-  category: Category;
-  categoryIndex: number;
-  slotOffset?: number;
-  onCardMount?: (offset: number, el: HTMLElement | null) => void;
+  value: number;
+  total: number;
+  reduced: boolean;
 }) {
-  const { src, onError, onLoad } = useThumbFallback(video.youtubeId, video.thumbUrl);
-  const spine = resolveCategorySpine(video.category, categoryIndex);
-  const note = video.note.trim() || video.curatorNote;
-  const setCardRef = useCallback(
-    (el: HTMLSpanElement | null) => {
-      if (slotOffset !== undefined && onCardMount) {
-        onCardMount(slotOffset, el);
-      }
-    },
-    [slotOffset, onCardMount],
-  );
-
+  const padded = String(value).padStart(2, '0');
   return (
-    <span ref={setCardRef} className="ri-side-card" data-slot-card="">
-      <span className="ri-side-media duotone-paper">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src}
-          width={1280}
-          height={720}
-          onError={onError}
-          onLoad={onLoad}
-          alt=""
-          loading="eager"
-          decoding="async"
-          draggable={false}
-          className="h-full w-full object-cover"
-        />
-      </span>
-      <span className="ri-side-paper">
-        <span className="ri-side-meta">
-          <span className="ri-side-head">
-            <span>MY TAKE</span>
-            <span className="ri-side-code">{video.catalogNumber}</span>
+    <span
+      className="ri-nav-count"
+      data-count={padded}
+      aria-live="polite"
+      aria-label={`Reel ${value} of ${total}`}
+    >
+      <span className="sr-only">{padded}</span>
+      {Array.from(padded).map((ch, colIdx) => {
+        const digit = Number(ch);
+        return (
+          <span key={colIdx} className="ri-digit-col" aria-hidden="true">
+            <span
+              className="ri-digit-track"
+              style={{
+                transform: `translate3d(0, -${digit * 10}%, 0)`,
+                transitionDuration: reduced ? '0ms' : undefined,
+              }}
+            >
+              {DIGITS.map((d) => (
+                <span key={d} className="ri-digit-cell">
+                  {d}
+                </span>
+              ))}
+            </span>
           </span>
-          <span className="ri-side-quote font-quote">&ldquo;{note}&rdquo;</span>
-          <span className="ri-side-title font-display">{video.title}</span>
-        </span>
-        <span className={`ri-side-spine ${spine.chip}`}>
-          <span className={`ri-side-spine-type font-meta ${spine.chipText}`}>
-            CATEGORY {category.number} · {category.title.toUpperCase()}
-          </span>
-        </span>
-      </span>
+        );
+      })}
     </span>
   );
-});
+}
+
+/** Smoothstep curve (0 -> 1) for zero-inflection optical depth & focus lock. */
+function smoothstep(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+type RenderedTicket = ClosingTicketSnapshot<Video>;
 
 export function TicketDialog({
   videos,
@@ -249,26 +105,20 @@ export function TicketDialog({
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Map<number, HTMLElement>>(new Map());
-  const slotCardRefs = useRef<Map<number, HTMLElement>>(new Map());
   const trackXRef = useRef(0);
   const strideRef = useRef(0);
-  const boilFrameRef = useRef(0);
-  const lastBoilAtRef = useRef(0);
   const dragResidualRef = useRef<number | null>(null);
   const suppressClickRef = useRef(false);
   const suppressClickTimerRef = useRef<number | null>(null);
   const dragPointerTargetRef = useRef<HTMLElement | null>(null);
   const dragStateRef = useRef<TrackDragState>(INITIAL_TRACK_DRAG_STATE);
   const snapTweenRef = useRef<gsap.core.Tween | null>(null);
-
-  const registerSlotCard = useCallback((offset: number, el: HTMLElement | null) => {
-    if (el) slotCardRefs.current.set(offset, el);
-    else slotCardRefs.current.delete(offset);
-  }, []);
+  const pendingStepRef = useRef<{ targetIdx: number } | null>(null);
 
   const cleanupDrag = useCallback(() => {
     snapTweenRef.current?.kill();
     snapTweenRef.current = null;
+    pendingStepRef.current = null;
     if (suppressClickTimerRef.current !== null) {
       window.clearTimeout(suppressClickTimerRef.current);
       suppressClickTimerRef.current = null;
@@ -317,8 +167,6 @@ export function TicketDialog({
           if (!el) continue;
           el.style.transform = '';
           el.style.opacity = offset === 0 ? '1' : '0.62';
-          const card = slotCardRefs.current.get(offset);
-          if (card) card.style.clipPath = 'none';
         }
         return;
       }
@@ -328,41 +176,27 @@ export function TicketDialog({
 
       gsap.set(track, { x: trackX, force3D: true });
 
-      if (isMoving) {
-        const now = performance.now();
-        if (now - lastBoilAtRef.current >= 100) {
-          boilFrameRef.current = (boilFrameRef.current + 1) % CRUMPLED_POLYS.length;
-          lastBoilAtRef.current = now;
-        }
-      }
-
       for (const offset of TRACK_OFFSETS) {
         const el = slotRefs.current.get(offset);
         if (!el) continue;
         const pos = offset * stride + trackX;
-        const dist = Math.min(1.4, Math.abs(pos) / stride);
-        const crumple = Math.max(0, Math.min(1, (dist - 0.04) / 0.82));
-        const scale = 1 - 0.13 * crumple;
-        const opacity = offset === 0 && crumple < 0.02 ? 1 : 1 - 0.42 * crumple;
-        const tilt = pos === 0 ? 0 : Math.sign(pos) * 1.3 * crumple;
+        const signed = Math.max(-1.4, Math.min(1.4, pos / stride));
+        const raw = Math.abs(signed);
+        const factor = smoothstep(raw / 0.96);
 
-        if (offset === 0 && crumple < 0.01 && !isMoving) {
+        if (offset === 0 && raw < 0.005 && !isMoving) {
           el.style.transform = '';
           el.style.opacity = '1';
-        } else {
-          el.style.transform = `scale(${scale.toFixed(4)}) rotate(${tilt.toFixed(2)}deg)`;
-          el.style.opacity = opacity.toFixed(3);
+          continue;
         }
 
-        const card = slotCardRefs.current.get(offset);
-        if (card) {
-          if (crumple <= 0.01) {
-            card.style.clipPath = 'none';
-          } else {
-            const preset = (boilFrameRef.current + offset + 6) % CRUMPLED_POLYS.length;
-            card.style.clipPath = buildMorphClipPath(preset, crumple);
-          }
-        }
+        // Projector Gate Focus: pure GPU 3D perspective angle + smoothstep depth & opacity lock.
+        const scale = 1 - 0.13 * factor;
+        const rotateY = -Math.sign(signed) * 14 * factor;
+        const translateZ = -84 * factor;
+        const opacity = 1 - 0.52 * factor;
+        el.style.transform = `perspective(1400px) translate3d(0, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        el.style.opacity = opacity.toFixed(3);
       }
     },
     [measureStride, reduced],
@@ -397,11 +231,59 @@ export function TicketDialog({
   }, [open, closing, onExitDone]);
 
   const step = useCallback(
-    (delta: number) => {
+    (delta: number, isDragRelease = false) => {
       if (!videos.length) return;
-      onStep((index + delta + videos.length) % videos.length, delta);
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
+
+      // Mobile, reduced motion, or single-video list: step immediately.
+      if (reduced || !isDesktop || videos.length <= 1) {
+        onStep((index + delta + videos.length) % videos.length, delta);
+        return;
+      }
+
+      // If a glide is already in flight (e.g. rapid keyboard presses), commit immediately
+      // so no input is ever dropped.
+      if (pendingStepRef.current !== null) {
+        const nextIdx =
+          (pendingStepRef.current.targetIdx + delta + videos.length) % videos.length;
+        snapTweenRef.current?.kill();
+        snapTweenRef.current = null;
+        pendingStepRef.current = null;
+        trackXRef.current = 0;
+        onStep(nextIdx, 0);
+        return;
+      }
+
+      const stride = strideRef.current || measureStride();
+      if (stride <= 0) {
+        onStep((index + delta + videos.length) % videos.length, delta);
+        return;
+      }
+
+      // Slide the existing tickets FIRST while keeping their exact DOM/shapes intact,
+      // then commit the new index silently once the incoming ticket arrives at center.
+      const nextIdx = (index + delta + videos.length) % videos.length;
+      const targetX = -delta * stride;
+      const proxy = { x: trackXRef.current };
+      pendingStepRef.current = { targetIdx: nextIdx };
+      snapTweenRef.current?.kill();
+      snapTweenRef.current = gsap.to(proxy, {
+        x: targetX,
+        duration: isDragRelease ? 0.56 : 0.72,
+        ease: isDragRelease ? 'power3.out' : 'power2.inOut',
+        onUpdate: () => {
+          trackXRef.current = proxy.x;
+          applyTrackVisuals(proxy.x, true);
+        },
+        onComplete: () => {
+          snapTweenRef.current = null;
+          pendingStepRef.current = null;
+          trackXRef.current = 0;
+          onStep(nextIdx, 0);
+        },
+      });
     },
-    [index, onStep, videos.length],
+    [index, onStep, videos.length, reduced, measureStride, applyTrackVisuals],
   );
 
   useEffect(() => {
@@ -491,7 +373,7 @@ export function TicketDialog({
 
       gsap.to(proxy, {
         x: 0,
-        duration: isDragRelease ? 0.72 : 1.15,
+        duration: isDragRelease ? 0.56 : 0.72,
         ease: isDragRelease ? 'power3.out' : 'power2.inOut',
         onUpdate: () => {
           trackXRef.current = proxy.x;
@@ -582,13 +464,13 @@ export function TicketDialog({
     });
 
     if (delta !== 0) {
-      dragResidualRef.current = trackXRef.current;
-      step(delta);
+      dragResidualRef.current = null;
+      step(delta, true);
     } else {
       const proxy = { x: trackXRef.current };
       snapTweenRef.current = gsap.to(proxy, {
         x: 0,
-        duration: 0.55,
+        duration: 0.46,
         ease: 'power3.out',
         onUpdate: () => {
           trackXRef.current = proxy.x;
@@ -679,11 +561,7 @@ export function TicketDialog({
                       data-ticket-active=""
                       className="ri-track-slot ri-track-slot--center"
                     >
-                      <div
-                        ref={(el) => registerSlotCard(0, el)}
-                        data-slot-card=""
-                        className="ri-center-card"
-                      >
+                      <div data-slot-card="" className="ri-center-card">
                         <TicketFrame
                           video={shown.video}
                           category={activeCategory}
@@ -722,23 +600,25 @@ export function TicketDialog({
                         }
                         className="ri-side-btn"
                       >
-                        <SideTicketCard
-                          video={slotVideo}
-                          category={slotCategory}
-                          categoryIndex={slotCategoryIdx}
-                          slotOffset={offset}
-                          onCardMount={registerSlotCard}
-                        />
+                        <span data-slot-card="" className="block w-full">
+                          <TicketFrame
+                            video={slotVideo}
+                            category={slotCategory}
+                            categoryIndex={slotCategoryIdx}
+                            interactive={false}
+                          />
+                        </span>
                       </button>
                     ) : (
                       <div aria-hidden="true" className="ri-side-buffer">
-                        <SideTicketCard
-                          video={slotVideo}
-                          category={slotCategory}
-                          categoryIndex={slotCategoryIdx}
-                          slotOffset={offset}
-                          onCardMount={registerSlotCard}
-                        />
+                        <span data-slot-card="" className="block w-full">
+                          <TicketFrame
+                            video={slotVideo}
+                            category={slotCategory}
+                            categoryIndex={slotCategoryIdx}
+                            interactive={false}
+                          />
+                        </span>
                       </div>
                     )}
                   </div>
@@ -758,11 +638,9 @@ export function TicketDialog({
               data-dir="prev"
               className="ri-nav-btn"
             >
-              <NavArrow dir="prev" />
+              <ReelNavArrowIcon dir="prev" />
             </button>
-            <span className="ri-nav-count">
-              {String(shown.index + 1).padStart(2, '0')} / {String(shown.total).padStart(2, '0')}
-            </span>
+            <RollingCounter value={shown.index + 1} total={shown.total} reduced={reduced} />
             <button
               type="button"
               onClick={() => {
@@ -773,7 +651,7 @@ export function TicketDialog({
               data-dir="next"
               className="ri-nav-btn"
             >
-              <NavArrow dir="next" />
+              <ReelNavArrowIcon dir="next" />
             </button>
           </nav>
 

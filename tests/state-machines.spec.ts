@@ -182,11 +182,11 @@ test.describe('State machine invariants & interactive contracts', () => {
 
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toHaveCount(1);
-    await expect(dialog.locator('.ri-nav-count')).toHaveText('01 / 12');
+    await expect(dialog.locator('.ri-nav-count')).toHaveAttribute('data-count', '01');
 
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    await expect(dialog.locator('.ri-nav-count')).toHaveText('03 / 12');
+    await expect(dialog.locator('.ri-nav-count')).toHaveAttribute('data-count', '03');
 
     // Close and immediately reopen within the 260ms exit window: stale close timer must not clear it.
     await page.keyboard.press('Escape');

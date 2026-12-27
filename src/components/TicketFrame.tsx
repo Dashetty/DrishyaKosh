@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo, useState, type SyntheticEvent } from 'react
 import { thumbnailUrl, youtubeUrl, type Category, type Video } from '@/types';
 import { categories } from '@/data/videos';
 import { resolveCategoryCreditLabel, resolveCategorySpine } from '@/lib/reelTokens';
+import { ExternalLaunchIcon, PlayReelIcon } from '@/components/Icons';
 import {
   createThumbFallbackState,
   reduceThumbFallback,
@@ -14,10 +15,9 @@ import {
  * TicketFrame — the opened 80s/90s die-cut cinema ticket (ADR-0019).
  *
  * Desktop renders one horizontal die-cut piece of card: the picture bleeds to
- * the outer edge on the left, the textured cream archival paper stub sits on
- * the right with a crooked "ADMIT ONE" rubber stamp, spine perforation ticks,
- * and a vertical Category spine. Hovering WATCH ON YOUTUBE hinges the cream
- * stub gently along the dotted tear seam.
+ * the outer edge on the left (57%), the textured cream archival paper stub sits
+ * on the right (43%) with spine perforation ticks and a vertical Category spine.
+ * Hovering WATCH ON YOUTUBE hinges the cream stub gently along the dotted tear seam.
  *
  * Mobile renders a vertical die-cut cream paper ticket (photo on top,
  * horizontal perforated tear seam, cream archival stub below).
@@ -73,24 +73,19 @@ export function useThumbFallback(youtubeId: string, thumbUrl?: string | null) {
   return { src, onError, onLoad };
 }
 
-function PlayGlyph() {
-  return (
-    <svg className="ri-play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M8.5 5.5v13l10.5-6.5-10.5-6.5Z" fill="currentColor" />
-    </svg>
-  );
-}
-
 function TicketFrameBase({
   video,
   category,
   categoryIndex,
+  interactive = true,
 }: {
   video: Video;
   /** the ticket's category — resolved from the archive when omitted */
   category?: Category;
   /** optional display index for dynamic editorial ink slots (Category 05+) */
   categoryIndex?: number;
+  /** false renders a non-interactive preview inside side track buttons */
+  interactive?: boolean;
 }) {
   const { src, onError, onLoad } = useThumbFallback(video.youtubeId, video.thumbUrl);
   const spine = resolveCategorySpine(video.category, categoryIndex);
@@ -107,82 +102,121 @@ function TicketFrameBase({
     ['RUNTIME', video.duration],
   ];
 
-  return (
-    <article
-      className="relative mx-auto flex w-full justify-center"
-      aria-label={`${video.title} — ${video.creator}, ${video.year}`}
-    >
-      {/* ── desktop: horizontal 80s/90s die-cut cinema ticket ────────────── */}
-      <div className="ri-ticket-shell hidden w-full md:block">
-        <a
-          href={watchHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          draggable={false}
-          className="ri-ticket-half ri-ticket-video duotone-paper"
-          aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            width={1280}
-            height={720}
-            onError={onError}
-            onLoad={onLoad}
-            alt=""
-            loading="eager"
-            decoding="async"
-            draggable={false}
-            className="h-full w-full object-cover"
-          />
-          <span aria-hidden className="ri-ticket-play">
-            <PlayGlyph />
-          </span>
-        </a>
+  const shellClass = interactive ? 'ri-ticket-shell' : 'ri-ticket-preview-shell';
+  const videoClass = interactive ? 'ri-ticket-video' : 'ri-ticket-preview-video';
+  const paperClass = interactive ? 'ri-ticket-paper' : 'ri-ticket-preview-paper';
 
-        <div className="ri-ticket-half ri-ticket-paper">
+  const cardBody = (
+    <>
+      {/* ── desktop: horizontal 80s/90s die-cut cinema ticket ────────────── */}
+      <span className={`${shellClass} hidden w-full md:block`}>
+        {interactive ? (
+          <a
+            href={watchHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            draggable={false}
+            className={`ri-ticket-half ${videoClass} duotone-paper`}
+            aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              width={1280}
+              height={720}
+              onError={onError}
+              onLoad={onLoad}
+              alt=""
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
+          </a>
+        ) : (
+          <span className={`ri-ticket-half ${videoClass} duotone-paper`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              width={1280}
+              height={720}
+              onError={onError}
+              onLoad={onLoad}
+              alt=""
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
+          </span>
+        )}
+
+        <span className={`ri-ticket-half ${paperClass}`}>
           <span aria-hidden className="ri-ticket-ticks" />
-          <div className="ri-ticket-spine">
-            <div className={`absolute inset-0 mix-blend-multiply ${spine.chip}`} />
+          <span className="ri-ticket-spine">
+            <span className={`absolute inset-0 mix-blend-multiply ${spine.chip}`} />
             <span
               className={`tk-spine-type relative font-meta tracking-[0.35em] ${spine.chipText} [writing-mode:vertical-rl] rotate-180 tabular-nums`}
             >
               CATEGORY {cat.number} · {cat.title.toUpperCase()}
             </span>
-          </div>
+          </span>
 
-          <div className="ri-take">
-            <div className="ri-take-main">
-              <div className="ri-take-head">
-                <h3 className="ri-take-label">MY TAKE</h3>
-                <span aria-hidden className="ri-take-rule" />
+          <span className="ri-take">
+            <span className="ri-take-main">
+              <span className="ri-take-head">
+                {interactive ? (
+                  <h3 className="ri-take-label">MY TAKE</h3>
+                ) : (
+                  <span className="ri-take-label">MY TAKE</span>
+                )}
                 <span className="ri-take-code">{video.catalogNumber}</span>
-              </div>
+              </span>
 
-              <blockquote className="ri-take-quote">
-                <p className="ri-take-note">
-                  <span aria-hidden className="ri-take-mark">
-                    &ldquo;
+              {interactive ? (
+                <blockquote className="ri-take-quote">
+                  <p className="ri-take-note">
+                    <span aria-hidden className="ri-take-mark">
+                      &ldquo;
+                    </span>
+                    {note}
+                  </p>
+                </blockquote>
+              ) : (
+                <span className="ri-take-quote block">
+                  <span className="ri-take-note block">
+                    <span aria-hidden className="ri-take-mark">
+                      &ldquo;
+                    </span>
+                    {note}
                   </span>
-                  {note}
-                </p>
-              </blockquote>
+                </span>
+              )}
 
-              <hr className="ri-take-divider" />
+              {interactive ? (
+                <dl className="ri-take-meta">
+                  {metaRows.map(([k, v]) => (
+                    <div key={k} className="ri-take-meta-cell">
+                      <dt className="ri-take-meta-dt">{k}</dt>
+                      <dd className="ri-take-meta-dd">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <span className="ri-take-meta">
+                  {metaRows.map(([k, v]) => (
+                    <span key={k} className="ri-take-meta-cell">
+                      <span className="ri-take-meta-dt">{k}</span>
+                      <span className="ri-take-meta-dd">{v}</span>
+                    </span>
+                  ))}
+                </span>
+              )}
+            </span>
 
-              <dl className="ri-take-meta">
-                {metaRows.map(([k, v]) => (
-                  <div key={k} className="ri-take-meta-cell">
-                    <dt className="ri-take-meta-dt">{k}</dt>
-                    <dd className="ri-take-meta-dd">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            <div className="ri-take-foot">
-              <div className="ri-take-foot-row">
-                <span className="ri-take-watch-shell">
+            <span className="ri-take-foot">
+              <span className="ri-take-watch-shell">
+                {interactive ? (
                   <a
                     href={watchHref}
                     target="_blank"
@@ -192,108 +226,125 @@ function TicketFrameBase({
                   >
                     <span>WATCH ON YOUTUBE</span>
                     <span aria-hidden className="ri-take-watch-arrow">
-                      ↗
+                      <ExternalLaunchIcon className="size-3.5" />
                     </span>
                   </a>
-                </span>
-                <span aria-hidden className="ri-take-stamp">
-                  ADMIT ONE
-                </span>
-              </div>
-              <p className="ri-take-hint">Opens on YouTube</p>
-            </div>
-          </div>
-        </div>
+                ) : (
+                  <span className="ri-take-watch">
+                    <span>WATCH ON YOUTUBE</span>
+                    <span aria-hidden className="ri-take-watch-arrow">
+                      <ExternalLaunchIcon className="size-3.5" />
+                    </span>
+                  </span>
+                )}
+              </span>
+            </span>
+          </span>
+        </span>
 
         <span aria-hidden className="ri-ticket-seam" />
-      </div>
+      </span>
 
       {/* ── mobile: vertical 80s/90s die-cut cream paper ticket ────────── */}
-      <div className="ri-mobile-ticket flex w-full flex-col md:hidden">
-        <a
-          href={watchHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ri-mobile-half ri-mobile-video duotone-paper"
-          aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            width={1280}
-            height={720}
-            onError={onError}
-            onLoad={onLoad}
-            alt={`Thumbnail for ${video.title}`}
-            loading="eager"
-            decoding="async"
-            draggable={false}
-            className="h-full w-full object-cover"
-          />
-          <span aria-hidden className="ri-mobile-play">
-            <PlayGlyph />
-          </span>
-        </a>
-
-        <span aria-hidden className="ri-mobile-seam" />
-
-        <div className="ri-mobile-half ri-mobile-paper">
-          <div
-            className={`${spine.chip} relative flex h-9 w-full shrink-0 items-center justify-between px-4`}
+      {interactive && (
+        <div className="ri-mobile-ticket flex w-full flex-col md:hidden">
+          <a
+            href={watchHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ri-mobile-half ri-mobile-video duotone-paper"
+            aria-label={`Watch ${video.title} on YouTube, opens in a new tab`}
           >
-            <span
-              className={`font-meta text-[0.75rem] tracking-[0.24em] ${spine.chipText} tabular-nums`}
-            >
-              CATEGORY {cat.number} · {cat.title.toUpperCase()}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              width={1280}
+              height={720}
+              onError={onError}
+              onLoad={onLoad}
+              alt={`Thumbnail for ${video.title}`}
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
+            <span aria-hidden className="ri-mobile-play">
+              <PlayReelIcon />
             </span>
-            <span
-              className={`font-meta text-[0.75rem] tracking-[0.2em] ${spine.chipText} tabular-nums`}
-            >
-              {video.catalogNumber}
-            </span>
-          </div>
+          </a>
 
-          <div className="flex flex-col gap-3 px-4 py-4">
-            <div className="ri-take-head">
-              <span className="ri-mobile-label">MY TAKE</span>
-              <span aria-hidden className="ri-take-rule" />
-              <span aria-hidden className="ri-mobile-stamp">
-                ADMIT ONE
+          <span aria-hidden className="ri-mobile-seam" />
+
+          <div className="ri-mobile-half ri-mobile-paper">
+            <div
+              className={`${spine.chip} relative flex h-9 w-full shrink-0 items-center justify-between px-4`}
+            >
+              <span
+                className={`font-meta text-[0.75rem] tracking-[0.24em] ${spine.chipText} tabular-nums`}
+              >
+                CATEGORY {cat.number} · {cat.title.toUpperCase()}
+              </span>
+              <span
+                className={`font-meta text-[0.75rem] tracking-[0.2em] ${spine.chipText} tabular-nums`}
+              >
+                {video.catalogNumber}
               </span>
             </div>
 
-            <p className="font-quote text-[1rem] italic leading-relaxed text-ink">
-              &ldquo;{note}&rdquo;
-            </p>
+            <div className="flex flex-col gap-4 px-4 py-4">
+              <div className="ri-take-head">
+                <span className="ri-mobile-label">MY TAKE</span>
+                <span className="ri-take-code">{video.catalogNumber}</span>
+              </div>
 
-            <hr className="ri-take-divider" />
+              <p className="font-quote text-[1.0625rem] leading-[1.44] text-ink text-pretty">
+                &ldquo;{note}&rdquo;
+              </p>
 
-            <dl className="ri-take-meta">
-              {metaRows.map(([k, v]) => (
-                <div key={k} className="ri-take-meta-cell">
-                  <dt className="ri-take-meta-dt">{k}</dt>
-                  <dd className="ri-take-meta-dd">{v}</dd>
-                </div>
-              ))}
-            </dl>
+              <dl className="ri-take-meta">
+                {metaRows.map(([k, v]) => (
+                  <div key={k} className="ri-take-meta-cell">
+                    <dt className="ri-take-meta-dt">{k}</dt>
+                    <dd className="ri-take-meta-dd">{v}</dd>
+                  </div>
+                ))}
+              </dl>
 
-            <div className="pt-2">
-              <a
-                href={watchHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Watch ${video.title} (${video.duration}), opens in a new tab`}
-                className="ticket-stub ri-take-watch w-full"
-              >
-                <span>▶ WATCH ON YOUTUBE</span>
-                <span aria-hidden className="ri-take-watch-arrow">
-                  ↗
-                </span>
-              </a>
+              <div className="pt-1">
+                <a
+                  href={watchHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Watch ${video.title} (${video.duration}), opens in a new tab`}
+                  className="ticket-stub ri-take-watch w-full"
+                >
+                  <span>WATCH ON YOUTUBE</span>
+                  <span aria-hidden className="ri-take-watch-arrow">
+                    <ExternalLaunchIcon className="size-3.5" />
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
+    </>
+  );
+
+  if (!interactive) {
+    return (
+      <span className="relative mx-auto flex w-full justify-center" aria-hidden="true">
+        {cardBody}
+      </span>
+    );
+  }
+
+  return (
+    <article
+      className="relative mx-auto flex w-full justify-center"
+      aria-label={`${video.title} — ${video.creator}, ${video.year}`}
+    >
+      {cardBody}
     </article>
   );
 }

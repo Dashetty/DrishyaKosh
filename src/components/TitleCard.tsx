@@ -120,8 +120,8 @@ export function TitleCard() {
         compose.fromTo(
           leftWord,
           { xPercent: 0, opacity: 1 },
-          { xPercent: -125, opacity: 0, duration: 0.42, ease: 'power2.in' },
-          0.06,
+          { xPercent: -125, opacity: 0, duration: 0.4, ease: 'power2.in' },
+          0.1,
         );
       }
 
@@ -129,8 +129,8 @@ export function TitleCard() {
         compose.fromTo(
           rightWord,
           { xPercent: 0, opacity: 1 },
-          { xPercent: 125, opacity: 0, duration: 0.42, ease: 'power2.in' },
-          0.06,
+          { xPercent: 125, opacity: 0, duration: 0.4, ease: 'power2.in' },
+          0.1,
         );
       }
 
@@ -138,8 +138,8 @@ export function TitleCard() {
         compose.fromTo(
           portalRules,
           { opacity: 1 },
-          { opacity: 0, duration: 0.28, ease: 'power2.in' },
-          0.06,
+          { opacity: 0, duration: 0.26, ease: 'power2.in' },
+          0.1,
         );
       }
 
@@ -147,35 +147,35 @@ export function TitleCard() {
         compose.fromTo(
           crestMark,
           { scale: 1, opacity: 1 },
-          { scale: 1.35, opacity: 0, duration: 0.16, ease: 'power2.in' },
-          0.06,
+          { scale: 1.35, opacity: 0, duration: 0.15, ease: 'power2.in' },
+          0.1,
         );
       }
 
       compose.fromTo(
         clip,
         { clipPath: 'circle(0vmax at 50% 50%)' },
-        { clipPath: 'circle(84vmax at 50% 50%)', duration: 0.5, ease: 'power2.inOut' },
-        0.08,
+        { clipPath: 'circle(84vmax at 50% 50%)', duration: 0.48, ease: 'power2.inOut' },
+        0.12,
       );
 
       if (iris) {
         compose.fromTo(
           iris,
           { scale: 1, opacity: 1 },
-          { scale: 11, opacity: 0, duration: 0.5, ease: 'power2.inOut' },
-          0.08,
+          { scale: 11, opacity: 0, duration: 0.48, ease: 'power2.inOut' },
+          0.12,
         );
       }
 
       if (burn) {
         compose
-          .fromTo(burn, { opacity: 0 }, { opacity: 0.88, duration: 0.14, ease: 'power2.out' }, 0.12)
-          .to(burn, { opacity: 0, duration: 0.24, ease: 'power2.in' }, 0.28);
+          .fromTo(burn, { opacity: 0 }, { opacity: 0.88, duration: 0.14, ease: 'power2.out' }, 0.16)
+          .to(burn, { opacity: 0, duration: 0.24, ease: 'power2.in' }, 0.32);
       }
 
       if (portalOverlay) {
-        compose.to(portalOverlay, { autoAlpha: 0, duration: 0.06, ease: 'none' }, 0.52);
+        compose.to(portalOverlay, { autoAlpha: 0, duration: 0.06, ease: 'none' }, 0.54);
       }
 
       compose

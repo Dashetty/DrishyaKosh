@@ -10,6 +10,9 @@ export const LENIS_LERP = 0.145;
 export const WHEEL_MULTIPLIER = 0.85;
 // How long trailing inertial wheel ticks are absorbed after a section snap.
 export const SNAP_LOCK_MS = 420;
+// Longer lock when landing on the closed Iris portal from Slide 3 so trailing
+// scroll momentum never cracks the Iris open before the visitor sees WELCOME TO.
+export const PORTAL_LANDING_LOCK_MS = 1050;
 // Brief catch window + extra upward wheel delta needed to exit the Archive back to Hero.
 export const BOUNDARY_CATCH_MS = 240;
 export const BOUNDARY_EXIT_DELTA = 360;
@@ -516,7 +519,7 @@ export function reduceScrollState(
       // 2. Massive single downward flick from Prelude or portal: glide
       //    deliberately through the opening iris and land squarely on the
       //    settled Hero instead of skipping straight past it into the Archive.
-      if (dir > 0 && y < stops.hero - 24 && (dy >= 1500 || projected > stops.heroTop + 260)) {
+      if (dir > 0 && y < stops.hero - 24 && dy >= 1500) {
         effects.push({ type: 'absorb' });
         effects.push({ type: 'clearSettle' });
         effects.push({
@@ -544,6 +547,9 @@ export function reduceScrollState(
           const next = stops.carouselStops.find((stop) => stop > y + 24);
           if (next !== undefined) {
             const isOpeningGlide = y < 40 && next === stops.carouselStops[1];
+            const isLandingOnPortal =
+              stops.hero > stops.heroTop + 40 && Math.abs(next - stops.heroTop) <= 8;
+            const lockMs = isLandingOnPortal ? PORTAL_LANDING_LOCK_MS : SNAP_LOCK_MS;
             effects.push({ type: 'absorb' });
             effects.push({ type: 'clearSettle' });
             effects.push({
@@ -558,7 +564,7 @@ export function reduceScrollState(
                 control: {
                   kind: 'snapping',
                   dir: 1,
-                  until: now + SNAP_LOCK_MS,
+                  until: now + lockMs,
                   inArchiveZone: false,
                 },
                 cuePhase,

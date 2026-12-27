@@ -330,11 +330,11 @@ test.describe('ReelIndex', () => {
     await expect(page.locator('html.projector-hold')).toHaveCount(1);
 
     const counter = dialog.locator('.ri-nav-count');
-    await expect(counter).toHaveText('01 / 12');
+    await expect(counter).toHaveAttribute('data-count', '01');
     await page.keyboard.press('ArrowRight');
-    await expect(counter).toHaveText('02 / 12');
+    await expect(counter).toHaveAttribute('data-count', '02');
     for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowRight');
-    await expect(counter).toHaveText('01 / 12');
+    await expect(counter).toHaveAttribute('data-count', '01');
 
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -438,9 +438,9 @@ test.describe('ReelIndex', () => {
       await expect(page.locator('.ri-row')).toHaveCount(c.count);
       await page.locator('.ri-row').first().click();
       const dialog = page.locator('dialog[open]');
-      await expect(dialog.locator('.ri-take-code')).toHaveText(c.code);
-      await expect(dialog.locator('.ri-take-meta-dt').first()).toHaveText(c.label);
-      await expect(dialog.locator('.ri-take-label')).toHaveText('MY TAKE');
+      await expect(dialog.locator('.ri-ticket-paper .ri-take-code')).toHaveText(c.code);
+      await expect(dialog.locator('.ri-ticket-paper .ri-take-meta-dt').first()).toHaveText(c.label);
+      await expect(dialog.locator('.ri-ticket-paper .ri-take-label')).toHaveText('MY TAKE');
 
       const tooSmall = await dialog
         .locator('.ri-ticket-paper')
@@ -456,7 +456,7 @@ test.describe('ReelIndex', () => {
     }
   });
 
-  test('continuous track shows crumpled side cards, glides cleanly both ways, and zero ghosts', async ({
+  test('continuous track shows Projector Gate side cards, glides cleanly both ways, and zero ghosts', async ({
     page,
   }) => {
     await openReelIndex(page);
@@ -471,7 +471,7 @@ test.describe('ReelIndex', () => {
     await expect(dialog.locator('.ri-center-frame')).toHaveCount(0);
     await expect(prevPeek).toBeVisible();
     await expect(nextPeek).toBeVisible();
-    await expect(counter).toHaveText('01 / 12');
+    await expect(counter).toHaveAttribute('data-count', '01');
     await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
 
     // Right paper stub never overlaps the WATCH footer inside the ticket.
@@ -485,23 +485,29 @@ test.describe('ReelIndex', () => {
     });
     expect(stubBounds.mainBottom).toBeLessThanOrEqual(stubBounds.footTop + 2);
 
-    // Center ticket stays completely straight; side cards hold folded-paper polygons.
+    // Center ticket stays straight with no clip-path; side slots angle back in 3D perspective.
     await expect(centerCard).toHaveCSS('clip-path', 'none');
-    const nextClip = await nextPeek
-      .locator('[data-slot-card]')
-      .evaluate((el) => getComputedStyle(el).clipPath);
-    expect(nextClip).toContain('polygon');
+    const nextSlotStyle = await dialog
+      .locator('[data-track-slot="1"]')
+      .evaluate((el) => ({
+        transform: getComputedStyle(el).transform,
+        opacity: Number(getComputedStyle(el).opacity),
+        clipPath: getComputedStyle(el.querySelector('[data-slot-card]')!).clipPath,
+      }));
+    expect(nextSlotStyle.clipPath).toBe('none');
+    expect(nextSlotStyle.transform).toContain('matrix3d');
+    expect(nextSlotStyle.opacity).toBeLessThan(0.8);
 
     // Clicking Prev arrow moves cleanly left from 01 / 12 to 12 / 12.
     await dialog.locator('[data-dir="prev"]').click();
-    await expect(counter).toHaveText('12 / 12');
+    await expect(counter).toHaveAttribute('data-count', '12');
     await expect(track).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/, {
       timeout: 3_000,
     });
 
     // Clicking Next arrow returns cleanly right once to 01 / 12.
     await dialog.locator('[data-dir="next"]').click();
-    await expect(counter).toHaveText('01 / 12');
+    await expect(counter).toHaveAttribute('data-count', '01');
     await expect(track).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/, {
       timeout: 3_000,
     });
@@ -509,7 +515,7 @@ test.describe('ReelIndex', () => {
     const nextBox = await nextPeek.boundingBox();
     expect(nextBox).not.toBeNull();
     await nextPeek.click({ position: { x: 40, y: (nextBox?.height ?? 160) / 2 } });
-    await expect(counter).toHaveText('02 / 12');
+    await expect(counter).toHaveAttribute('data-count', '02');
     await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
 
     await expect(track).toHaveCSS('transform', /matrix\(1, 0, 0, 1, 0, 0\)|none/, {
@@ -521,7 +527,7 @@ test.describe('ReelIndex', () => {
     await prevPeek.click({
       position: { x: (prevBox?.width ?? 400) - 40, y: (prevBox?.height ?? 160) / 2 },
     });
-    await expect(counter).toHaveText('01 / 12');
+    await expect(counter).toHaveAttribute('data-count', '01');
     await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
 
     await page.keyboard.press('Escape');
@@ -537,14 +543,14 @@ test.describe('ReelIndex', () => {
       await openReelIndex(page);
       await page.locator('.ri-row').first().click();
       const dialog = page.locator('dialog[open]');
-      await expect(dialog.locator('.ri-nav-count')).toHaveText('01 / 12');
+      await expect(dialog.locator('.ri-nav-count')).toHaveAttribute('data-count', '01');
       await expect(dialog.locator('[data-ticket-peek="next"] [data-slot-card]')).toHaveCSS(
         'clip-path',
         'none',
       );
 
       await dialog.locator('[data-dir="next"]').click();
-      await expect(dialog.locator('.ri-nav-count')).toHaveText('02 / 12');
+      await expect(dialog.locator('.ri-nav-count')).toHaveAttribute('data-count', '02');
       await expect(dialog.locator('[data-ticket-outgoing]')).toHaveCount(0);
     });
 

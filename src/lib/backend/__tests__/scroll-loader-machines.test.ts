@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   BOUNDARY_CATCH_MS,
   BOUNDARY_EXIT_DELTA,
+  PORTAL_LANDING_LOCK_MS,
   SNAP_LOCK_MS,
   createScrollMachineState,
   getScrollZone,
@@ -307,6 +308,55 @@ describe('scrollStateMachine', () => {
           e.duration === 1.35 &&
           e.easing === 'cinemaInOut',
       ),
+    );
+
+    // Slide 3 -> closed Iris portal lands on heroTop and absorbs trailing scroll ticks
+    // for PORTAL_LANDING_LOCK_MS so it never accidentally cracks open the Iris.
+    const slide3Stops: ScrollStops = {
+      prelude: 0,
+      heroTop: 2700,
+      hero: 3500,
+      archive: 4400,
+      carouselStops: [0, 900, 1800, 2700, 3500],
+    };
+    const toPortal = reduceScrollState(createScrollMachineState(), {
+      type: 'WHEEL_INPUT',
+      dy: 420,
+      now: 1000,
+      y: 1800,
+      targetScroll: 1800,
+      stops: slide3Stops,
+    });
+    assert.ok(
+      toPortal.effects.some((e) => e.type === 'snapTo' && e.target === slide3Stops.heroTop),
+    );
+    assert.deepEqual(toPortal.state.control, {
+      kind: 'snapping',
+      dir: 1,
+      until: 1000 + PORTAL_LANDING_LOCK_MS,
+      inArchiveZone: false,
+    });
+
+    const trailingTick = reduceScrollState(toPortal.state, {
+      type: 'WHEEL_INPUT',
+      dy: 120,
+      now: 1700,
+      y: 2680,
+      targetScroll: slide3Stops.heroTop,
+      stops: slide3Stops,
+    });
+    assert.deepEqual(trailingTick.effects, [{ type: 'absorb' }]);
+
+    const freshScroll = reduceScrollState(trailingTick.state, {
+      type: 'WHEEL_INPUT',
+      dy: 120,
+      now: 1000 + PORTAL_LANDING_LOCK_MS + 50,
+      y: slide3Stops.heroTop,
+      targetScroll: slide3Stops.heroTop,
+      stops: slide3Stops,
+    });
+    assert.ok(
+      freshScroll.effects.some((e) => e.type === 'snapTo' && e.target === slide3Stops.hero),
     );
 
     // Hero -> Archive flick locks into archive zone.
