@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
@@ -44,8 +45,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-/** Runs before first paint: flags the intro for the public Archive once per session. */
-const introFlagScript = `try{if(!location.pathname.startsWith("/studio")&&!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
+/** Runs before first paint: flags the intro for desktop public Archive once per session. */
+const introFlagScript = `try{if(!location.pathname.startsWith("/studio")&&matchMedia("(min-width: 768px)").matches&&!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
@@ -116,6 +117,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="min-h-full overflow-x-clip">
         {children}
+        <Analytics />
         <SpeedInsights />
       </body>
     </html>

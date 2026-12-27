@@ -12,8 +12,9 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
-    // Reference material, not source:
+    // Reference material and installed agent skills, not source:
     'Inspo/**',
+    '.agents/**',
     'node_modules/**',
     // Standalone Node helper scripts are checked by other tooling.
     'scripts/*.mjs',

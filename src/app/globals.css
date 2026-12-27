@@ -1034,6 +1034,62 @@ html.intro-pending [data-intro-overlay] {
   }
 }
 
+/* ─── Mobile WIP Hairline construction animation ──────────────────────── */
+@keyframes mobile-wip-plate {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  65% {
+    transform: translateY(15px);
+  }
+}
+
+@keyframes mobile-wip-dash {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes mobile-wip-dot {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.mobile-wip-plate {
+  animation: mobile-wip-plate 4.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+.mobile-wip-dash {
+  animation: mobile-wip-dash 2.2s linear infinite;
+}
+
+.mobile-wip-dot {
+  animation: mobile-wip-dot 1.8s ease-in-out infinite;
+}
+
+.mobile-wip-dot-2 {
+  animation-delay: 0.35s;
+}
+
+.mobile-wip-dot-3 {
+  animation-delay: 0.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-wip-plate,
+  .mobile-wip-dash,
+  .mobile-wip-dot {
+    animation: none;
+  }
+}
+
 /* No scroll-snap: the ReelIndex is one continuous scrub, not discrete Frames.
    The touch snap of the retired film-roll strip went with it (ADR-0016's
    Considered Options). */

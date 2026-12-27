@@ -4,7 +4,7 @@
     "suspicious": "warn",
     "perf": "warn"
   },
-  "ignorePatterns": [".next", "node_modules", "scripts/*.mjs"],
+  "ignorePatterns": [".next", "node_modules", "scripts/*.mjs", ".agents"],
   "rules": {
     "unicorn/no-new-array": "warn"
   }
