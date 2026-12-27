@@ -232,6 +232,4 @@ it went.
   tweaks; save the full Playwright suite (`pnpm test`) for before commits.
 - **Pre-launch checklist**:
   1. Run `pnpm run verify:videos` to confirm all YouTube IDs are live.
-  2. Remove unused legacy files in `public/` (`Glossy Marbled Ruby Smiley Icon.png`,
-     empty `My Potrait/`).
-  3. Generate `public/og.jpg` (`pnpm run make:og`) and wire Open Graph metadata.
+  2. Generate `public/og.jpg` (`pnpm run make:og`) and wire Open Graph metadata.

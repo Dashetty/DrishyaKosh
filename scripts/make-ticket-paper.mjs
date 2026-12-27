@@ -1,7 +1,7 @@
 /**
  * Ticket paper texture (one-shot, re-runnable).
  *
- * The designed paper plate (`public/card/better-card.webp`, 3182 × 1113) bakes
+ * The designed paper plate (`local-assets/card/better-card.webp`, 3182 × 1113) bakes
  * its own die-cut silhouette: punched holes and a fold at the far left, a
  * perforation with V notches at 66–69% of the width. The ticket now cuts its
  * shape in CSS instead (round corner bites, ADR-0019), so it only needs the
@@ -15,7 +15,7 @@
 import sharp from "sharp";
 import { statSync } from "node:fs";
 
-const SRC = "public/card/better-card.webp";
+const SRC = "local-assets/card/better-card.webp";
 const OUT = "public/card/ticket-paper@2x.webp";
 
 // clear of the fold (8.2%) and the perforation notch (65.9–68.6%). The top
