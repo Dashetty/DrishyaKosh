@@ -1,8 +1,10 @@
-# DrishyaKosh
+# DrishyaKosh (दृश्यकोश)
 
-**A personal archive of moving pictures. Handpicked, not algorithmic.**
+**Drishya = Eye. Kosh = Treasure. My curated collection of YouTube videos, handpicked instead of left to the algorithm.**
 
-Works in two places: a public editorial archive styled like an old cinema ticket sheet, and a private Curator Studio (`/studio`) for adding videos, writing notes, and processing thumbnails. Both share the same server data layer.
+Next time you sit down to watch something and do not know what to watch, open DrishyaKosh instead of scrolling your YouTube home feed. Every pick is there for a reason, with a short note on why it is worth your time.
+
+Works in two places: a public archive styled like an old cinema ticket sheet, and a private Curator Studio (`/studio`) for adding YouTube videos, writing notes, and processing thumbnails. Both share the same server data layer.
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19-149ECA.svg)](https://react.dev/)
@@ -10,19 +12,46 @@ Works in two places: a public editorial archive styled like an old cinema ticket
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Storage-3ECF8E.svg)](https://supabase.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-56%20E2E%20tests-2EAD33.svg)](https://playwright.dev/)
 
+> [!NOTE]
+> **Mobile compatibility is Work in Progress.** The full interactive experience is built for desktop right now; mobile visitors currently see a dedicated WIP screen while the mobile layout is being built.
+
+![DrishyaKosh Movie Title Card](docs/screenshots/title-card.webp)
+
 ---
 
 ## The 30-second version
 
-Most video collections turn into endless grids or algorithm feeds. You save a link, forget why you cared, and never watch it again.
+Everyone has had that moment: you sit down with food or a free evening, open YouTube, scroll for twenty minutes, and still have nothing good to watch.
 
-DrishyaKosh treats saved videos like a small film archive. Every video is a **Reel** grouped into a **Category**, printed as a die-cut cinema ticket with a short human note explaining why it earned a spot.
+DrishyaKosh solves that. It is my personal treasure chest of the best YouTube videos I have found across design, music, cinema, and short films. Every video is a **Reel** grouped into a **Category**, printed like a die-cut cinema ticket with a quick note explaining why it made the cut.
 
-The project is built around three rules:
+The site is built around three rules:
 
-1. **Every Reel has a permanent catalog ID and a human note.** IDs (`DK-001`, `DK-002`, ...) come from a PostgreSQL sequence and are never reused. The database blocks publishing a Reel if its Curator's Note is empty.
+1. **If it is on here, it is worth the watch.** Every Reel gets a permanent catalog ID (`DK-001`, `DK-002`, ...) from a PostgreSQL sequence and a human Curator's Note. The database blocks publishing a Reel if its note is empty.
 2. **Motion is governed by explicit state machines, not scattered booleans.** Scroll detents, the loading gate, the ticket modal, and cursor cues each run through typed state transitions, and respect `prefers-reduced-motion`.
 3. **The site runs anywhere.** Connect Supabase for live editing through `/studio`, or run it with zero environment variables and it falls back cleanly to local data in `src/data/videos.ts`.
+
+## What it looks like
+
+### 1. The Prelude
+A short personal intro before the curtain rises, with a direct shortcut to jump straight into the archive.
+
+![DrishyaKosh Prelude](docs/screenshots/prelude.webp)
+
+### 2. The Archive (ReelIndex)
+A pinned vertical sheet of perforated ticket stubs with a 35mm film sprocket rail along the left edge. Filter by Category without losing your place, hover to peek a duotone thumbnail, or click any row to inspect the video.
+
+![DrishyaKosh ReelIndex](docs/screenshots/reel-index.webp)
+
+### 3. The Die-Cut Ticket Modal
+Clicking a Reel opens a 57/43 die-cut paper ticket with my take, metadata, keyboard navigation (`PREV` / `NEXT` / `Esc`), and a `WATCH ON YOUTUBE` button that opens the video in a new tab.
+
+![DrishyaKosh Ticket Modal](docs/screenshots/ticket-modal.webp)
+
+### 4. The Cinema Marquee Footer
+A layered theater marquee at the bottom of the page with a `Surprise Ticket` picker (when you really cannot decide) and a `Rewind to Top` control.
+
+![DrishyaKosh Cinema Marquee Footer](docs/screenshots/footer-marquee.webp)
 
 ## Measured results
 
@@ -39,17 +68,6 @@ Measured against the production Next.js build with Lighthouse, Axe, Node's built
 | Lint & motion-hygiene warnings (`oxlint`, `eslint`, `stylelint`, `check:motion`) | **0** |
 
 Reproduce the full check suite with `pnpm run verify`.
-
-## What it looks like
-
-The public site unfolds in four acts:
-
-1. **Intro Sequence:** A once-per-session frame counter (`000` to `100`) driven by real loading signals (fonts, artwork, portrait, window load). Click, press Escape, or reload in the same session to skip straight to the page.
-2. **Prelude & Movie Title Card:** A panoramic introduction with the curator portrait and a 6-strip curtain raiser that melts into a full-viewport darkroom title card (`DRISHYAKOSH` / `दृश्यकोश`).
-3. **The ReelIndex:** A pinned vertical sheet of perforated ticket stubs with a 35mm film sprocket rail along the left edge. Filter by Category without scrolling, hover to peek a duotone-graded thumbnail, or click any row to open its die-cut Ticket modal with keyboard navigation and a direct link to YouTube.
-4. **Cinema Marquee Footer:** A layered theater marquee with live acrylic rail tiles, a Surprise Ticket picker, and a Rewind to Top control.
-
-Behind the scenes, `/studio` gives the curator a protected admin workspace to create drafts, fetch YouTube metadata, upload or convert thumbnails to `1280x720` WebP, reorder Reels, and publish changes straight to the cached archive.
 
 ## How it works
 
@@ -130,7 +148,7 @@ What the suite checks:
 
 - **41 Node unit tests:** state-machine transitions, scroll-catch edge cases, salted `scrypt` and HMAC token crypto, rate-limit lockout windows, Sharp WebP conversion, magic-byte MIME rejection, Zod schemas, and Postgres error mapping.
 - **56 Playwright tests across 7 specs:** ReelIndex filtering and pinning, scroll detents, Ticket modal focus/scroll locks, flash detection on load, motion telemetry, state-machine invariants, and backend health/studio routes. Tests wait on the real `Intro Gate` event instead of fixed timers.
-- **Static motion hygiene (`scripts/check-motion-hygiene.mjs`):** zero-dependency AST/source check that catches missing GSAP/Lenis cleanups and accidental Lenis imports in server metadata files.
+- **Static motion hygiene (`scripts/check-motion-hygiene.mjs`):** zero-dependency check that catches missing GSAP/Lenis cleanups and accidental Lenis imports in server metadata files.
 
 ## Scripts
 
@@ -185,13 +203,15 @@ DrishyaKosh/
 ├── supabase/0001_init.sql          # Full PostgreSQL schema, constraints, indexes, triggers, RPCs
 ├── tests/                          # 56 Playwright E2E tests across 7 specs
 ├── scripts/                        # Motion hygiene check, YouTube verifier, OG image builder
-├── docs/adr/                       # Architecture Decision Records
+├── docs/
+│   ├── adr/                        # Architecture Decision Records
+│   └── screenshots/                # UI screenshots used in this README
 └── CONTEXT.md                      # Domain glossary and current working state
 ```
 
 ## Limitations
 
-- **Desktop-first experience.** The full editorial scroll and ticket-sheet experience is built for desktop viewports. Mobile currently shows a dedicated Hairline work-in-progress screen while the mobile layout is being designed.
+- **Mobile compatibility is Work in Progress.** The full editorial scroll and ticket-sheet layout is desktop-first. Mobile currently shows a dedicated Hairline WIP screen while mobile support is being built.
 - **Single-curator auth.** `/studio` uses one shared passphrase (or scrypt hash) rather than multi-user accounts or role-based permissions.
 - **External YouTube playback.** Clicking a Ticket's picture or `WATCH ON YOUTUBE` opens YouTube in a new tab instead of embedding a player on-site (intentional choice to keep the archive lightweight and avoid iframe tracking scripts).
 - **Placeholder notes in local data.** The sample Curator's Notes in `src/data/videos.ts` are placeholders until replaced via `/studio` or direct edits.

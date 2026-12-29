@@ -49,6 +49,10 @@ next-env.d.ts
 # local-only working assets & notes (editor config, font sources, design
 # traces, agent context files — none ship with the site)
 /.zed/
+/.zcode/
+/.freebuff/
+/opencode.json
+/Inspo/
 /Contextforclaude/
 /design-src/
 /DrishyaFonts/
