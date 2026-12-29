@@ -51,6 +51,12 @@ next-env.d.ts
 /.zed/
 /.zcode/
 /.freebuff/
+/.agents/
+/skills-lock.json
+/CLAUDE.md
+/plans/
+/docs/color-experiment.md
+/docs/agents/
 /opencode.json
 /Inspo/
 /Contextforclaude/
