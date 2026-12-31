@@ -17,14 +17,14 @@ export function ArchiveDownIcon({ className = 'size-4' }: { className?: string }
         className="dk-icon-stem"
         d="M9 2.75V14.25"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="1.6"
         strokeLinecap="round"
       />
       <path
         className="dk-icon-head"
         d="M4.25 10L9 14.75L13.75 10"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -51,7 +51,7 @@ export function ReelNavArrowIcon({
         className="dk-icon-head"
         d={dir === 'prev' ? 'M10.5 3L5.5 8L10.5 13' : 'M5.5 3L10.5 8L5.5 13'}
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -73,7 +73,7 @@ export function PlayReelIcon({ className = 'ri-play-icon' }: { className?: strin
         d="M8 6L18 12L8 18V6Z"
         fill="currentColor"
         stroke="currentColor"
-        strokeWidth="1.25"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
     </svg>
@@ -113,14 +113,14 @@ export function SurpriseTicketIcon({ className = 'size-4' }: { className?: strin
       <path
         d="M2.5 5.5A1.5 1.5 0 0 1 4 4H14A1.5 1.5 0 0 1 15.5 5.5V7.25A1.75 1.75 0 0 0 15.5 10.75V12.5A1.5 1.5 0 0 1 14 14H4A1.5 1.5 0 0 1 2.5 12.5V10.75A1.75 1.75 0 0 0 2.5 7.25V5.5Z"
         stroke="currentColor"
-        strokeWidth="1.45"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
         className="dk-icon-spark"
         d="M9 6.75V11.25M6.75 9H11.25"
         stroke="currentColor"
-        strokeWidth="1.45"
+        strokeWidth="1.5"
         strokeLinecap="round"
       />
     </svg>
@@ -169,14 +169,14 @@ export function ScrollRightCueIcon({ className = 'h-3.5 w-7' }: { className?: st
         className="dk-icon-scroll-shaft"
         d="M2 7H24"
         stroke="currentColor"
-        strokeWidth="1.4"
+        strokeWidth="1.5"
         strokeLinecap="round"
       />
       <path
         className="dk-icon-scroll-tip"
         d="M19 2.5L24.5 7L19 11.5"
         stroke="currentColor"
-        strokeWidth="1.4"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

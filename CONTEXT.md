@@ -77,10 +77,10 @@ bottom of that viewport soften with subtle optical blur, vertical depth
 compression, and a curved darkroom vignette, sharpening as they move up. The
 header is a `1fr auto 1fr` grid, THE ARCHIVE left, the Reel Mark dead centre,
 Category tabs right. Clicking a row opens that Reel's Ticket in a centered
-dialog with a frosted projector transport deck (`PREV`, `XX / NN`, `NEXT`, and
-keyboard hint); the picture and WATCH button are links out to YouTube (new tab),
-not an in-site player. The `ReelCarousel.tsx` file this replaced was deleted in
-`347677d`.
+dialog (`TicketDialog.tsx`, lazy-loaded) with a frosted projector transport deck
+(`PREV`, `XX / NN`, `NEXT`, and keyboard hint); the picture and WATCH button are
+links out to YouTube (new tab), not an in-site player. The `ReelCarousel.tsx` file
+this replaced was deleted in `347677d`.
 
 **Film-roll Scroll** — the signature scroll behaviour: velocity-driven
 skew (±0.6°) and rotation (±0.25°) of the strip — film pulling through the
@@ -224,11 +224,13 @@ it went.
 
 ## Current Working State
 
-- **Landed on `main`**:
+- **Landed on `main` (through `47d7fde`)**:
   - Core architecture through `c8fbb3e`: Deep Oxblood / Crisp Alabaster palette & System 1 inks (ADR-0022), Movie Title Card Hero (ADR-0023), Supabase DAL & `/studio` admin (ADR-0024), 5-slot die-cut Ticket modal with Projector Gate 3D perspective focus glide, panoramic Prelude with hover Archive shortcut cue & 6-strip cinema-roll curtain raiser, Lenis scroll detents with Slide 3 → closed Iris landing hold & 4-step exit cue, Texturelabs textures, and Act IV 3-layer cinema marquee footer.
-  - Hardening & performance pass: 8 explicit state machines (`scrollStateMachine.ts`, `loaderStateMachine.ts`, `reelStateMachines.ts`, Prelude/Cursor/TicketFrame/WordsStagger/StudioDashboard), 60% smaller initial transfer (`mark-treasure.png`, `curator-portrait-672.{avif,webp}`, `preload="none"` hero video, font/logo preloads), offscreen Footer pause, quantized `ReelIndex` scroll loop, memoized Studio forms, 100/100 Lighthouse Accessibility (0 Axe violations), 0 lint/motion warnings, and `supabase/0001_init.sql` index/trigger (applied in Supabase).
-- **Untouched local user files (never stage)**: `.agents/skills/*`,
-  `skills-lock.json`, `Inspo/*`.
+  - Hardening & performance pass (`680afa6`, `a1d6d73`): 8 explicit state machines (`scrollStateMachine.ts`, `loaderStateMachine.ts`, `reelStateMachines.ts`, Prelude/Cursor/TicketFrame/WordsStagger/StudioDashboard), 60% smaller initial transfer (`mark-treasure.png`, `curator-portrait-672.{avif,webp}`, `preload="none"` hero video, font/logo preloads), offscreen Footer pause, quantized `ReelIndex` scroll loop, memoized Studio forms, 100/100 Lighthouse Accessibility (0 Axe violations), 0 lint/motion warnings, `supabase/0001_init.sql` index/trigger (applied in Supabase), phone-sized assets (`360`/`640`), subsetted `Unbounded-Variable.woff2`, desktop-only Lenis, lazy-loaded `TicketDialog.tsx` split from `ReelIndex.tsx`, and a 4 MB upload cap in `/studio`.
+  - Analytics & mobile Archive (`71d446d`, `3219bfd`, updated): Vercel Speed Insights and Vercel Analytics installed; the temporary mobile WIP gate (`MobileDesktopNotice` / `MobileWipHairline`) is removed and the Public Archive (Loader, horizontal Prelude, Title Card, sticky ReelIndex with horizontal scrollable Category tabs, vertical die-cut Ticket dialog with PREV/NEXT/Close controls, and cropped marquee Footer) now supports phones (`375px–767px`) and small tablets (`768px–1023px`) while `/studio` remains desktop-focused.
+  - Polish & docs cleanup (`f19ac5a`–`47d7fde`): Prelude curtain/cue polish, Iris scroll stop, unified 57/43 Ticket, custom animated icons (`Icons.tsx`), and README/repo cleanup (`plans/` and `Inspo/` removed from git tracking).
+- **Local-only / gitignored files (do not stage)**: `.agents/skills/*`,
+  `skills-lock.json`, `Inspo/*`, `plans/*`.
 - **Workflow rule**: run only the affected Playwright spec during fast UI
   tweaks; save the full Playwright suite (`pnpm test`) for before commits.
 - **Pre-launch checklist**:

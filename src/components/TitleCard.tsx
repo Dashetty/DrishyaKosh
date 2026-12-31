@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -24,16 +24,27 @@ export function TitleCard() {
   const rootRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
+  const [videoBlocked, setVideoBlocked] = useState(false);
 
   // Pause background decode whenever the Hero is scrolled out of view.
+  // If iOS Low Power Mode blocks autoplay (NotAllowedError), swap cleanly to the
+  // static darkroom poster so Safari never stamps a native play icon over it.
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || videoBlocked) return;
     const root = rootRef.current;
     const video = videoRef.current;
     if (!root || !video) return;
 
+    const tryPlay = () => {
+      void video.play().catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          setVideoBlocked(true);
+        }
+      });
+    };
+
     if (typeof IntersectionObserver === 'undefined') {
-      void video.play().catch(() => {});
+      tryPlay();
       return () => {
         video.pause();
       };
@@ -42,7 +53,7 @@ export function TitleCard() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          void video.play().catch(() => {});
+          tryPlay();
         } else {
           video.pause();
         }
@@ -54,7 +65,7 @@ export function TitleCard() {
       observer.disconnect();
       video.pause();
     };
-  }, [reduced]);
+  }, [reduced, videoBlocked]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -81,6 +92,7 @@ export function TitleCard() {
     // Yield below-the-fold TitleCard ScrollTrigger setup off the initial hydration commit.
     const timer = window.setTimeout(() => {
       gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
 
       ctx = gsap.context(() => {
       const wordmark = root.querySelector<HTMLElement>('[data-hero-wordmark]');
@@ -109,7 +121,7 @@ export function TitleCard() {
           trigger: root,
           start: 'top top',
           end: 'bottom bottom',
-          scrub: 0.55,
+          scrub: window.innerWidth < 768 ? 0.35 : 0.55,
           refreshPriority: 20,
           invalidateOnRefresh: true,
           onRefresh: publishHeroSettled,
@@ -255,19 +267,23 @@ export function TitleCard() {
   const hidden = reduced ? undefined : { opacity: 0 };
 
   return (
-    <section
-      ref={rootRef}
-      data-hero-scrub=""
-      data-title-card=""
-      aria-label="DrishyaKosh — a personal archive of moving pictures"
-      className="cinema-hero relative isolate z-20"
-    >
-      <div className="cinema-hero-stage">
+      <section
+        ref={rootRef}
+        data-hero-scrub=""
+        data-title-card=""
+        aria-label="DrishyaKosh — a personal archive of moving pictures"
+        className="cinema-hero relative isolate z-20"
+      >
+        {/* Gentle CSS proximity snap anchors for closed iris & settled Title Card on mobile */}
+        <span aria-hidden="true" className="cinema-snap-stop cinema-snap-stop--start" />
+        <span aria-hidden="true" className="cinema-snap-stop cinema-snap-stop--end" />
+
+        <div className="cinema-hero-stage">
         <div className="cinema-portal-ground" aria-hidden="true" />
 
         <div className="cinema-aperture-clip" data-portal-clip="">
           <div className="cinema-bg" aria-hidden="true">
-            {reduced ? (
+            {reduced || videoBlocked ? (
               /* eslint-disable-next-line @next/next/no-img-element
                  -- full-bleed static fallback poster for reduced motion */
               <img

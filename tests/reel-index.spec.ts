@@ -342,6 +342,56 @@ test.describe('ReelIndex', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 
+  test('rapid alternating arrows and mid-glide pointer drag keep ticket state consistent', async ({
+    page,
+  }) => {
+    await openReelIndex(page);
+    await page.locator('.ri-row').first().click();
+    const dialog = page.locator('dialog[open]');
+    const counter = dialog.locator('.ri-nav-count');
+    await expect(counter).toHaveAttribute('data-count', '01');
+
+    // Rapid alternating sequence during active glides: +1, -1, +1, +1, -1 => +1 net ("02").
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter).toHaveAttribute('data-count', '02');
+
+    // Wait for track transform to settle at x === 0 before starting the mid-glide drag check.
+    await expect
+      .poll(() =>
+        dialog.locator('.ri-track').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
+      )
+      .toBe(0);
+
+    // Position pointer before starting the glide so the drag intercepts it immediately.
+    const stageBox = await dialog.locator('.ri-stage-viewport').boundingBox();
+    expect(stageBox).not.toBeNull();
+    const cx = stageBox!.x + stageBox!.width / 2;
+    const cy = stageBox!.y + stageBox!.height / 2;
+    await page.mouse.move(cx, cy);
+
+    // Trigger a glide toward "03", then interrupt immediately with a small horizontal drag and release.
+    await page.keyboard.press('ArrowRight');
+    await page.mouse.down();
+    await page.mouse.move(cx + 24, cy, { steps: 3 });
+    await page.mouse.up();
+
+    // Drag cancelled the glide and snapped back without advancing past "02".
+    await expect
+      .poll(() =>
+        dialog.locator('.ri-track').evaluate((el) => Math.round(new DOMMatrix(getComputedStyle(el).transform).m41)),
+      )
+      .toBe(0);
+    await expect(counter).toHaveAttribute('data-count', '02');
+
+    // A subsequent ArrowRight must advance by 1 ("02" -> "03"), proving pendingStepRef was cleared.
+    await page.keyboard.press('ArrowRight');
+    await expect(counter).toHaveAttribute('data-count', '03');
+  });
+
   test('clicking the dimmed backdrop closes the ticket', async ({ page }) => {
     await openReelIndex(page);
     await page.locator('.ri-row').first().click();

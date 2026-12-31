@@ -119,7 +119,7 @@ export function Footer() {
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: el,
-              start: 'top 65%',
+              start: 'top 85%',
               refreshPriority: 0,
               once: true,
             },
@@ -150,11 +150,12 @@ export function Footer() {
     >
       <div ref={innerRef} className="mq-curtain-inner">
         {/* Full-scene 16:9 vintage theater street photograph with live marquee overlays */}
-        <div
-          className="mq-scene-frame"
-          role="region"
-          aria-label="Now showing: Come back for the next show — DrishyaKosh"
-        >
+        <div className="mq-scene-crop">
+          <div
+            className="mq-scene-frame"
+            role="region"
+            aria-label="Now showing: Come back for the next show — DrishyaKosh"
+          >
           <div className="mq-layer-plate" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element
                 -- decorative architectural night theater scene scaled by container */}
@@ -232,6 +233,7 @@ export function Footer() {
               </div>
             </div>
           </div>
+        </div>
         </div>
 
         {/* Bottom road darkness wash + 4-column editorial info band */}

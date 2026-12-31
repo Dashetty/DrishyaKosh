@@ -74,6 +74,14 @@ function smoothstep(t: number): number {
 
 type RenderedTicket = ClosingTicketSnapshot<Video>;
 
+function tickHaptic() {
+  try {
+    navigator.vibrate?.(8);
+  } catch {
+    /* ignore unsupported haptic API */
+  }
+}
+
 export function TicketDialog({
   videos,
   categoriesBySlug,
@@ -102,6 +110,7 @@ export function TicketDialog({
   onExitDone: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const layoutRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Map<number, HTMLElement>>(new Map());
@@ -112,13 +121,38 @@ export function TicketDialog({
   const suppressClickTimerRef = useRef<number | null>(null);
   const dragPointerTargetRef = useRef<HTMLElement | null>(null);
   const dragStateRef = useRef<TrackDragState>(INITIAL_TRACK_DRAG_STATE);
+  const verticalDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+    active: boolean;
+  } | null>(null);
+  const dismissTweenRef = useRef<gsap.core.Tween | null>(null);
+  const onCloseRef = useRef(onClose);
   const snapTweenRef = useRef<gsap.core.Tween | null>(null);
   const pendingStepRef = useRef<{ targetIdx: number } | null>(null);
+  const activeIndexRef = useRef(index);
+  const expectedSeqRef = useRef(seq);
+  const stepRef = useRef<(delta: number, isDragRelease?: boolean) => void>(() => {});
 
-  const cleanupDrag = useCallback(() => {
+  const cleanupDrag = useCallback((clearLayout = false) => {
     snapTweenRef.current?.kill();
     snapTweenRef.current = null;
+    dismissTweenRef.current?.kill();
+    dismissTweenRef.current = null;
+    verticalDragRef.current = null;
     pendingStepRef.current = null;
+    if (clearLayout) {
+      if (layoutRef.current) {
+        gsap.set(layoutRef.current, { clearProps: 'transform,opacity' });
+      }
+      if (dialogRef.current) {
+        dialogRef.current.style.removeProperty('--dismiss-fade');
+      }
+    }
     if (suppressClickTimerRef.current !== null) {
       window.clearTimeout(suppressClickTimerRef.current);
       suppressClickTimerRef.current = null;
@@ -160,7 +194,7 @@ export function TicketDialog({
       const track = trackRef.current;
       if (!track) return;
       const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
-      if (!isDesktop || reduced) {
+      if (reduced) {
         gsap.set(track, { x: 0, force3D: true });
         for (const offset of TRACK_OFFSETS) {
           const el = slotRefs.current.get(offset);
@@ -190,6 +224,17 @@ export function TicketDialog({
           continue;
         }
 
+        if (!isDesktop) {
+          // Mobile physical paper-deck glide: gentle tilt, soft depth scale & edge peek.
+          const scale = 1 - 0.08 * factor;
+          const rotateZ = -signed * 3.2 * factor;
+          const translateY = 8 * factor;
+          const opacity = 1 - 0.46 * factor;
+          el.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0) rotate(${rotateZ.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+          el.style.opacity = opacity.toFixed(3);
+          continue;
+        }
+
         // Projector Gate Focus: pure GPU 3D perspective angle + smoothstep depth & opacity lock.
         const scale = 1 - 0.13 * factor;
         const rotateY = -Math.sign(signed) * 14 * factor;
@@ -202,10 +247,53 @@ export function TicketDialog({
     [measureStride, reduced],
   );
 
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const closeWithHistory = useCallback(() => {
+    onCloseRef.current();
+    const st = window.history.state as { dkTicket?: boolean } | null;
+    if (st?.dkTicket) {
+      window.history.back();
+    }
+  }, []);
+
+  // Push a lightweight history entry when a Ticket opens so Android's back
+  // gesture closes the ticket instead of leaving the site. Safe under Strict Mode:
+  // reuses an existing dkTicket entry instead of calling history.back() in cleanup.
+  useEffect(() => {
+    if (!open) return;
+    const st = window.history.state as { dkTicket?: boolean } | null;
+    if (!st?.dkTicket) {
+      try {
+        window.history.pushState({ ...window.history.state, dkTicket: true }, '');
+      } catch {
+        /* ignore restricted history environments */
+      }
+    }
+
+    const onPopState = () => {
+      const nextSt = window.history.state as { dkTicket?: boolean } | null;
+      if (!nextSt?.dkTicket) {
+        onCloseRef.current();
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [open]);
+
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg || !open) return;
     const returnFocus = document.activeElement as HTMLElement | null;
+    dlg.style.removeProperty('--dismiss-fade');
+    if (layoutRef.current) {
+      gsap.set(layoutRef.current, { clearProps: 'transform,opacity' });
+    }
     if (!dlg.open) dlg.showModal();
     measureStride();
     applyTrackVisuals(trackXRef.current, false);
@@ -226,18 +314,22 @@ export function TicketDialog({
   // Safety cleanup when closing under reduced motion or if transitionend is skipped.
   useEffect(() => {
     if (open || !closing) return;
-    const timer = window.setTimeout(onExitDone, 260);
+    const timer = window.setTimeout(onExitDone, reduced ? 180 : 340);
     return () => window.clearTimeout(timer);
-  }, [open, closing, onExitDone]);
+  }, [open, closing, onExitDone, reduced]);
 
   const step = useCallback(
     (delta: number, isDragRelease = false) => {
-      if (!videos.length) return;
+      if (!open || !videos.length) return;
+      tickHaptic();
       const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
 
-      // Mobile, reduced motion, or single-video list: step immediately.
-      if (reduced || !isDesktop || videos.length <= 1) {
-        onStep((index + delta + videos.length) % videos.length, delta);
+      // Reduced motion or single-video list: step immediately without horizontal glide.
+      if (reduced || videos.length <= 1) {
+        const nextIdx = (activeIndexRef.current + delta + videos.length) % videos.length;
+        activeIndexRef.current = nextIdx;
+        expectedSeqRef.current += 1;
+        onStep(nextIdx, isDesktop ? delta : 0);
         return;
       }
 
@@ -250,27 +342,32 @@ export function TicketDialog({
         snapTweenRef.current = null;
         pendingStepRef.current = null;
         trackXRef.current = 0;
+        activeIndexRef.current = nextIdx;
+        expectedSeqRef.current += 1;
         onStep(nextIdx, 0);
         return;
       }
 
       const stride = strideRef.current || measureStride();
       if (stride <= 0) {
-        onStep((index + delta + videos.length) % videos.length, delta);
+        const nextIdx = (activeIndexRef.current + delta + videos.length) % videos.length;
+        activeIndexRef.current = nextIdx;
+        expectedSeqRef.current += 1;
+        onStep(nextIdx, delta);
         return;
       }
 
       // Slide the existing tickets FIRST while keeping their exact DOM/shapes intact,
       // then commit the new index silently once the incoming ticket arrives at center.
-      const nextIdx = (index + delta + videos.length) % videos.length;
+      const nextIdx = (activeIndexRef.current + delta + videos.length) % videos.length;
       const targetX = -delta * stride;
       const proxy = { x: trackXRef.current };
       pendingStepRef.current = { targetIdx: nextIdx };
       snapTweenRef.current?.kill();
       snapTweenRef.current = gsap.to(proxy, {
         x: targetX,
-        duration: isDragRelease ? 0.56 : 0.72,
-        ease: isDragRelease ? 'power3.out' : 'power2.inOut',
+        duration: isDesktop ? (isDragRelease ? 0.56 : 0.72) : isDragRelease ? 0.34 : 0.44,
+        ease: !isDesktop || isDragRelease ? 'power3.out' : 'power2.inOut',
         onUpdate: () => {
           trackXRef.current = proxy.x;
           applyTrackVisuals(proxy.x, true);
@@ -279,12 +376,28 @@ export function TicketDialog({
           snapTweenRef.current = null;
           pendingStepRef.current = null;
           trackXRef.current = 0;
+          activeIndexRef.current = nextIdx;
+          expectedSeqRef.current += 1;
           onStep(nextIdx, 0);
         },
       });
     },
-    [index, onStep, videos.length, reduced, measureStride, applyTrackVisuals],
+    [open, onStep, videos.length, reduced, measureStride, applyTrackVisuals],
   );
+
+  useLayoutEffect(() => {
+    if (seq === 0) {
+      expectedSeqRef.current = 0;
+      activeIndexRef.current = index;
+    } else if (seq >= expectedSeqRef.current) {
+      expectedSeqRef.current = seq;
+      activeIndexRef.current = index;
+    }
+  }, [index, seq]);
+
+  useLayoutEffect(() => {
+    stepRef.current = step;
+  }, [step]);
 
   useEffect(() => {
     if (!open) return;
@@ -292,16 +405,16 @@ export function TicketDialog({
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         dragResidualRef.current = null;
-        step(1);
+        stepRef.current(1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         dragResidualRef.current = null;
-        step(-1);
+        stepRef.current(-1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, step]);
+  }, [open]);
 
   // Re-measure stride on resize when dialog is open.
   useEffect(() => {
@@ -336,9 +449,17 @@ export function TicketDialog({
     const stage = stageRef.current;
     if (!stage || !open) return;
 
-    snapTweenRef.current?.kill();
-    snapTweenRef.current = null;
+    const keepInFlightGlide = pendingStepRef.current !== null && shownSeq > 0 && shownDelta === 0;
+    if (!keepInFlightGlide) {
+      snapTweenRef.current?.kill();
+      snapTweenRef.current = null;
+      pendingStepRef.current = null;
+    }
     measureStride();
+
+    if (keepInFlightGlide) {
+      return;
+    }
 
     const ctx = gsap.context(() => {
       if (shownSeq === 0 || reduced || shownDelta === 0) {
@@ -393,7 +514,26 @@ export function TicketDialog({
   }, [open, shownSeq, shownDelta, reduced, measureStride, applyTrackVisuals]);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || reduced || videos.length <= 1 || window.innerWidth < 768) return;
+    if (!open || e.button !== 0 || reduced) {
+      return;
+    }
+    const now = performance.now();
+    if (window.innerWidth < 768) {
+      dismissTweenRef.current?.kill();
+      dismissTweenRef.current = null;
+      verticalDragRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastY: e.clientY,
+        lastTime: now,
+        velocityY: 0,
+        active: false,
+      };
+    } else {
+      verticalDragRef.current = null;
+    }
+    if (videos.length <= 1) return;
     dragPointerTargetRef.current = e.currentTarget;
     dragStateRef.current = reduceTrackDragState(dragStateRef.current, {
       type: 'POINTER_DOWN',
@@ -401,11 +541,44 @@ export function TicketDialog({
       x: e.clientX,
       y: e.clientY,
       offset: trackXRef.current,
-      now: performance.now(),
+      now,
     });
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const vDrag = verticalDragRef.current;
+    if (vDrag && vDrag.pointerId === e.pointerId) {
+      const dx = e.clientX - vDrag.startX;
+      const dy = e.clientY - vDrag.startY;
+      const now = performance.now();
+      if (!vDrag.active && dragStateRef.current.kind !== 'dragging') {
+        if (dy > 10 && dy > Math.abs(dx) * 1.25) {
+          vDrag.active = true;
+          suppressClickRef.current = true;
+          dragStateRef.current = reduceTrackDragState(dragStateRef.current, { type: 'RESET' });
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+      }
+      if (vDrag.active) {
+        const dt = Math.max(1, now - vDrag.lastTime);
+        vDrag.velocityY = (e.clientY - vDrag.lastY) / dt;
+        vDrag.lastY = e.clientY;
+        vDrag.lastTime = now;
+        const clampedDy = Math.max(0, dy);
+        const progress = Math.min(1, clampedDy / 260);
+        if (layoutRef.current) {
+          gsap.set(layoutRef.current, {
+            y: clampedDy,
+            scale: 1 - progress * 0.05,
+            opacity: 1 - progress * 0.35,
+            force3D: true,
+          });
+        }
+        dialogRef.current?.style.setProperty('--dismiss-fade', (1 - progress * 0.85).toFixed(3));
+        return;
+      }
+    }
+
     const prev = dragStateRef.current;
     if ((prev.kind !== 'armed' && prev.kind !== 'dragging') || e.pointerId !== prev.pointerId) {
       return;
@@ -419,11 +592,13 @@ export function TicketDialog({
     });
     dragStateRef.current = next;
     if (next.kind !== 'dragging') return;
+    verticalDragRef.current = null;
 
     if (prev.kind === 'armed') {
       suppressClickRef.current = true;
       snapTweenRef.current?.kill();
       snapTweenRef.current = null;
+      pendingStepRef.current = null;
       e.currentTarget.dataset.dragging = 'true';
       e.currentTarget.setPointerCapture(e.pointerId);
     }
@@ -435,6 +610,65 @@ export function TicketDialog({
   };
 
   const finishDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const vDrag = verticalDragRef.current;
+    if (vDrag && vDrag.pointerId === e.pointerId) {
+      verticalDragRef.current = null;
+      if (vDrag.active) {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+        const dy = Math.max(0, e.clientY - vDrag.startY);
+        if (dy > 100 || vDrag.velocityY > 0.65) {
+          tickHaptic();
+          if (layoutRef.current) {
+            const layoutEl = layoutRef.current;
+            const startFade = Math.max(0, 1 - Math.min(1, dy / 260) * 0.85);
+            const fadeProxy = { fade: startFade };
+            dismissTweenRef.current = gsap.to(layoutEl, {
+              y: Math.max(dy + 140, 260),
+              scale: 0.94,
+              opacity: 0,
+              duration: 0.22,
+              ease: 'power2.in',
+              onUpdate: () => {
+                const p = dismissTweenRef.current?.progress() ?? 1;
+                fadeProxy.fade = startFade * (1 - p);
+                dialogRef.current?.style.setProperty('--dismiss-fade', fadeProxy.fade.toFixed(3));
+              },
+              onComplete: () => {
+                dismissTweenRef.current = null;
+                closeWithHistory();
+              },
+            });
+          } else {
+            closeWithHistory();
+          }
+        } else if (layoutRef.current) {
+          const layoutEl = layoutRef.current;
+          dismissTweenRef.current = gsap.to(layoutEl, {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.34,
+            ease: 'power3.out',
+            onComplete: () => {
+              gsap.set(layoutEl, { clearProps: 'transform,opacity' });
+              dialogRef.current?.style.removeProperty('--dismiss-fade');
+              dismissTweenRef.current = null;
+            },
+          });
+        }
+        if (suppressClickTimerRef.current !== null) {
+          window.clearTimeout(suppressClickTimerRef.current);
+        }
+        suppressClickTimerRef.current = window.setTimeout(() => {
+          suppressClickRef.current = false;
+          suppressClickTimerRef.current = null;
+        }, 0);
+        return;
+      }
+    }
+
     const prev = dragStateRef.current;
     if ((prev.kind !== 'armed' && prev.kind !== 'dragging') || e.pointerId !== prev.pointerId) {
       return;
@@ -506,26 +740,34 @@ export function TicketDialog({
       ref={dialogRef}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        closeWithHistory();
       }}
       onClick={(e) => {
         if (
           e.target === dialogRef.current ||
           (e.target instanceof HTMLElement && e.target.hasAttribute('data-dialog-backdrop'))
         ) {
-          onClose();
+          closeWithHistory();
         }
       }}
       onTransitionEnd={(e) => {
-        if (e.target === dialogRef.current && !open && closing) {
+        if (
+          e.target === dialogRef.current &&
+          !open &&
+          closing &&
+          (reduced ? e.propertyName === 'opacity' : e.propertyName === 'translate')
+        ) {
           onExitDone();
         }
       }}
       aria-label={shown ? `Ticket for ${shown.video.title}` : undefined}
-      className="ri-dialog w-[min(88rem,94vw)] max-h-[92svh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-bone md:h-[100svh] md:max-h-none md:w-screen md:max-w-none md:overflow-hidden"
+      className="ri-dialog h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-hidden overscroll-contain border-0 bg-transparent text-bone md:h-[100svh] md:max-h-none md:w-screen md:max-w-none md:p-0"
     >
       {shown && (
-        <div className="ri-dialog-layout pointer-events-none flex flex-col items-center justify-center gap-5 md:h-full md:w-full">
+        <div
+          ref={layoutRef}
+          className="ri-dialog-layout pointer-events-none flex h-full w-full flex-col items-center justify-center gap-3 md:gap-5"
+        >
           <div
             ref={stageRef}
             onPointerDown={handlePointerDown}
@@ -552,7 +794,7 @@ export function TicketDialog({
                 if (offset === 0) {
                   return (
                     <div
-                      key={`slot-0-${shown.video.id}`}
+                      key="slot-0"
                       ref={(el) => {
                         if (el) slotRefs.current.set(0, el);
                         else slotRefs.current.delete(0);
@@ -577,13 +819,13 @@ export function TicketDialog({
 
                 return (
                   <div
-                    key={`slot-${offset}-${slotVideo.id}`}
+                    key={`slot-${offset}`}
                     ref={(el) => {
                       if (el) slotRefs.current.set(offset, el);
                       else slotRefs.current.delete(offset);
                     }}
                     data-track-slot={offset}
-                    className="ri-track-slot ri-track-slot--side hidden md:block"
+                    className="ri-track-slot ri-track-slot--side"
                   >
                     {isPrev || isNext ? (
                       <button
@@ -627,41 +869,48 @@ export function TicketDialog({
             </div>
           </div>
 
-          <nav className="ri-dialog-nav pointer-events-auto" aria-label="Move through the Reels">
-            <button
-              type="button"
-              onClick={() => {
-                dragResidualRef.current = null;
-                step(-1);
-              }}
-              aria-label="Previous Reel"
-              data-dir="prev"
-              className="ri-nav-btn"
-            >
-              <ReelNavArrowIcon dir="prev" />
-            </button>
-            <RollingCounter value={shown.index + 1} total={shown.total} reduced={reduced} />
-            <button
-              type="button"
-              onClick={() => {
-                dragResidualRef.current = null;
-                step(1);
-              }}
-              aria-label="Next Reel"
-              data-dir="next"
-              className="ri-nav-btn"
-            >
-              <ReelNavArrowIcon dir="next" />
-            </button>
-          </nav>
+          <div className="ri-dialog-controls pointer-events-auto flex shrink-0 items-center justify-center">
+            <nav className="ri-dialog-nav" aria-label="Move through the Reels">
+              <button
+                type="button"
+                onClick={() => {
+                  dragResidualRef.current = null;
+                  step(-1);
+                }}
+                aria-label="Previous Reel"
+                data-dir="prev"
+                className="ri-nav-btn"
+              >
+                <ReelNavArrowIcon dir="prev" />
+              </button>
+              <RollingCounter value={shown.index + 1} total={shown.total} reduced={reduced} />
+              <button
+                type="button"
+                onClick={() => {
+                  dragResidualRef.current = null;
+                  step(1);
+                }}
+                aria-label="Next Reel"
+                data-dir="next"
+                className="ri-nav-btn"
+              >
+                <ReelNavArrowIcon dir="next" />
+              </button>
+            </nav>
+          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="sr-only focus-visible:not-sr-only focus-visible:pointer-events-auto focus-visible:fixed focus-visible:right-6 focus-visible:top-6 focus-visible:z-10 focus-visible:border focus-visible:border-bone/40 focus-visible:bg-ink-2 focus-visible:px-4 focus-visible:py-2 focus-visible:font-meta focus-visible:text-xs focus-visible:uppercase focus-visible:tracking-[0.2em] focus-visible:text-bone focus-visible:outline-2 focus-visible:outline-bone"
-          >
-            Close ticket
-          </button>
+          <div className="ri-dialog-topbar pointer-events-none flex items-center justify-end">
+            <button
+              type="button"
+              onClick={closeWithHistory}
+              aria-label="Close ticket"
+              className="ri-dialog-close pointer-events-auto"
+            >
+              <span aria-hidden="true" className="ri-dialog-close-x text-lg leading-none">
+                ×
+              </span>
+            </button>
+          </div>
         </div>
       )}
     </dialog>

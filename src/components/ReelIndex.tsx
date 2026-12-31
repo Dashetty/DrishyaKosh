@@ -100,6 +100,7 @@ const ReelRow = memo(function ReelRow({
         type="button"
         data-ri-row=""
         onClick={() => onOpen(index)}
+        onPointerDown={() => armPreview()}
         onPointerEnter={(e) => {
           if (e.pointerType === 'mouse') armPreview();
         }}
@@ -113,13 +114,13 @@ const ReelRow = memo(function ReelRow({
             '--ri-index': index,
           } as CSSProperties
         }
-        className="ri-row group hover:bg-bone/[0.045] focus-visible:bg-bone/[0.045] active:bg-bone/[0.08]"
+        className="ri-row group select-none transition-[background-color,scale] duration-[130ms] ease-[var(--ease-out)] hover:bg-bone/[0.045] focus-visible:bg-bone/[0.045] active:scale-[0.985] active:bg-bone/[0.08] motion-reduce:active:scale-100"
       >
         <span className="sr-only">Open ticket for </span>
         <span
           aria-hidden
           data-ri-bar=""
-          className={`ri-bar w-[18px] shrink-0 origin-left transition-transform duration-[240ms] ease-[var(--ease-out)] group-hover:scale-x-[1.333] group-focus-visible:scale-x-[1.333] motion-reduce:transition-none motion-reduce:group-hover:scale-x-100 motion-reduce:group-focus-visible:scale-x-100 ${spine.chip}`}
+          className={`ri-bar w-[14px] shrink-0 origin-left transition-transform duration-[240ms] ease-[var(--ease-out)] group-hover:scale-x-[1.333] group-focus-visible:scale-x-[1.333] motion-reduce:transition-none motion-reduce:group-hover:scale-x-100 motion-reduce:group-focus-visible:scale-x-100 md:w-[18px] ${spine.chip}`}
         />
 
         <span data-ri-content="" className="ri-content">
@@ -155,7 +156,8 @@ const ReelRow = memo(function ReelRow({
               )}
             </span>
             <span className="ri-tag">
-              {category.number} {category.title.toUpperCase()}
+              <span className="hidden md:inline">{category.number} </span>
+              {category.title.toUpperCase()}
             </span>
             <span
               aria-hidden
@@ -170,6 +172,25 @@ const ReelRow = memo(function ReelRow({
   );
 });
 
+
+function publishMobileArchiveBounds(section: HTMLElement) {
+  const start = Math.round(section.getBoundingClientRect().top + window.scrollY);
+  section.dataset.archiveStart = String(start);
+  section.dataset.archiveEnd = String(start + section.offsetHeight);
+}
+
+function setRowSharp(row: CachedRow) {
+  if (row.last === 0 && !row.active) return;
+  row.last = 0;
+  row.setBlur(0);
+  row.setOpacity(1);
+  row.setY(0);
+  row.setScale(1);
+  if (row.active) {
+    row.el.classList.remove('is-revealing');
+    row.active = false;
+  }
+}
 
 export function ReelIndex({
   categories = defaultCategories,
@@ -261,12 +282,21 @@ export function ReelIndex({
     const group = railGroupRef.current;
     if (!viewport || !group) return;
 
+    const updateFadeEdges = () => {
+      const canLeft = viewport.scrollLeft > 4;
+      const canRight = viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - 4;
+      viewport.dataset.fadeLeft = canLeft ? 'true' : 'false';
+      viewport.dataset.fadeRight = canRight ? 'true' : 'false';
+    };
+
     const measure = () => {
       const next = group.scrollWidth > viewport.clientWidth + 2;
       setRailOverflows((prev) => (prev === next ? prev : next));
+      updateFadeEdges();
     };
 
     measure();
+    viewport.addEventListener('scroll', updateFadeEdges, { passive: true });
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
     observer.observe(group);
@@ -277,6 +307,7 @@ export function ReelIndex({
 
     return () => {
       alive = false;
+      viewport.removeEventListener('scroll', updateFadeEdges);
       observer.disconnect();
     };
   }, [categoryTabs]);
@@ -311,74 +342,8 @@ export function ReelIndex({
     let cachedDistance = 0;
     let cachedViewportH = 0;
     let measuredInInit = false;
-    let tween: gsap.core.Tween | null = null;
-
-    // Yield below-the-fold Archive pin setup off the initial hydration commit.
-    const initTimer = window.setTimeout(() => {
-      if (!alive) return;
-      gsap.registerPlugin(ScrollTrigger);
-      ScrollTrigger.config({ ignoreMobileResize: true });
-      ScrollTrigger.getById('archive-pin')?.kill();
-
-    const measure = () => {
-      // Batch all DOM reads before any DOM writes (P2(b), P3b)
-      const headerH = header.offsetHeight;
-      const listH = list.offsetHeight;
-      const viewportH = viewport.clientHeight;
-      const rowNodes = list.querySelectorAll<HTMLElement>('[data-ri-row]');
-      const rowReads: Array<{
-        el: HTMLElement;
-        content: HTMLElement;
-        top: number;
-        height: number;
-      }> = [];
-      rowNodes.forEach((el) => {
-        const content = el.querySelector<HTMLElement>('[data-ri-content]');
-        if (!content) return;
-        rowReads.push({
-          el,
-          content,
-          top: el.offsetTop,
-          height: el.offsetHeight,
-        });
-      });
-
-      cachedViewportH = viewportH;
-      cachedDistance = Math.max(0, listH - viewportH);
-      cachedViewportHRef.current = viewportH;
-      cachedDistanceRef.current = cachedDistance;
-
-      cache.length = 0;
-      rowCacheRef.current = cache;
-      for (const r of rowReads) {
-        cache.push({
-          el: r.el,
-          top: r.top,
-          height: r.height,
-          setBlur: gsap.quickSetter(r.content, '--ri-blur', 'px') as (v: number) => void,
-          setOpacity: gsap.quickSetter(r.content, '--ri-opacity') as (v: number) => void,
-          setY: gsap.quickSetter(r.content, '--ri-y', 'px') as (v: number) => void,
-          setScale: gsap.quickSetter(r.content, '--ri-scale') as (v: number) => void,
-          last: -1,
-          active: false,
-        });
-      }
-
-      section.style.setProperty('--header-h', `${headerH}px`);
-    };
-
-    const setSharp = (row: CachedRow) => {
-      if (row.last === 0 && !row.active) return;
-      row.last = 0;
-      row.setBlur(0);
-      row.setOpacity(1);
-      row.setY(0);
-      row.setScale(1);
-      if (row.active) {
-        row.el.classList.remove('is-revealing');
-        row.active = false;
-      }
-    };
+    let mm: gsap.MatchMedia | null = null;
+    const onMobileBoundsChange = () => publishMobileArchiveBounds(section);
 
     const updateRows = (progress: number) => {
       if (reducedRef.current) return;
@@ -393,7 +358,7 @@ export function ReelIndex({
         const rowBottom = rowTop + row.height;
         const centre = rowTop + row.height / 2;
         if (rowBottom <= 0 || rowTop >= cachedViewportH) {
-          setSharp(row);
+          setRowSharp(row);
           continue;
         }
 
@@ -401,7 +366,7 @@ export function ReelIndex({
         const qp = raw <= 0 ? 0 : raw >= 1 ? 1 : Math.round(raw * 500) / 500;
         if (qp === row.last) continue;
         if (qp === 0) {
-          setSharp(row);
+          setRowSharp(row);
           continue;
         }
         row.last = qp;
@@ -419,39 +384,120 @@ export function ReelIndex({
       }
     };
 
-    measure();
+    // Yield below-the-fold Archive pin setup off the initial hydration commit.
+    const initTimer = window.setTimeout(() => {
+      if (!alive) return;
+      gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
+      ScrollTrigger.getById('archive-pin')?.kill();
 
-    tween = gsap.to(list, {
-      y: () => -cachedDistance,
-      ease: 'none',
-      scrollTrigger: {
-        id: 'archive-pin',
-        trigger: section,
-        start: 'top top',
-        end: () => `+=${Math.max(1, cachedDistance)}`,
-        pin: true,
-        scrub: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        refreshPriority: 10,
-        onRefreshInit: () => {
-          measuredInInit = true;
-          measure();
-        },
-        onRefresh: (self) => {
-          if (!measuredInInit) {
-            measure();
+      mm = gsap.matchMedia();
+
+      // Desktop & tablets (>= 768px): pinned viewport scrub + optical row blur.
+      // Phones (< 768px): native document scroll with CSS sticky header.
+      mm.add('(min-width: 768px)', () => {
+        const measure = () => {
+          // Batch all DOM reads before any DOM writes (P2(b), P3b)
+          const headerH = header.offsetHeight;
+          const listH = list.offsetHeight;
+          const viewportH = viewport.clientHeight;
+          const rowNodes = list.querySelectorAll<HTMLElement>('[data-ri-row]');
+          const rowReads: Array<{
+            el: HTMLElement;
+            content: HTMLElement;
+            top: number;
+            height: number;
+          }> = [];
+          rowNodes.forEach((el) => {
+            const content = el.querySelector<HTMLElement>('[data-ri-content]');
+            if (!content) return;
+            rowReads.push({
+              el,
+              content,
+              top: el.offsetTop,
+              height: el.offsetHeight,
+            });
+          });
+
+          cachedViewportH = viewportH;
+          cachedDistance = Math.max(0, listH - viewportH);
+          cachedViewportHRef.current = viewportH;
+          cachedDistanceRef.current = cachedDistance;
+
+          cache.length = 0;
+          rowCacheRef.current = cache;
+          for (const r of rowReads) {
+            cache.push({
+              el: r.el,
+              top: r.top,
+              height: r.height,
+              setBlur: gsap.quickSetter(r.content, '--ri-blur', 'px') as (v: number) => void,
+              setOpacity: gsap.quickSetter(r.content, '--ri-opacity') as (v: number) => void,
+              setY: gsap.quickSetter(r.content, '--ri-y', 'px') as (v: number) => void,
+              setScale: gsap.quickSetter(r.content, '--ri-scale') as (v: number) => void,
+              last: -1,
+              active: false,
+            });
           }
-          measuredInInit = false;
-          section.dataset.archiveStart = String(self.start);
-          section.dataset.archiveEnd = String(self.end);
-          updateRows(self.progress);
-        },
-        onUpdate: (self) => updateRows(self.progress),
-      },
-    });
 
-      triggerRef.current = tween.scrollTrigger ?? null;
+          section.style.setProperty('--header-h', `${headerH}px`);
+        };
+
+        measure();
+
+        const tween = gsap.to(list, {
+          y: () => -cachedDistance,
+          ease: 'none',
+          scrollTrigger: {
+            id: 'archive-pin',
+            trigger: section,
+            start: 'top top',
+            end: () => `+=${Math.max(1, cachedDistance)}`,
+            pin: true,
+            scrub: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            refreshPriority: 10,
+            onRefreshInit: () => {
+              measuredInInit = true;
+              measure();
+            },
+            onRefresh: (self) => {
+              if (!measuredInInit) {
+                measure();
+              }
+              measuredInInit = false;
+              section.dataset.archiveStart = String(self.start);
+              section.dataset.archiveEnd = String(self.end);
+              updateRows(self.progress);
+            },
+            onUpdate: (self) => updateRows(self.progress),
+          },
+        });
+
+        triggerRef.current = tween.scrollTrigger ?? null;
+
+        return () => {
+          tween.scrollTrigger?.kill();
+          tween.kill();
+          gsap.set(list, { clearProps: 'transform' });
+          cache.forEach((row) => row.el.classList.remove('is-revealing'));
+          cache.length = 0;
+          triggerRef.current = null;
+        };
+      });
+
+      mm.add('(max-width: 767px)', () => {
+        gsap.set(list, { clearProps: 'transform' });
+        triggerRef.current = null;
+        onMobileBoundsChange();
+        ScrollTrigger.addEventListener('refresh', onMobileBoundsChange);
+        window.addEventListener('resize', onMobileBoundsChange, { passive: true });
+        return () => {
+          ScrollTrigger.removeEventListener('refresh', onMobileBoundsChange);
+          window.removeEventListener('resize', onMobileBoundsChange);
+        };
+      });
 
       document.fonts?.ready.then(() => {
         if (alive) ScrollTrigger.refresh();
@@ -461,8 +507,8 @@ export function ReelIndex({
     return () => {
       alive = false;
       window.clearTimeout(initTimer);
-      tween?.scrollTrigger?.kill();
-      tween?.kill();
+      mm?.revert();
+      mm = null;
       gsap.set(list, { clearProps: 'transform' });
       cache.forEach((row) => row.el.classList.remove('is-revealing'));
       cache.length = 0;
@@ -517,12 +563,22 @@ export function ReelIndex({
       }
     }, listRef);
 
-    ScrollTrigger.refresh();
-    const start = triggerRef.current?.start ?? 0;
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(start, { immediate: true });
-    } else {
-      window.scrollTo(0, start);
+    if (triggerRef.current) {
+      ScrollTrigger.refresh();
+      const start = triggerRef.current.start;
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(start, { immediate: true });
+      } else {
+        window.scrollTo(0, start);
+      }
+    } else if (sectionRef.current) {
+      ScrollTrigger.refresh();
+      const sectionTop = Math.round(
+        sectionRef.current.getBoundingClientRect().top + window.scrollY,
+      );
+      if (window.scrollY > sectionTop) {
+        window.scrollTo({ top: sectionTop, behavior: 'auto' });
+      }
     }
 
     return () => {
@@ -568,6 +624,11 @@ export function ReelIndex({
 
   const pick = (next: Category | null) => {
     const nextKey = next?.slug ?? 'all';
+    try {
+      navigator.vibrate?.(8);
+    } catch {
+      /* ignore unsupported haptic API */
+    }
     if (nextKey === filterKeyRef.current) {
       if (filterPhaseRef.current === 'exiting' || exitTweenRef.current) {
         exitTweenRef.current?.kill();
@@ -653,10 +714,11 @@ export function ReelIndex({
     >
       <header ref={headerRef} className="ri-header">
         <div className="ri-header-main">
-          <h2 className="ri-title">The Archive</h2>
+          <h2 className="ri-title font-display">The Archive</h2>
           <span className="reel-mark ri-mark" aria-hidden="true" />
           <span className="ri-header-count">
-            SHOWING {shownCountLabel} {videos.length === 1 ? 'REEL' : 'REELS'}
+            <span className="hidden md:inline">SHOWING </span>
+            {shownCountLabel} {videos.length === 1 ? 'REEL' : 'REELS'}
           </span>
         </div>
 

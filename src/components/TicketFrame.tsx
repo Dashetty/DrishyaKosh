@@ -128,7 +128,7 @@ function TicketFrameBase({
               onLoad={onLoad}
               alt=""
               loading="eager"
-              decoding="async"
+              decoding="sync"
               draggable={false}
               className="h-full w-full object-cover"
             />
@@ -144,7 +144,7 @@ function TicketFrameBase({
               onLoad={onLoad}
               alt=""
               loading="eager"
-              decoding="async"
+              decoding="sync"
               draggable={false}
               className="h-full w-full object-cover"
             />
@@ -246,7 +246,7 @@ function TicketFrameBase({
       </span>
 
       {/* ── mobile: vertical 80s/90s die-cut cream paper ticket ────────── */}
-      {interactive && (
+      {interactive ? (
         <div className="ri-mobile-ticket flex w-full flex-col md:hidden">
           <a
             href={watchHref}
@@ -264,7 +264,7 @@ function TicketFrameBase({
               onLoad={onLoad}
               alt={`Thumbnail for ${video.title}`}
               loading="eager"
-              decoding="async"
+              decoding="sync"
               draggable={false}
               className="h-full w-full object-cover"
             />
@@ -275,58 +275,145 @@ function TicketFrameBase({
 
           <span aria-hidden className="ri-mobile-seam" />
 
-          <div className="ri-mobile-half ri-mobile-paper">
+          <div className="ri-mobile-half ri-mobile-paper flex flex-1 flex-col min-h-0">
             <div
-              className={`${spine.chip} relative flex h-9 w-full shrink-0 items-center justify-between px-4`}
+              className={`${spine.chip} relative flex h-8 w-full shrink-0 items-center justify-between gap-2 px-4`}
             >
               <span
-                className={`font-meta text-[0.75rem] tracking-[0.24em] ${spine.chipText} tabular-nums`}
+                className={`min-w-0 truncate font-meta text-[0.72rem] tracking-[0.22em] ${spine.chipText} uppercase`}
               >
-                CATEGORY {cat.number} · {cat.title.toUpperCase()}
+                {cat.title}
               </span>
               <span
-                className={`font-meta text-[0.75rem] tracking-[0.2em] ${spine.chipText} tabular-nums`}
+                className={`shrink-0 font-meta text-[0.72rem] tracking-[0.18em] ${spine.chipText} opacity-75 tabular-nums`}
               >
-                {video.catalogNumber}
+                {cat.number}
               </span>
             </div>
 
-            <div className="flex flex-col gap-4 px-4 py-4">
-              <div className="ri-take-head">
-                <span className="ri-mobile-label">MY TAKE</span>
-                <span className="ri-take-code">{video.catalogNumber}</span>
+            <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4 min-h-0">
+              <h3 className="m-0 line-clamp-2 font-display text-[1.18rem] leading-[1.12] font-medium tracking-[-0.01em] text-ink uppercase">
+                {video.title}
+              </h3>
+
+              <div className="mt-3 border-t border-ink/12 pt-2.5">
+                <span className="mb-1.5 block font-meta text-[0.625rem] leading-none tracking-[0.2em] text-ink/50 uppercase">
+                  MY TAKE
+                </span>
+                <p className="m-0 line-clamp-4 select-text font-quote text-[1.02rem] leading-[1.46] italic text-ink/90 text-pretty">
+                  <span aria-hidden className="mr-0.5 not-italic text-amber">
+                    &ldquo;
+                  </span>
+                  {note}&rdquo;
+                </p>
               </div>
 
-              <p className="font-quote text-[1.0625rem] leading-[1.44] text-ink text-pretty">
-                &ldquo;{note}&rdquo;
-              </p>
-
-              <dl className="ri-take-meta">
-                {metaRows.map(([k, v]) => (
-                  <div key={k} className="ri-take-meta-cell">
-                    <dt className="ri-take-meta-dt">{k}</dt>
-                    <dd className="ri-take-meta-dd">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="pt-1">
-                <a
-                  href={watchHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Watch ${video.title} (${video.duration}), opens in a new tab`}
-                  className="ticket-stub ri-take-watch w-full"
-                >
-                  <span>WATCH ON YOUTUBE</span>
-                  <span aria-hidden className="ri-take-watch-arrow">
-                    <ExternalLaunchIcon className="size-3.5" />
+              <div className="mt-auto pt-3">
+                <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-ink/20 pt-2.5">
+                  <span className="min-w-0 truncate font-body text-[0.8125rem] font-medium text-ink">
+                    {video.creator}
                   </span>
-                </a>
+                  <span className="shrink-0 font-meta text-[0.72rem] tracking-[0.08em] text-ink/65 tabular-nums">
+                    {video.year} · {video.duration}
+                  </span>
+                </div>
+
+                <div className="mt-2.5">
+                  <a
+                    href={watchHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Watch ${video.title} (${video.duration}), opens in a new tab`}
+                    className="ticket-stub ri-take-watch w-full"
+                  >
+                    <span>WATCH ON YOUTUBE</span>
+                    <span aria-hidden className="ri-take-watch-arrow">
+                      <ExternalLaunchIcon className="size-3.5" />
+                    </span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
         </div>
+      ) : (
+        <span className="ri-mobile-ticket-preview flex w-full flex-col md:hidden">
+          <span className="ri-mobile-half ri-mobile-video duotone-paper">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              width={1280}
+              height={720}
+              onError={onError}
+              onLoad={onLoad}
+              alt=""
+              loading="eager"
+              decoding="sync"
+              draggable={false}
+              className="h-full w-full object-cover"
+            />
+            <span aria-hidden className="ri-mobile-play">
+              <PlayReelIcon />
+            </span>
+          </span>
+
+          <span aria-hidden className="ri-mobile-seam" />
+
+          <span className="ri-mobile-half ri-mobile-paper flex flex-1 flex-col min-h-0">
+            <span
+              className={`${spine.chip} relative flex h-8 w-full shrink-0 items-center justify-between gap-2 px-4`}
+            >
+              <span
+                className={`min-w-0 truncate font-meta text-[0.72rem] tracking-[0.22em] ${spine.chipText} uppercase`}
+              >
+                {cat.title}
+              </span>
+              <span
+                className={`shrink-0 font-meta text-[0.72rem] tracking-[0.18em] ${spine.chipText} opacity-75 tabular-nums`}
+              >
+                {cat.number}
+              </span>
+            </span>
+
+            <span className="flex flex-1 flex-col px-4 pt-3.5 pb-4 min-h-0">
+              <span className="m-0 line-clamp-2 block font-display text-[1.18rem] leading-[1.12] font-medium tracking-[-0.01em] text-ink uppercase">
+                {video.title}
+              </span>
+
+              <span className="mt-3 block border-t border-ink/12 pt-2.5">
+                <span className="mb-1.5 block font-meta text-[0.625rem] leading-none tracking-[0.2em] text-ink/50 uppercase">
+                  MY TAKE
+                </span>
+                <span className="m-0 line-clamp-4 block font-quote text-[1.02rem] leading-[1.46] italic text-ink/90 text-pretty">
+                  <span aria-hidden className="mr-0.5 not-italic text-amber">
+                    &ldquo;
+                  </span>
+                  {note}&rdquo;
+                </span>
+              </span>
+
+              <span className="mt-auto block pt-3">
+                <span className="flex items-baseline justify-between gap-3 border-t border-dashed border-ink/20 pt-2.5">
+                  <span className="min-w-0 truncate font-body text-[0.8125rem] font-medium text-ink">
+                    {video.creator}
+                  </span>
+                  <span className="shrink-0 font-meta text-[0.72rem] tracking-[0.08em] text-ink/65 tabular-nums">
+                    {video.year} · {video.duration}
+                  </span>
+                </span>
+
+                <span className="mt-2.5 block">
+                  <span className="ticket-stub ri-take-watch w-full">
+                    <span>WATCH ON YOUTUBE</span>
+                    <span aria-hidden className="ri-take-watch-arrow">
+                      <ExternalLaunchIcon className="size-3.5" />
+                    </span>
+                  </span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </span>
       )}
     </>
   );

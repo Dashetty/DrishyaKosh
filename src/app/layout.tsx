@@ -34,9 +34,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // #180507 is the sRGB equivalent of --color-ink (oklch(15.2% 0.036 14deg));
-  // metadata parsers expect a plain hex
-  themeColor: '#180507',
+  // #3b0f16 matches the opening Prelude maroon (--color-landing) on first paint;
+  // Prelude's IntersectionObserver shifts it to #180507 (--color-ink) as you scroll into the Archive.
+  themeColor: '#3b0f16',
   colorScheme: 'dark',
   // cover viewports report real env(safe-area-inset-*) values — without it
   // the fixed-chrome insets (the mark, the loader's skip button) read 0
@@ -45,8 +45,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-/** Runs before first paint: flags the intro for desktop public Archive once per session. */
-const introFlagScript = `try{if(!location.pathname.startsWith("/studio")&&matchMedia("(min-width: 768px)").matches&&!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
+/** Runs before first paint: flags the intro for the public Archive once per session. */
+const introFlagScript = `try{if(!location.pathname.startsWith("/studio")&&!sessionStorage.getItem("dk-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-pending")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (

@@ -33,7 +33,7 @@ function RevealWords({
   className,
 }: {
   text: string;
-  group: 'p2-a' | 'p2-b' | 'p3';
+  group: 'p2-a' | 'p2-gem' | 'p2-b' | 'p3-a' | 'p3-b' | 'p3-end';
   className?: string;
 }): ReactNode {
   return text.split(/([ \t\r\n]+)/).map((part, idx) =>
@@ -91,11 +91,40 @@ export function Prelude() {
 
   useEffect(() => {
     const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+
+    const setThemeColor = (hex: string) => {
+      let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        document.head.appendChild(meta);
+      }
+      if (meta.content !== hex) meta.content = hex;
+    };
+
+    // Match the phone's top browser chrome to the maroon Prelude (#3b0f16) while
+    // Prelude occupies the top edge, then melt into oxblood (#180507) for the Archive.
+    const themeObserver = new IntersectionObserver(
+      ([entry]) => {
+        setThemeColor(entry?.isIntersecting ? '#3b0f16' : '#180507');
+      },
+      { rootMargin: '0px 0px -85% 0px', threshold: 0 },
+    );
+    themeObserver.observe(root);
+
+    return () => {
+      themeObserver.disconnect();
+      setThemeColor('#180507');
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
     if (!root) return;
 
     const publishStops = () => {
-      const travel =
-        reduced || window.innerWidth < 768 ? 0 : Math.max(0, root.offsetHeight - window.innerHeight);
+      const travel = reduced ? 0 : Math.max(0, root.offsetHeight - window.innerHeight);
       if (travel > 40) {
         root.dataset.preludeStops = JSON.stringify([0, Math.round(travel * 0.5), Math.round(travel)]);
       } else {
@@ -128,6 +157,7 @@ export function Prelude() {
     }
 
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     let introCleanup: (() => void) | null = null;
     const ctx = gsap.context(() => {
@@ -228,29 +258,32 @@ export function Prelude() {
 
       introCleanup = onIntroDone(start);
 
-      // Desktop/tablet (>= 768px): 3-panel horizontal slide + slow wavy organic
+      // All viewports (motion enabled): 3-panel horizontal slide + slow wavy organic
       // rug-contour edge sweeping the panoramic theater lobby in from the right.
-      const mm = gsap.matchMedia();
-      mm.add('(min-width: 768px)', () => {
-        const sticky = root.querySelector<HTMLElement>('[data-prelude-sticky]');
-        const track = root.querySelector<HTMLElement>('[data-prelude-track]');
-        const panoWrap = root.querySelector<HTMLElement>('[data-prelude-pano-wrap]');
-        const pano = root.querySelector<HTMLElement>('[data-prelude-pano]');
-        const progressBar = root.querySelector<HTMLElement>('[data-prelude-progress]');
-        const p2Lead = root.querySelectorAll<HTMLElement>('[data-reveal-word="p2-a"]');
-        const p2Sub = root.querySelectorAll<HTMLElement>('[data-reveal-word="p2-b"]');
-        const p3Words = root.querySelectorAll<HTMLElement>('[data-reveal-word="p3"]');
-        const scribble = root.querySelector<HTMLElement>('[data-scribble]');
-        if (!sticky || !track) return;
-
+      const sticky = root.querySelector<HTMLElement>('[data-prelude-sticky]');
+      const track = root.querySelector<HTMLElement>('[data-prelude-track]');
+      const panoWrap = root.querySelector<HTMLElement>('[data-prelude-pano-wrap]');
+      const pano = root.querySelector<HTMLElement>('[data-prelude-pano]');
+      const progressBar = root.querySelector<HTMLElement>('[data-prelude-progress]');
+      const p2Lead = root.querySelectorAll<HTMLElement>('[data-reveal-word="p2-a"]');
+      const p2Gem = root.querySelectorAll<HTMLElement>('[data-reveal-word="p2-gem"]');
+      const p2Sub = root.querySelectorAll<HTMLElement>('[data-reveal-word="p2-b"]');
+      const p3Lead = root.querySelectorAll<HTMLElement>('[data-reveal-word="p3-a"]');
+      const p3Body = root.querySelectorAll<HTMLElement>('[data-reveal-word="p3-b"]');
+      const p3End = root.querySelectorAll<HTMLElement>('[data-reveal-word="p3-end"]');
+      const scribble = root.querySelector<HTMLElement>('[data-scribble]');
+      if (sticky && track) {
         publishStops();
 
         const resetPanel2 = () => {
           if (p2Lead.length) gsap.set(p2Lead, { opacity: 0.14, y: 10 });
+          if (p2Gem.length) gsap.set(p2Gem, { opacity: 0.14, y: 10 });
           if (p2Sub.length) gsap.set(p2Sub, { opacity: 0.12, y: 8 });
         };
         const resetPanel3 = () => {
-          if (p3Words.length) gsap.set(p3Words, { opacity: 0.14, y: 10 });
+          if (p3Lead.length) gsap.set(p3Lead, { opacity: 0.14, y: 10 });
+          if (p3Body.length) gsap.set(p3Body, { opacity: 0.14, y: 10 });
+          if (p3End.length) gsap.set(p3End, { opacity: 0.14, y: 10 });
           if (scribble) gsap.set(scribble, { '--ul': 0 });
         };
 
@@ -264,11 +297,23 @@ export function Prelude() {
             {
               opacity: 1,
               y: 0,
-              duration: 0.72,
-              stagger: 0.068,
+              duration: 0.65,
+              stagger: 0.062,
               ease: 'power2.out',
             },
             0.14,
+          );
+        }
+        if (p2Gem.length) {
+          p2Tl.to(
+            p2Gem,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.65,
+              ease: 'power2.out',
+            },
+            0.78,
           );
         }
         if (p2Sub.length) {
@@ -281,22 +326,47 @@ export function Prelude() {
               stagger: 0.045,
               ease: 'power2.out',
             },
-            0.74,
+            1.45,
           );
         }
 
         const p3Tl = gsap.timeline({ paused: true });
-        if (p3Words.length) {
+        if (p3Lead.length) {
           p3Tl.to(
-            p3Words,
+            p3Lead,
             {
               opacity: 1,
               y: 0,
-              duration: 0.72,
-              stagger: 0.068,
+              duration: 0.62,
+              stagger: 0.085,
               ease: 'power2.out',
             },
             0.14,
+          );
+        }
+        if (p3Body.length) {
+          p3Tl.to(
+            p3Body,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.65,
+              stagger: 0.062,
+              ease: 'power2.out',
+            },
+            1.08,
+          );
+        }
+        if (p3End.length) {
+          p3Tl.to(
+            p3End,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.65,
+              ease: 'power2.out',
+            },
+            1.72,
           );
         }
         if (scribble) {
@@ -307,19 +377,20 @@ export function Prelude() {
               duration: 0.78,
               ease: 'power2.out',
             },
-            0.94,
+            2.05,
           );
         }
 
         let p2State: PanelRevealState = 'hidden';
         let p3State: PanelRevealState = 'hidden';
+        const isCompact = window.innerWidth < 768;
 
         const hTl = gsap.timeline({
           scrollTrigger: {
             trigger: root,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.65,
+            scrub: isCompact ? 0.35 : 0.65,
             refreshPriority: 30,
             invalidateOnRefresh: true,
             onRefresh: publishStops,
@@ -393,34 +464,7 @@ export function Prelude() {
         if (progressBar) {
           hTl.fromTo(progressBar, { scaleX: 0 }, { scaleX: 1, ease: 'none', duration: 1 }, 0);
         }
-      });
-
-      // Mobile (< 768px): vertical stack with clean scroll reveals
-      mm.add('(max-width: 767px)', () => {
-        publishStops();
-        const words = root.querySelectorAll<HTMLElement>('[data-reveal-word]');
-        const scribble = root.querySelector<HTMLElement>('[data-scribble]');
-        if (words.length) {
-          gsap.set(words, { clearProps: 'opacity,transform,filter' });
-        }
-        if (scribble) {
-          gsap.fromTo(
-            scribble,
-            { '--ul': 0 },
-            {
-              '--ul': 1,
-              duration: 0.7,
-              ease: 'power2.out',
-              scrollTrigger: {
-                trigger: scribble,
-                start: 'top 85%',
-                refreshPriority: 30,
-                once: true,
-              },
-            },
-          );
-        }
-      });
+      }
     }, root);
 
     return () => {
@@ -516,6 +560,11 @@ export function Prelude() {
         aria-label="Introduction"
         className="prelude relative isolate z-10 bg-landing"
       >
+        {/* Gentle CSS proximity snap anchors for Panel 1 / 2 / 3 on mobile touch scroll */}
+        <span aria-hidden="true" className="prelude-snap-stop prelude-snap-stop--0" />
+        <span aria-hidden="true" className="prelude-snap-stop prelude-snap-stop--1" />
+        <span aria-hidden="true" className="prelude-snap-stop prelude-snap-stop--2" />
+
         <div
           data-prelude-sticky=""
           className="prelude-sticky relative flex flex-col bg-landing"
@@ -565,7 +614,7 @@ export function Prelude() {
 
           <div data-prelude-track="" className="prelude-h-track relative z-10">
             {/* ── Panel 1: Curator Prelude (pure printed maroon #3b0f16) ──── */}
-            <div className="prelude-panel flex min-h-[100svh] flex-col px-6 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-12 md:px-10">
+            <div className="prelude-panel flex min-h-[100svh] flex-col px-5 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-10 sm:px-6 md:px-10 md:pb-12">
               <header className="flex h-11 items-center justify-between md:h-16">
                 <p
                   aria-hidden
@@ -613,12 +662,12 @@ export function Prelude() {
                 </div>
               </header>
 
-              <div className="flex flex-1 items-center justify-center py-[clamp(0.75rem,3svh,2.5rem)]">
-                <div className="grid w-full max-w-[74rem] grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
-                  <p className="order-2 text-bone lg:order-1 lg:justify-self-end lg:text-right">
+              <div className="prelude-p1-body flex flex-1 items-center justify-center py-[clamp(1rem,3svh,2.5rem)]">
+                <div className="prelude-p1-grid grid w-full max-w-[74rem] grid-cols-1 items-center gap-7 text-center sm:gap-8 lg:grid-cols-[1fr_auto_1fr] lg:gap-8 lg:text-left">
+                  <p className="prelude-p1-name order-2 text-bone lg:order-1 lg:justify-self-end lg:text-right">
                     <WordsStagger
                       delay={1.15}
-                      className="block -me-[0.14em] font-hand hand-mark text-hand-mark text-[clamp(1.35rem,2.4vw,2rem)]"
+                      className="block font-hand hand-mark text-hand-mark text-[clamp(1.25rem,4.6vw,2rem)] lg:-me-[0.14em]"
                     >
                       i am
                     </WordsStagger>
@@ -626,7 +675,7 @@ export function Prelude() {
                       delay={1.3}
                       stagger={0.12}
                       speed={0.58}
-                      className="mt-2 block -me-[0.12em] font-hand text-[clamp(2.1rem,4vw,3.4rem)] leading-[1.04]"
+                      className="mt-2 block text-balance font-hand text-[clamp(2rem,7.8vw,3.4rem)] leading-[1.06] lg:mt-2 lg:-me-[0.12em]"
                     >
                       Hardeep
                       <br />
@@ -634,14 +683,14 @@ export function Prelude() {
                     </WordsStagger>
                   </p>
 
-                  <figure className="relative mx-auto order-1 lg:order-2">
-                    <p className="relative z-10 mb-3 flex items-start justify-center gap-2 md:mb-4">
+                  <figure className="prelude-p1-figure relative mx-auto order-1 lg:order-2">
+                    <p className="prelude-p1-greeting relative z-10 mb-2.5 flex items-start justify-center gap-2 md:mb-4">
                       <span className="sr-only">Hello there</span>
                       <span
                         aria-hidden
                         data-prelude-in=""
                         data-prelude-greeting=""
-                        className="-rotate-6 font-hand hand-mark text-hand-mark text-[clamp(1.3rem,2.4vw,2rem)]"
+                        className="-rotate-6 font-hand hand-mark text-hand-mark text-[clamp(1.25rem,4.6vw,2rem)]"
                         style={{ opacity: fade }}
                       >
                         Hello
@@ -650,7 +699,7 @@ export function Prelude() {
                         aria-hidden
                         data-prelude-in=""
                         data-prelude-greeting=""
-                        className="-rotate-2 font-hand hand-mark text-hand-mark text-[clamp(1.3rem,2.4vw,2rem)]"
+                        className="-rotate-2 font-hand hand-mark text-hand-mark text-[clamp(1.25rem,4.6vw,2rem)]"
                         style={{ opacity: fade }}
                       >
                         there
@@ -663,7 +712,7 @@ export function Prelude() {
                       className="relative"
                       style={{ opacity: fade }}
                     >
-                      <div className="relative w-[min(19rem,66vw)] md:w-[21rem]">
+                      <div className="prelude-p1-frame relative w-[min(16.25rem,62vw,37svh)] sm:w-[min(18.5rem,50vw,38svh)] lg:w-[21rem]">
                         <div className="relative overflow-hidden rounded-[1.9rem] shadow-paper">
                           <picture>
                             <source
@@ -715,7 +764,7 @@ export function Prelude() {
                     </div>
                   </figure>
 
-                  <p className="order-3 mx-auto max-w-[26rem] text-pretty text-[clamp(1.05rem,1.45vw,1.28rem)] leading-[1.6] text-bone lg:order-3 lg:mx-0">
+                  <p className="order-3 mx-auto max-w-[26ch] text-pretty text-[clamp(1rem,4vw,1.28rem)] leading-[1.58] text-bone lg:order-3 lg:mx-0 lg:max-w-[26rem] lg:leading-[1.6]">
                     <WordsStagger delay={1.75} stagger={0.055}>
                       I spend an unreasonable amount of time watching YouTube
                     </WordsStagger>
@@ -729,27 +778,27 @@ export function Prelude() {
                 className="flex items-center justify-center gap-2.5 text-center"
                 style={{ opacity: fade }}
               >
-                <span className="font-meta text-[0.72rem] tracking-[0.28em] text-bone-dim uppercase">
+                <span className="font-meta text-xs tracking-[0.26em] text-bone-dim uppercase">
                   Scroll
                 </span>
-                <ScrollRightCueIcon className="h-3.5 w-7 text-amber/85" />
+                <ScrollRightCueIcon className="h-3.5 w-7 rotate-90 text-amber/85 md:rotate-0" />
               </div>
             </div>
 
             {/* ── Panel 2: Asymmetric copy framed over the theater lobby wall ── */}
-            <div className="prelude-story-panel flex min-h-[75svh] flex-col justify-start px-6 pt-[clamp(4.5rem,11svh,7.5rem)] pb-16 md:min-h-[100svh] md:px-16">
-              <div className="mx-auto flex w-full max-w-[74rem] flex-col gap-10 md:gap-12">
-                <p className="prelude-story-copy max-w-[44rem] text-left text-pretty text-[clamp(1.75rem,4.1vw,3.55rem)] leading-[1.14] tracking-[-0.02em] text-bone">
+            <div className="prelude-story-panel flex min-h-[100svh] flex-col justify-center px-7 pt-[calc(max(1.5rem,env(safe-area-inset-top,0px))+2rem)] pb-[calc(max(3rem,env(safe-area-inset-bottom,0px))+2rem)] sm:px-10 md:justify-start md:px-16 md:pt-[clamp(4.5rem,11svh,7.5rem)] md:pb-16">
+              <div className="mx-auto flex w-full max-w-[74rem] flex-col gap-6 md:gap-12">
+                <p className="prelude-story-copy max-w-[16ch] text-left text-balance text-[clamp(1.95rem,7.8vw,3.55rem)] leading-[1.14] tracking-[-0.02em] text-bone md:max-w-[44rem] md:text-pretty md:leading-[1.14]">
                   <RevealWords text="which often lands me on a lot of " group="p2-a" />
                   <span
-                    data-reveal-word="p2-a"
+                    data-reveal-word="p2-gem"
                     className="prelude-word font-hand text-[1.24em] leading-none text-amber"
                   >
                     gems.
                   </span>
                 </p>
 
-                <p className="prelude-story-copy max-w-[27rem] self-start text-left text-pretty text-[clamp(1.05rem,1.65vw,1.38rem)] leading-[1.6] text-bone-dim md:self-end md:text-right">
+                <p className="prelude-story-copy max-w-[30ch] self-start text-left text-pretty text-[clamp(1.05rem,4.1vw,1.38rem)] leading-[1.58] text-bone/85 md:max-w-[27rem] md:self-end md:text-right md:text-bone-dim md:leading-[1.6]">
                   <RevealWords
                     text="I usually just send the links to my friends and get done with it."
                     group="p2-b"
@@ -759,15 +808,17 @@ export function Prelude() {
             </div>
 
             {/* ── Panel 3: Asymmetric copy framed cleanly left of the projector booth ── */}
-            <div className="prelude-story-panel flex min-h-[75svh] flex-col justify-start px-6 pt-[clamp(4.5rem,12svh,8rem)] pb-16 md:min-h-[100svh] md:px-16">
+            <div className="prelude-story-panel flex min-h-[100svh] flex-col justify-center px-7 pt-[calc(max(1.5rem,env(safe-area-inset-top,0px))+2rem)] pb-[calc(max(3rem,env(safe-area-inset-bottom,0px))+2rem)] sm:px-10 md:justify-start md:px-16 md:pt-[clamp(4.5rem,12svh,8rem)] md:pb-16">
               <div className="mx-auto flex w-full max-w-[74rem] flex-col items-start">
-                <p className="prelude-story-copy max-w-[46rem] text-left text-pretty text-[clamp(1.75rem,4.1vw,3.55rem)] leading-[1.16] tracking-[-0.02em] text-bone">
+                <p className="prelude-story-copy max-w-[16ch] text-left text-balance text-[clamp(1.95rem,7.8vw,3.55rem)] leading-[1.14] tracking-[-0.02em] text-bone md:max-w-[46rem] md:text-pretty md:leading-[1.16]">
+                  <RevealWords text="Then I thought, " group="p3-a" />
+                  <br />
                   <RevealWords
-                    text="Then I thought, how about I make a curated collection of "
-                    group="p3"
+                    text="how about I make a curated collection of "
+                    group="p3-b"
                   />
                   <span
-                    data-reveal-word="p3"
+                    data-reveal-word="p3-end"
                     data-scribble=""
                     className="prelude-word scribble-underline font-hand text-[1.26em] leading-none text-amber"
                     style={{ '--ul': reduced ? 1 : 0 } as CSSProperties}
@@ -779,8 +830,8 @@ export function Prelude() {
             </div>
           </div>
 
-          {/* Continuous 35mm sprocket thread along lower rail (desktop/tablet) */}
-          <div className="prelude-sprocket-rail hidden md:block" aria-hidden="true">
+          {/* Continuous 35mm sprocket thread along lower rail */}
+          <div className="prelude-sprocket-rail" aria-hidden="true">
             <span className="prelude-sprocket-track" />
             <span data-prelude-progress="" className="prelude-sprocket-fill" />
           </div>
