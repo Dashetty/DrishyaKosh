@@ -109,7 +109,7 @@ function TicketFrameBase({
   const cardBody = (
     <>
       {/* ── desktop: horizontal 80s/90s die-cut cinema ticket ────────────── */}
-      <span className={`${shellClass} hidden w-full md:block`}>
+      <span className={`${shellClass} hidden w-full md:grid`}>
         {interactive ? (
           <a
             href={watchHref}
@@ -245,9 +245,9 @@ function TicketFrameBase({
         <span aria-hidden className="ri-ticket-seam" />
       </span>
 
-      {/* ── mobile: vertical 80s/90s die-cut cream paper ticket ────────── */}
+      {/* ── mobile: vertical 80s/90s die-cut cream paper ticket (subgrid rows) ── */}
       {interactive ? (
-        <div className="ri-mobile-ticket flex w-full flex-col md:hidden">
+        <div className="ri-mobile-ticket md:hidden">
           <a
             href={watchHref}
             target="_blank"
@@ -275,69 +275,71 @@ function TicketFrameBase({
 
           <span aria-hidden className="ri-mobile-seam" />
 
-          <div className="ri-mobile-half ri-mobile-paper flex flex-1 flex-col min-h-0">
+          <div className="ri-mobile-half ri-mobile-paper">
             <div
-              className={`${spine.chip} relative flex h-8 w-full shrink-0 items-center justify-between gap-2 px-4`}
+              className={`ri-mobile-chip ${spine.chip} relative flex min-h-8 w-full items-center justify-between gap-2 px-4 py-1.5`}
             >
               <span
-                className={`min-w-0 truncate font-meta text-[0.72rem] tracking-[0.22em] ${spine.chipText} uppercase`}
+                className={`min-w-0 font-meta text-[0.72rem] leading-tight tracking-[0.22em] ${spine.chipText} uppercase`}
               >
                 {cat.title}
               </span>
               <span
-                className={`shrink-0 font-meta text-[0.72rem] tracking-[0.18em] ${spine.chipText} opacity-75 tabular-nums`}
+                className={`shrink-0 font-meta text-[0.72rem] leading-none tracking-[0.18em] ${spine.chipText} opacity-75 tabular-nums`}
               >
                 {cat.number}
               </span>
             </div>
 
-            <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4 min-h-0">
-              <h3 className="m-0 line-clamp-2 font-display text-[1.18rem] leading-[1.12] font-medium tracking-[-0.01em] text-ink uppercase">
+            <div className="ri-mobile-title px-4 pt-3.5">
+              <h3 className="m-0 font-display text-[1.14rem] leading-[1.14] font-medium tracking-[-0.01em] text-ink uppercase text-balance">
                 {video.title}
               </h3>
+            </div>
 
-              <div className="mt-3 border-t border-ink/12 pt-2.5">
+            <div className="ri-mobile-take px-4 pt-3">
+              <div className="border-t border-ink/12 pt-2.5">
                 <span className="mb-1.5 block font-meta text-[0.625rem] leading-none tracking-[0.2em] text-ink/50 uppercase">
                   MY TAKE
                 </span>
-                <p className="m-0 line-clamp-4 select-text font-quote text-[1.02rem] leading-[1.46] italic text-ink/90 text-pretty">
+                <p className="m-0 select-text font-quote text-[1rem] leading-[1.46] italic text-ink/90 text-pretty">
                   <span aria-hidden className="mr-0.5 not-italic text-amber">
                     &ldquo;
                   </span>
                   {note}&rdquo;
                 </p>
               </div>
+            </div>
 
-              <div className="mt-auto pt-3">
-                <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-ink/20 pt-2.5">
-                  <span className="min-w-0 truncate font-body text-[0.8125rem] font-medium text-ink">
-                    {video.creator}
-                  </span>
-                  <span className="shrink-0 font-meta text-[0.72rem] tracking-[0.08em] text-ink/65 tabular-nums">
-                    {video.year} · {video.duration}
-                  </span>
-                </div>
+            <div className="ri-mobile-foot px-4 pt-3 pb-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-ink/20 pt-2.5">
+                <span className="min-w-0 font-body text-[0.8125rem] font-medium text-ink">
+                  {video.creator}
+                </span>
+                <span className="shrink-0 font-meta text-[0.72rem] tracking-[0.08em] text-ink/65 tabular-nums">
+                  {video.year} · {video.duration}
+                </span>
+              </div>
 
-                <div className="mt-2.5">
-                  <a
-                    href={watchHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Watch ${video.title} (${video.duration}), opens in a new tab`}
-                    className="ticket-stub ri-take-watch w-full"
-                  >
-                    <span>WATCH ON YOUTUBE</span>
-                    <span aria-hidden className="ri-take-watch-arrow">
-                      <ExternalLaunchIcon className="size-3.5" />
-                    </span>
-                  </a>
-                </div>
+              <div className="mt-2.5">
+                <a
+                  href={watchHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Watch ${video.title} (${video.duration}), opens in a new tab`}
+                  className="ticket-stub ri-take-watch w-full"
+                >
+                  <span>WATCH ON YOUTUBE</span>
+                  <span aria-hidden className="ri-take-watch-arrow">
+                    <ExternalLaunchIcon className="size-3.5" />
+                  </span>
+                </a>
               </div>
             </div>
           </div>
         </div>
       ) : (
-        <span className="ri-mobile-ticket-preview flex w-full flex-col md:hidden">
+        <span className="ri-mobile-ticket-preview md:hidden">
           <span className="ri-mobile-half ri-mobile-video duotone-paper">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -359,55 +361,57 @@ function TicketFrameBase({
 
           <span aria-hidden className="ri-mobile-seam" />
 
-          <span className="ri-mobile-half ri-mobile-paper flex flex-1 flex-col min-h-0">
+          <span className="ri-mobile-half ri-mobile-paper">
             <span
-              className={`${spine.chip} relative flex h-8 w-full shrink-0 items-center justify-between gap-2 px-4`}
+              className={`ri-mobile-chip ${spine.chip} relative flex min-h-8 w-full items-center justify-between gap-2 px-4 py-1.5`}
             >
               <span
-                className={`min-w-0 truncate font-meta text-[0.72rem] tracking-[0.22em] ${spine.chipText} uppercase`}
+                className={`min-w-0 font-meta text-[0.72rem] leading-tight tracking-[0.22em] ${spine.chipText} uppercase`}
               >
                 {cat.title}
               </span>
               <span
-                className={`shrink-0 font-meta text-[0.72rem] tracking-[0.18em] ${spine.chipText} opacity-75 tabular-nums`}
+                className={`shrink-0 font-meta text-[0.72rem] leading-none tracking-[0.18em] ${spine.chipText} opacity-75 tabular-nums`}
               >
                 {cat.number}
               </span>
             </span>
 
-            <span className="flex flex-1 flex-col px-4 pt-3.5 pb-4 min-h-0">
-              <span className="m-0 line-clamp-2 block font-display text-[1.18rem] leading-[1.12] font-medium tracking-[-0.01em] text-ink uppercase">
+            <span className="ri-mobile-title block px-4 pt-3.5">
+              <span className="m-0 block font-display text-[1.14rem] leading-[1.14] font-medium tracking-[-0.01em] text-ink uppercase text-balance">
                 {video.title}
               </span>
+            </span>
 
-              <span className="mt-3 block border-t border-ink/12 pt-2.5">
+            <span className="ri-mobile-take block px-4 pt-3">
+              <span className="block border-t border-ink/12 pt-2.5">
                 <span className="mb-1.5 block font-meta text-[0.625rem] leading-none tracking-[0.2em] text-ink/50 uppercase">
                   MY TAKE
                 </span>
-                <span className="m-0 line-clamp-4 block font-quote text-[1.02rem] leading-[1.46] italic text-ink/90 text-pretty">
+                <span className="m-0 block font-quote text-[1rem] leading-[1.46] italic text-ink/90 text-pretty">
                   <span aria-hidden className="mr-0.5 not-italic text-amber">
                     &ldquo;
                   </span>
                   {note}&rdquo;
                 </span>
               </span>
+            </span>
 
-              <span className="mt-auto block pt-3">
-                <span className="flex items-baseline justify-between gap-3 border-t border-dashed border-ink/20 pt-2.5">
-                  <span className="min-w-0 truncate font-body text-[0.8125rem] font-medium text-ink">
-                    {video.creator}
-                  </span>
-                  <span className="shrink-0 font-meta text-[0.72rem] tracking-[0.08em] text-ink/65 tabular-nums">
-                    {video.year} · {video.duration}
-                  </span>
+            <span className="ri-mobile-foot block px-4 pt-3 pb-4">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-dashed border-ink/20 pt-2.5">
+                <span className="min-w-0 font-body text-[0.8125rem] font-medium text-ink">
+                  {video.creator}
                 </span>
+                <span className="shrink-0 font-meta text-[0.72rem] tracking-[0.08em] text-ink/65 tabular-nums">
+                  {video.year} · {video.duration}
+                </span>
+              </span>
 
-                <span className="mt-2.5 block">
-                  <span className="ticket-stub ri-take-watch w-full">
-                    <span>WATCH ON YOUTUBE</span>
-                    <span aria-hidden className="ri-take-watch-arrow">
-                      <ExternalLaunchIcon className="size-3.5" />
-                    </span>
+              <span className="mt-2.5 block">
+                <span className="ticket-stub ri-take-watch w-full">
+                  <span>WATCH ON YOUTUBE</span>
+                  <span aria-hidden className="ri-take-watch-arrow">
+                    <ExternalLaunchIcon className="size-3.5" />
                   </span>
                 </span>
               </span>
@@ -420,7 +424,7 @@ function TicketFrameBase({
 
   if (!interactive) {
     return (
-      <span className="relative mx-auto flex w-full justify-center" aria-hidden="true">
+      <span className="ri-ticket-frame-root relative mx-auto flex w-full justify-center" aria-hidden="true">
         {cardBody}
       </span>
     );
@@ -428,7 +432,7 @@ function TicketFrameBase({
 
   return (
     <article
-      className="relative mx-auto flex w-full justify-center"
+      className="ri-ticket-frame-root relative mx-auto flex w-full justify-center"
       aria-label={`${video.title} — ${video.creator}, ${video.year}`}
     >
       {cardBody}

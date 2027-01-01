@@ -63,24 +63,6 @@
     touch-action: none;
     user-select: none;
   }
-
-  .ri-track {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    gap: var(--slot-gap);
-    width: max-content;
-    will-change: transform;
-  }
-
-  .ri-track-slot {
-    flex: 0 0 var(--slot-w);
-    width: var(--slot-w);
-    transform-origin: center center;
-    backface-visibility: hidden;
-    will-change: transform, opacity;
-  }
 }
 
 @media (min-width: 768px) {
@@ -155,11 +137,11 @@
 
 @media (min-width: 768px) {
   .ri-track {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    gap: var(--slot-gap);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--slot-w);
+    align-items: stretch;
+    column-gap: var(--slot-gap);
     width: max-content;
     will-change: transform;
   }
@@ -171,11 +153,21 @@
 
 @media (min-width: 768px) {
   .ri-track-slot {
-    flex: 0 0 var(--slot-w);
+    display: flex;
     width: var(--slot-w);
     transform-origin: center center;
     backface-visibility: hidden;
     will-change: transform, opacity;
+  }
+
+  .ri-center-card,
+  .ri-side-btn,
+  .ri-side-buffer,
+  .ri-track-slot [data-slot-card],
+  .ri-ticket-frame-root {
+    display: flex;
+    width: 100%;
+    height: 100%;
   }
 }
 
@@ -202,6 +194,39 @@
 
 .ri-side-buffer {
   pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .ri-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--slot-w);
+    grid-template-rows: auto auto auto auto minmax(5.5rem, 1fr) auto;
+    column-gap: var(--slot-gap);
+    width: max-content;
+    will-change: transform;
+  }
+
+  .ri-track-slot {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    width: var(--slot-w);
+    transform-origin: center center;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+  }
+
+  .ri-center-card,
+  .ri-side-btn,
+  .ri-side-buffer,
+  .ri-track-slot [data-slot-card],
+  .ri-ticket-frame-root {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    width: 100%;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -447,8 +472,9 @@
   --notch-r: 14px;
 
   position: relative;
+  grid-template-columns: 57% 43%;
   width: 100%;
-  aspect-ratio: 2.55 / 1;
+  min-height: calc(var(--slot-w) / 2.55);
   container-type: inline-size;
   /* a mask clips a shadow on the element it masks, so the shadow lives on
      the parent and follows the combined alpha of both halves */
@@ -457,9 +483,9 @@
 }
 
 .ri-ticket-half {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+  position: relative;
+  grid-row: 1;
+  min-height: 100%;
   -webkit-mask-image:
     radial-gradient(circle var(--notch-r) at 0 0, transparent 98%, #000 100%),
     radial-gradient(circle var(--notch-r) at 100% 0, transparent 98%, #000 100%),
@@ -481,9 +507,19 @@
 /* Both halves meet cleanly at 57% so top and bottom notches align. */
 .ri-ticket-video,
 .ri-ticket-preview-video {
-  left: 0;
-  width: 57%;
+  grid-column: 1;
+  display: block;
+  overflow: hidden;
   background: var(--color-ink-2);
+}
+
+.ri-ticket-video > img,
+.ri-ticket-preview-video > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .ri-play-icon {
@@ -496,8 +532,7 @@
 .ri-ticket-preview-paper {
   /* one inset for the block and leading edge; the trailing inset clears the Category spine */
   --ri-pad: clamp(1rem, 2.2cqw, 2rem);
-  left: 57%;
-  right: 0;
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   padding-block: var(--ri-pad);
@@ -791,15 +826,15 @@
     opacity 160ms var(--ease-out);
 }
 
-/* ── Mobile vertical 80s/90s die-cut cream paper ticket ───────────────────── */
+/* ── Mobile vertical 80s/90s die-cut cream paper ticket (CSS subgrid) ─────── */
 .ri-mobile-ticket,
 .ri-mobile-ticket-preview {
   --m-notch: 11px;
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
   width: 100%;
-  height: clamp(29.5rem, 68dvh, 36.5rem);
 }
 
 .ri-mobile-ticket {
@@ -834,10 +869,10 @@
 }
 
 .ri-mobile-video {
+  grid-row: 1;
   display: block;
-  flex: 0 0 42%;
   width: 100%;
-  height: 42%;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--color-ink-2);
 }
@@ -864,6 +899,7 @@
 }
 
 .ri-mobile-seam {
+  grid-row: 2;
   position: relative;
   z-index: 2;
   display: block;
@@ -878,9 +914,29 @@
 }
 
 .ri-mobile-paper {
+  grid-row: 3 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
   margin-top: -1px;
   background: url('/card/ticket-paper@2x.webp') center / cover no-repeat #ded7c7;
   color: var(--color-ink);
+}
+
+.ri-mobile-chip {
+  grid-row: 1;
+}
+
+.ri-mobile-title {
+  grid-row: 2;
+}
+
+.ri-mobile-take {
+  grid-row: 3;
+}
+
+.ri-mobile-foot {
+  grid-row: 4;
+  align-self: end;
 }
 
 .ri-mobile-stamp {
