@@ -183,3 +183,22 @@ export function ScrollRightCueIcon({ className = 'h-3.5 w-7' }: { className?: st
     </svg>
   );
 }
+
+export function CloseTicketIcon({ className = 'size-4' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 16 16"
+      fill="none"
+      className={`dk-icon dk-icon-close ${className}`}
+    >
+      <path
+        d="M4 4L12 12M12 4L4 12"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

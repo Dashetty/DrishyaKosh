@@ -125,6 +125,7 @@
   /* Shared motion tokens */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-press: 140ms;
   --dur-fast: 180ms;
   --dur-base: 240ms;
@@ -140,7 +141,7 @@ html {
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   html {
-    scroll-snap-type: y proximity;
+    scroll-snap-type: y mandatory;
   }
 }
 
@@ -378,14 +379,12 @@ html.projector-hold-native {
   position: relative;
 }
 
-.prelude-snap-stop,
-.cinema-snap-stop {
+.prelude-snap-stop {
   display: none;
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  .prelude-snap-stop,
-  .cinema-snap-stop {
+  .prelude-snap-stop {
     position: absolute;
     left: 0;
     display: block;
@@ -393,10 +392,10 @@ html.projector-hold-native {
     height: 1px;
     pointer-events: none;
     scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
-  .prelude-snap-stop--0,
-  .cinema-snap-stop--start {
+  .prelude-snap-stop--0 {
     top: 0;
   }
 
@@ -404,9 +403,15 @@ html.projector-hold-native {
     top: calc((100% - 100svh) * 0.5);
   }
 
-  .prelude-snap-stop--2,
-  .cinema-snap-stop--end {
+  .prelude-snap-stop--2 {
     top: calc(100% - 100svh);
+  }
+
+  .cinema-hero,
+  .ri-root,
+  .mq-footer {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 }
 
@@ -669,7 +674,32 @@ html.projector-hold-native {
   display: block;
   width: 2.25rem;
   height: 1px;
-  background: color-mix(in oklab, var(--color-bone-dim) 55%, transparent);
+  background: color-mix(in oklab, var(--color-amber) 68%, var(--color-bone-dim));
+}
+
+@keyframes prelude-cue-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.prelude-cue-pulse {
+  animation: prelude-cue-breathe 2.4s ease-in-out infinite;
+}
+
+.prelude[data-prelude-visible='0'] .prelude-cue-pulse {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prelude-cue-pulse {
+    animation: none;
+    opacity: 0.72;
+  }
 }
 
 .prelude-sprocket-rail {
@@ -1076,8 +1106,8 @@ html.intro-pending [data-intro-overlay] {
   border: 0;
   cursor: pointer;
   transition:
-    color 0.2s ease,
-    scale 180ms var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    scale var(--dur-press) var(--ease-out);
 }
 @media (hover: hover) {
   .loader-skip:hover {
@@ -1128,47 +1158,51 @@ dialog::backdrop {
   opacity: 0;
 }
 
-/* Ticket dialog — smooth slide-up dispense lift on open and clean reverse glide on close. */
+/* Ticket dialog — asymmetric dispense lift on open and crisp fast exit on close. */
 @media (prefers-reduced-motion: no-preference) {
   dialog {
     opacity: 0;
-    translate: 0 36px;
-    scale: 0.985;
+    translate: 0 20px;
+    scale: 0.96;
     transition:
-      opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1),
-      translate 0.26s cubic-bezier(0.32, 0.72, 0, 1),
-      scale 0.26s cubic-bezier(0.32, 0.72, 0, 1),
-      display 0.26s allow-discrete,
-      overlay 0.26s allow-discrete;
+      opacity 180ms var(--ease-out),
+      translate 190ms var(--ease-out),
+      scale 190ms var(--ease-out),
+      display 190ms allow-discrete,
+      overlay 190ms allow-discrete;
   }
   dialog[open] {
     opacity: 1;
     translate: 0 0;
     scale: 1;
     transition:
-      opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-      translate 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-      scale 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-      display 0.32s allow-discrete,
-      overlay 0.32s allow-discrete;
+      opacity 260ms var(--ease-drawer),
+      translate 320ms var(--ease-drawer),
+      scale 320ms var(--ease-drawer),
+      display 320ms allow-discrete,
+      overlay 320ms allow-discrete;
   }
   /* the first-frame state must win the cascade over the settled rule above */
   @starting-style {
     dialog[open] {
       opacity: 0;
-      translate: 0 56px;
-      scale: 0.98;
+      translate: 0 28px;
+      scale: 0.95;
     }
   }
 
   dialog::backdrop {
     transition:
-      opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1),
-      display 0.26s allow-discrete,
-      overlay 0.26s allow-discrete;
+      opacity 180ms var(--ease-out),
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
   }
   dialog[open]::backdrop {
     opacity: var(--dismiss-fade, 1);
+    transition:
+      opacity 280ms var(--ease-drawer),
+      display 280ms allow-discrete,
+      overlay 280ms allow-discrete;
   }
   @starting-style {
     dialog[open]::backdrop {
@@ -1261,7 +1295,7 @@ dialog::backdrop {
 
 .cinema-hero {
   position: relative;
-  min-height: 215svh;
+  min-height: 100svh;
   width: 100%;
   background: #24090e;
 }
@@ -1310,65 +1344,14 @@ dialog::backdrop {
   will-change: clip-path;
 }
 
-.cinema-portal {
+.cinema-iris-overlay {
   position: absolute;
   inset: 0;
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(1.25rem, 3vh, 2.25rem) clamp(1.25rem, 4vw, 3.5rem);
+  display: grid;
+  place-items: center;
   pointer-events: none;
   user-select: none;
-}
-
-.cinema-portal-rule {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--color-bone-dim);
-  will-change: opacity;
-}
-
-.cinema-portal-rule-top {
-  border-top: 1px solid color-mix(in oklab, var(--color-bone) 16%, transparent);
-  padding-top: 0.75rem;
-}
-
-.cinema-portal-rule-bottom {
-  border-bottom: 1px solid color-mix(in oklab, var(--color-bone) 16%, transparent);
-  padding-bottom: 0.75rem;
-}
-
-.cinema-portal-row {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: clamp(0.85rem, 3vw, 3rem);
-  width: 100%;
-}
-
-.cinema-portal-word {
-  font-size: clamp(1.5rem, 5.8vw, 5.8rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-bone);
-  text-shadow: 0 8px 32px oklch(8% 0.02 14deg / 45%);
-  will-change: transform, opacity;
-}
-
-.cinema-portal-left {
-  justify-self: end;
-}
-
-.cinema-portal-right {
-  justify-self: start;
 }
 
 .cinema-portal-iris {
@@ -1378,33 +1361,6 @@ dialog::backdrop {
   width: clamp(6.5rem, 13.5vw, 12.2rem);
   height: clamp(6.5rem, 13.5vw, 12.2rem);
   border-radius: 999px;
-  will-change: transform, opacity;
-}
-
-.cinema-portal-crest-plate {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: radial-gradient(circle, #2a0a0f 0%, var(--color-ink) 100%);
-  box-shadow:
-    0 0 0 6px oklch(15.2% 0.036 14deg / 52%),
-    0 18px 46px oklch(6% 0.015 14deg / 68%);
-}
-
-.cinema-portal-mark {
-  position: relative;
-  z-index: 2;
-  width: 58%;
-  height: 58%;
-  background-color: var(--color-bone);
-  -webkit-mask-image: url('/mark-treasure.png');
-  mask-image: url('/mark-treasure.png');
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
   will-change: transform, opacity;
 }
 
@@ -1538,6 +1494,14 @@ dialog::backdrop {
   text-align: center;
 }
 
+.cinema-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.65rem, 1.3vw, 1rem);
+  width: 100%;
+}
+
 .cinema-wordmark-wrap {
   position: relative;
   display: inline-block;
@@ -1585,11 +1549,11 @@ dialog::backdrop {
   pointer-events: none;
 }
 
-.cinema-stamp-hi {
-  font-family: var(--font-deva);
-  font-size: clamp(0.88rem, 1.45vw, 1.32rem);
+.cinema-stamp-label {
+  font-size: clamp(0.72rem, 1.15vw, 0.98rem);
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 
 .cinema-stamp-sub {
@@ -1600,7 +1564,7 @@ dialog::backdrop {
 }
 
 .cinema-sub {
-  margin: clamp(1rem, 2vw, 1.5rem) 0 0;
+  margin: 0;
   max-width: 64ch;
   font-size: clamp(0.68rem, 0.96vw, 0.8rem);
   line-height: 1.7;
@@ -1689,29 +1653,6 @@ dialog::backdrop {
 }
 
 @media (max-width: 48rem) {
-  .cinema-portal {
-    padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
-  }
-
-  .cinema-portal-rule {
-    justify-content: center;
-    font-size: 0.75rem;
-    letter-spacing: 0.14em;
-  }
-
-  .cinema-portal-rule > span:last-child {
-    display: none;
-  }
-
-  .cinema-portal-row {
-    gap: 0.6rem;
-  }
-
-  .cinema-portal-word {
-    font-size: clamp(0.95rem, 4.2vw, 2.2rem);
-    letter-spacing: 0.08em;
-  }
-
   .cinema-portal-iris {
     width: clamp(4.75rem, 21vw, 7rem);
     height: clamp(4.75rem, 21vw, 7rem);
@@ -1719,8 +1660,12 @@ dialog::backdrop {
 
   .cinema-lockup {
     width: 100%;
-    gap: clamp(1.25rem, 3.6svh, 2rem);
+    gap: clamp(1.65rem, 4.2svh, 2.35rem);
     padding: max(3rem, env(safe-area-inset-top)) 1rem max(3rem, env(safe-area-inset-bottom));
+  }
+
+  .cinema-title-group {
+    gap: 0.6rem;
   }
 
   .cinema-wordmark {
@@ -1729,9 +1674,13 @@ dialog::backdrop {
   }
 
   .cinema-stamp {
-    top: -2.35rem;
+    top: -2.05rem;
     right: 0;
-    padding: 0.24rem 0.5rem 0.2rem;
+    padding: 0.26rem 0.56rem 0.24rem;
+  }
+
+  .cinema-stamp-label {
+    font-size: 0.72rem;
   }
 
   .cinema-stamp-sub {
@@ -1747,6 +1696,7 @@ dialog::backdrop {
   }
 
   .cinema-medallion {
+    margin-top: 0;
     gap: 1.25rem;
     width: min(100%, 18rem);
   }
@@ -1754,6 +1704,10 @@ dialog::backdrop {
   .cinema-ring {
     width: 3.75rem;
     height: 3.75rem;
+  }
+
+  .cinema-tagline-block {
+    margin-top: 0;
   }
 
   .cinema-tagline {
@@ -1953,7 +1907,7 @@ dialog::backdrop {
   text-decoration: none;
   cursor: pointer;
   transition:
-    color var(--dur-fast) ease,
+    color var(--dur-fast) var(--ease-out),
     scale var(--dur-press) var(--ease-out);
 }
 
@@ -2422,8 +2376,18 @@ html.projector-hold-native .mq-track--fault {
 
   .mq-info-main {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 1.5rem;
+  }
+
+  .mq-info-brand {
+    width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+
+  .mq-brand-lockup {
+    justify-content: center;
   }
 
   .mq-info-nav {

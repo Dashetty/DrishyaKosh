@@ -45,7 +45,12 @@ test.describe('Mobile Public Archive', () => {
       const htmlStyle = getComputedStyle(document.documentElement);
       const track = document.querySelector<HTMLElement>('[data-prelude-track]')!;
       const trackStyle = getComputedStyle(track);
-      const snapStops = document.querySelectorAll('.prelude-snap-stop, .cinema-snap-stop').length;
+      const snapStops = document.querySelectorAll('.prelude-snap-stop').length;
+      const heroSnap = getComputedStyle(document.querySelector('[data-title-card]')!);
+      const archiveSnap = getComputedStyle(document.querySelector('#section-carousel')!);
+      const footerSnap = getComputedStyle(document.querySelector('footer.mq-footer')!);
+      const scrollIcon = document.querySelector<HTMLElement>('.dk-icon-scroll-right')!;
+      const cueLines = document.querySelectorAll('.prelude-cue-line').length;
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         hasLenis: document.documentElement.classList.contains('lenis'),
@@ -53,16 +58,25 @@ test.describe('Mobile Public Archive', () => {
         preludeFlexDir: trackStyle.flexDirection,
         preludeTrackWidth: Math.round(track.getBoundingClientRect().width),
         snapStops,
+        heroSnapStop: heroSnap.scrollSnapStop,
+        archiveSnapStop: archiveSnap.scrollSnapStop,
+        footerSnapStop: footerSnap.scrollSnapStop,
+        scrollIconDisplay: getComputedStyle(scrollIcon).display,
+        cueLines,
       };
     });
 
     expect(metrics.overflow).toBeLessThanOrEqual(1);
     expect(metrics.hasLenis).toBe(false);
-    // CSS Scroll Snap canonicalizes `y proximity` (the default strictness) to `y`.
-    expect(metrics.scrollSnapType).toMatch(/^y(\s+proximity)?$/);
+    expect(metrics.scrollSnapType).toBe('y mandatory');
     expect(metrics.preludeFlexDir).toBe('row');
     expect(metrics.preludeTrackWidth).toBeGreaterThan(375 * 2);
-    expect(metrics.snapStops).toBe(5);
+    expect(metrics.snapStops).toBe(3);
+    expect(metrics.heroSnapStop).toBe('always');
+    expect(metrics.archiveSnapStop).toBe('always');
+    expect(metrics.footerSnapStop).toBe('always');
+    expect(metrics.scrollIconDisplay).toBe('none');
+    expect(metrics.cueLines).toBe(2);
   });
 
   test('Prelude scrolls horizontally, Title Card fits 375px with looping video', async ({
@@ -90,22 +104,37 @@ test.describe('Mobile Public Archive', () => {
     });
     expect(trackX).toBeLessThan(-100);
 
-    // Scroll to settled Title Card and verify looping video + wordmark fit inside 375px.
-    const heroSettled = await page.evaluate(() => {
+    // Scroll to Title Card and confirm iris auto-opens completely with updated stamp & tagline.
+    const heroTop = await page.evaluate(() => {
       const hero = document.querySelector<HTMLElement>('[data-title-card]')!;
-      return Math.round(
-        hero.getBoundingClientRect().top +
-          window.scrollY +
-          Math.max(0, hero.offsetHeight - window.innerHeight),
-      );
+      return Math.round(hero.getBoundingClientRect().top + window.scrollY);
     });
-    await scrollToY(page, heroSettled);
-    await waitForFrames(page, 6);
+    await scrollToY(page, heroTop);
+    await page.waitForFunction(
+      () => {
+        const clip = document.querySelector<HTMLElement>('[data-portal-clip]');
+        const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-reveal]'));
+        return (
+          clip !== null &&
+          getComputedStyle(clip).clipPath === 'none' &&
+          nodes.length === 5 &&
+          nodes.every((el) => parseFloat(getComputedStyle(el).opacity) === 1)
+        );
+      },
+      null,
+      { timeout: 6_000 },
+    );
 
     const heroState = await page.evaluate(() => {
       const video = document.querySelector<HTMLVideoElement>('[data-title-card] video');
       const wordmark = document.querySelector<HTMLElement>('[data-hero-wordmark]')!;
+      const stamp = document.querySelector<HTMLElement>('.cinema-stamp-label')!;
+      const sub = document.querySelector<HTMLElement>('[data-hero-sub]')!;
+      const medallion = document.querySelector<HTMLElement>('[data-hero-medallion]')!;
+      const tagline = document.querySelector<HTMLElement>('.cinema-tagline')!;
       const rect = wordmark.getBoundingClientRect();
+      const subRect = sub.getBoundingClientRect();
+      const medRect = medallion.getBoundingClientRect();
       return {
         hasVideo: Boolean(video),
         muted: video?.muted ?? false,
@@ -113,6 +142,11 @@ test.describe('Mobile Public Archive', () => {
         playsInline: video?.playsInline ?? false,
         wordmarkLeft: rect.left,
         wordmarkRight: rect.right,
+        stampText: stamp.textContent?.trim() ?? '',
+        taglineText: tagline.textContent?.trim() ?? '',
+        gapTitleToSub: Math.round(subRect.top - rect.bottom),
+        gapSubToMedallion: Math.round(medRect.top - subRect.bottom),
+        hasWelcomePortal: document.querySelectorAll('[data-portal-left], [data-portal-right]').length,
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
@@ -123,6 +157,11 @@ test.describe('Mobile Public Archive', () => {
     expect(heroState.playsInline).toBe(true);
     expect(heroState.wordmarkLeft).toBeGreaterThanOrEqual(0);
     expect(heroState.wordmarkRight).toBeLessThanOrEqual(375);
+    expect(heroState.stampText).toBe('Curated');
+    expect(heroState.taglineText).toContain(',');
+    expect(heroState.taglineText).not.toContain('.');
+    expect(heroState.gapTitleToSub).toBeLessThan(heroState.gapSubToMedallion);
+    expect(heroState.hasWelcomePortal).toBe(0);
     expect(heroState.overflow).toBeLessThanOrEqual(1);
   });
 
@@ -232,17 +271,25 @@ test.describe('Mobile Public Archive', () => {
 
     const footerGeom = await page.evaluate(() => {
       const surprise = document.querySelector<HTMLElement>('footer button')!;
+      const brand = document.querySelector<HTMLElement>('.mq-info-brand')!;
+      const lockup = document.querySelector<HTMLElement>('.mq-brand-lockup')!;
       const rect = surprise.getBoundingClientRect();
+      const lockupRect = lockup.getBoundingClientRect();
+      const lockupCenter = lockupRect.left + lockupRect.width / 2;
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         buttonWidth: Math.round(rect.width),
         buttonHeight: Math.round(rect.height),
+        brandTextAlign: getComputedStyle(brand).textAlign,
+        lockupCenterOffset: Math.abs(lockupCenter - window.innerWidth / 2),
       };
     });
 
     expect(footerGeom.overflow).toBeLessThanOrEqual(1);
     expect(footerGeom.buttonWidth).toBeGreaterThan(300);
     expect(footerGeom.buttonHeight).toBeGreaterThanOrEqual(44);
+    expect(footerGeom.brandTextAlign).toBe('center');
+    expect(footerGeom.lockupCenterOffset).toBeLessThanOrEqual(2);
 
     await footer.getByRole('button', { name: 'Surprise Ticket' }).click();
     await expect(page.locator('dialog[open]')).toHaveCount(1);
@@ -341,7 +388,7 @@ test.describe('Mobile Public Archive', () => {
     expect(panel1.cueBottom).toBeLessThanOrEqual(panel1.vh + 2);
   });
 
-  test('Title Card portal row and Ticket chip do not clip or overflow at 375x667', async ({
+  test('Title Card iris opens cleanly and Ticket close X + chip align at 375x667', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium-mobile', 'Mobile-only verification');
@@ -349,34 +396,7 @@ test.describe('Mobile Public Archive', () => {
     await gotoHome(page);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    // Check closed iris portal row at Title Card top.
-    const heroTop = await page.evaluate(() => {
-      const hero = document.querySelector<HTMLElement>('[data-title-card]')!;
-      return Math.round(hero.getBoundingClientRect().top + window.scrollY);
-    });
-    await scrollToY(page, heroTop);
-    await waitForFrames(page, 6);
-
-    const portalGeom = await page.evaluate(() => {
-      const left = document.querySelector<HTMLElement>('[data-portal-left]')!.getBoundingClientRect();
-      const iris = document.querySelector<HTMLElement>('[data-portal-iris]')!.getBoundingClientRect();
-      const right = document.querySelector<HTMLElement>('[data-portal-right]')!.getBoundingClientRect();
-      return {
-        leftX: Math.round(left.left),
-        leftRight: Math.round(left.right),
-        irisLeft: Math.round(iris.left),
-        irisRight: Math.round(iris.right),
-        rightLeft: Math.round(right.left),
-        rightX: Math.round(right.right),
-      };
-    });
-
-    expect(portalGeom.leftX).toBeGreaterThanOrEqual(0);
-    expect(portalGeom.rightX).toBeLessThanOrEqual(375);
-    expect(portalGeom.leftRight).toBeLessThanOrEqual(portalGeom.irisLeft + 2);
-    expect(portalGeom.irisRight).toBeLessThanOrEqual(portalGeom.rightLeft + 2);
-
-    // Open a Ticket on 375x667 and check category chip bar doesn't overflow its height.
+    // Open a Ticket on 375x667 and check category chip bar + centered SVG close icon.
     const archiveTop = await page.evaluate(() => {
       const section = document.querySelector<HTMLElement>('#section-carousel')!;
       return Math.round(section.getBoundingClientRect().top + window.scrollY);
@@ -390,18 +410,30 @@ test.describe('Mobile Public Archive', () => {
       const paper = document.querySelector<HTMLElement>('.ri-mobile-paper')!;
       const chip = paper.firstElementChild as HTMLElement;
       const chipChildren = Array.from(chip.children) as HTMLElement[];
+      const closeBtn = document.querySelector<HTMLElement>('.ri-dialog-close')!;
+      const closeIcon = closeBtn.querySelector<SVGElement>('svg')!;
+      const btnRect = closeBtn.getBoundingClientRect();
+      const iconRect = closeIcon.getBoundingClientRect();
       return {
         chipClientH: chip.clientHeight,
         chipScrollH: chip.scrollHeight,
         chipOverflowX: chip.scrollWidth - chip.clientWidth,
         labelRect: chipChildren[0]?.getBoundingClientRect().right ?? 0,
         codeRect: chipChildren[1]?.getBoundingClientRect().left ?? 0,
+        closeCenterDx: Math.abs(
+          iconRect.left + iconRect.width / 2 - (btnRect.left + btnRect.width / 2),
+        ),
+        closeCenterDy: Math.abs(
+          iconRect.top + iconRect.height / 2 - (btnRect.top + btnRect.height / 2),
+        ),
       };
     });
 
     expect(ticketGeom.chipScrollH).toBeLessThanOrEqual(ticketGeom.chipClientH + 2);
     expect(ticketGeom.chipOverflowX).toBeLessThanOrEqual(1);
     expect(ticketGeom.labelRect).toBeLessThanOrEqual(ticketGeom.codeRect + 1);
+    expect(ticketGeom.closeCenterDx).toBeLessThanOrEqual(1);
+    expect(ticketGeom.closeCenterDy).toBeLessThanOrEqual(1);
   });
 
   test('small tablet (768x1024) Ticket dialog exposes visible Close control and Footer reveals', async ({

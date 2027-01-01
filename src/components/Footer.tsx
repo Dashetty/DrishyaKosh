@@ -86,25 +86,22 @@ export function Footer() {
     const timer = window.setTimeout(() => {
       gsap.registerPlugin(ScrollTrigger);
       ctx = gsap.context(() => {
-        const mm = gsap.matchMedia();
-        mm.add('(min-width: 1024px)', () => {
-          gsap.fromTo(
-            inner,
-            { y: () => -(el.offsetHeight * 0.78) },
-            {
-              y: 0,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: el,
-                start: 'top bottom',
-                end: 'bottom bottom',
-                scrub: true,
-                refreshPriority: 0,
-                invalidateOnRefresh: true,
-              },
+        gsap.fromTo(
+          inner,
+          { y: () => -(el.offsetHeight * 0.78) },
+          {
+            y: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top bottom',
+              end: 'bottom bottom',
+              scrub: true,
+              refreshPriority: 0,
+              invalidateOnRefresh: true,
             },
-          );
-        });
+          },
+        );
 
         const items = el.querySelectorAll('.mq-info-item');
         gsap.fromTo(
@@ -138,7 +135,7 @@ export function Footer() {
     if (lenis) {
       lenis.scrollTo(0, { duration: 1.25 });
     } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     }
   };
 

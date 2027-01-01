@@ -73,8 +73,7 @@ export function TitleCard() {
 
     const publishHeroSettled = () => {
       const top = root.getBoundingClientRect().top + window.scrollY;
-      const travel = reduced ? 0 : Math.max(0, root.offsetHeight - window.innerHeight);
-      root.dataset.heroSettled = String(Math.round(top + travel));
+      root.dataset.heroSettled = String(Math.round(top));
     };
 
     if (reduced) {
@@ -102,141 +101,121 @@ export function TitleCard() {
       const tagline = root.querySelector<HTMLElement>('[data-hero-tagline]');
       const media = root.querySelector<HTMLElement>('[data-hero-media]');
       const clip = root.querySelector<HTMLElement>('[data-portal-clip]');
-      const leftWord = root.querySelector<HTMLElement>('[data-portal-left]');
-      const rightWord = root.querySelector<HTMLElement>('[data-portal-right]');
       const iris = root.querySelector<HTMLElement>('[data-portal-iris]');
-      const crestMark = root.querySelector<HTMLElement>('[data-portal-mark]');
       const burn = root.querySelector<HTMLElement>('[data-portal-burn]');
-      const portalRules = root.querySelectorAll<HTMLElement>('[data-portal-rule]');
       const portalOverlay = root.querySelector<HTMLElement>('[data-portal-overlay]');
       if (!wordmark || !stamp || !sub || !medallion || !tagline || !media || !clip) return;
 
       publishHeroSettled();
 
-      // Scrubbed opening portal (Option A): WELCOME [closed DrishyaKosh crest] TO
-      // holds closed at rest, then expands the circular projector iris to reveal
-      // the looping film montage and Movie Title Card lockup.
-      const compose = gsap.timeline({
-        scrollTrigger: {
-          trigger: root,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: window.innerWidth < 768 ? 0.35 : 0.55,
-          refreshPriority: 20,
-          invalidateOnRefresh: true,
-          onRefresh: publishHeroSettled,
+      // Auto-playing circular projector iris transition directly into the Title Card.
+      // Once triggered on section enter, it opens completely to 100% and never stops halfway.
+      const resetClosed = () => {
+        gsap.set(clip, { clipPath: 'circle(0vmax at 50% 50%)' });
+        if (portalOverlay) gsap.set(portalOverlay, { autoAlpha: 1 });
+        if (iris) gsap.set(iris, { scale: 0.72, opacity: 0.92 });
+        if (burn) gsap.set(burn, { opacity: 0 });
+        gsap.set(wordmark, { opacity: 0, y: 24, scale: 0.96 });
+        gsap.set(stamp, { opacity: 0, y: -12, scale: 0.92 });
+        gsap.set(sub, { opacity: 0, y: 12 });
+        gsap.set(medallion, { opacity: 0, scale: 0.94 });
+        gsap.set(tagline, { opacity: 0, y: 10 });
+      };
+
+      resetClosed();
+
+      const openTl = gsap.timeline({
+        paused: true,
+        onComplete: () => {
+          gsap.set(clip, { clipPath: 'none' });
         },
       });
 
-      if (leftWord) {
-        compose.fromTo(
-          leftWord,
-          { xPercent: 0, opacity: 1 },
-          { xPercent: -125, opacity: 0, duration: 0.4, ease: 'power2.in' },
-          0.1,
-        );
-      }
-
-      if (rightWord) {
-        compose.fromTo(
-          rightWord,
-          { xPercent: 0, opacity: 1 },
-          { xPercent: 125, opacity: 0, duration: 0.4, ease: 'power2.in' },
-          0.1,
-        );
-      }
-
-      if (portalRules.length) {
-        compose.fromTo(
-          portalRules,
-          { opacity: 1 },
-          { opacity: 0, duration: 0.26, ease: 'power2.in' },
-          0.1,
-        );
-      }
-
-      if (crestMark) {
-        compose.fromTo(
-          crestMark,
-          { scale: 1, opacity: 1 },
-          { scale: 1.35, opacity: 0, duration: 0.15, ease: 'power2.in' },
-          0.1,
-        );
-      }
-
-      compose.fromTo(
+      openTl.fromTo(
         clip,
         { clipPath: 'circle(0vmax at 50% 50%)' },
-        { clipPath: 'circle(84vmax at 50% 50%)', duration: 0.48, ease: 'power2.inOut' },
-        0.12,
+        { clipPath: 'circle(100vmax at 50% 50%)', duration: 0.72, ease: 'power3.inOut' },
+        0,
       );
 
       if (iris) {
-        compose.fromTo(
+        openTl.fromTo(
           iris,
-          { scale: 1, opacity: 1 },
-          { scale: 11, opacity: 0, duration: 0.48, ease: 'power2.inOut' },
-          0.12,
+          { scale: 0.72, opacity: 0.92 },
+          { scale: 12, opacity: 0, duration: 0.72, ease: 'power3.inOut' },
+          0,
         );
       }
 
       if (burn) {
-        compose
-          .fromTo(burn, { opacity: 0 }, { opacity: 0.88, duration: 0.14, ease: 'power2.out' }, 0.16)
-          .to(burn, { opacity: 0, duration: 0.24, ease: 'power2.in' }, 0.32);
+        openTl
+          .fromTo(burn, { opacity: 0 }, { opacity: 0.88, duration: 0.16, ease: 'power2.out' }, 0.06)
+          .to(burn, { opacity: 0, duration: 0.28, ease: 'power2.out' }, 0.24);
       }
 
       if (portalOverlay) {
-        compose.to(portalOverlay, { autoAlpha: 0, duration: 0.06, ease: 'none' }, 0.54);
+        openTl.to(portalOverlay, { autoAlpha: 0, duration: 0.12, ease: 'none' }, 0.62);
       }
 
-      compose
+      openTl
         .fromTo(
           wordmark,
-          { opacity: 0, y: 26, scale: 0.96 },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.26,
-            ease: 'power2.out',
-            immediateRender: false,
-          },
-          0.46,
+          { opacity: 0, y: 24, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'power3.out' },
+          0.32,
         )
         .fromTo(
           stamp,
           { opacity: 0, y: -12, scale: 0.92 },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.22,
-            ease: 'power2.out',
-            immediateRender: false,
-          },
-          0.54,
+          { opacity: 1, y: 0, scale: 1, duration: 0.36, ease: 'power3.out' },
+          0.42,
         )
         .fromTo(
           sub,
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.22, ease: 'power2.out', immediateRender: false },
-          0.6,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' },
+          0.48,
         )
         .fromTo(
           medallion,
           { opacity: 0, scale: 0.94 },
-          { opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out', immediateRender: false },
-          0.66,
+          { opacity: 1, scale: 1, duration: 0.34, ease: 'power2.out' },
+          0.56,
         )
         .fromTo(
           tagline,
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.18, ease: 'power2.out', immediateRender: false },
-          0.72,
-        )
-        // Quiet hold beat at the end so the settled Title Card rests clean.
-        .to({}, { duration: 0.1 }, 0.9);
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' },
+          0.64,
+        );
+
+      const trigger = ScrollTrigger.create({
+        trigger: root,
+        start: 'top 62%',
+        end: 'bottom top',
+        refreshPriority: 20,
+        invalidateOnRefresh: true,
+        onRefresh: (self) => {
+          publishHeroSettled();
+          if (self.isActive || self.progress > 0) {
+            openTl.play();
+          }
+        },
+        onEnter: () => {
+          openTl.play();
+        },
+        onEnterBack: () => {
+          openTl.play();
+        },
+        onLeaveBack: () => {
+          openTl.pause(0);
+          resetClosed();
+        },
+      });
+
+      if (trigger.isActive || trigger.progress > 0) {
+        openTl.play();
+      }
 
       // Quiet scale drift on the projection backdrop across the full pass.
       gsap.fromTo(
@@ -274,10 +253,6 @@ export function TitleCard() {
         aria-label="DrishyaKosh — a personal archive of moving pictures"
         className="cinema-hero relative isolate z-20"
       >
-        {/* Gentle CSS proximity snap anchors for closed iris & settled Title Card on mobile */}
-        <span aria-hidden="true" className="cinema-snap-stop cinema-snap-stop--start" />
-        <span aria-hidden="true" className="cinema-snap-stop cinema-snap-stop--end" />
-
         <div className="cinema-hero-stage">
         <div className="cinema-portal-ground" aria-hidden="true" />
 
@@ -318,70 +293,41 @@ export function TitleCard() {
         </div>
 
         {!reduced && (
-          <div className="cinema-portal" data-portal-overlay="" aria-hidden="true">
-            <div className="cinema-portal-rule cinema-portal-rule-top font-meta" data-portal-rule="">
-              <span>DRISHYAKOSH</span>
-              <span>35MM · PERSONAL ARCHIVE</span>
-            </div>
-
-            <div className="cinema-portal-row">
-              <span
-                className="cinema-portal-word cinema-portal-left font-display"
-                data-portal-left=""
-              >
-                WELCOME
-              </span>
-              <span className="cinema-portal-iris" data-portal-iris="">
-                <span className="cinema-portal-crest-plate" />
-                <span className="cinema-portal-mark" data-portal-mark="" />
-                <span className="cinema-portal-iris-ring" />
-                <span className="cinema-portal-iris-burn" data-portal-burn="" />
-              </span>
-              <span
-                className="cinema-portal-word cinema-portal-right font-display"
-                data-portal-right=""
-              >
-                TO
-              </span>
-            </div>
-
-            <div
-              className="cinema-portal-rule cinema-portal-rule-bottom font-meta"
-              data-portal-rule=""
-            >
-              <span>SCROLL TO OPEN IRIS</span>
-              <span>MMXXVI</span>
-            </div>
+          <div className="cinema-iris-overlay" data-portal-overlay="" aria-hidden="true">
+            <span className="cinema-portal-iris" data-portal-iris="">
+              <span className="cinema-portal-iris-ring" />
+              <span className="cinema-portal-iris-burn" data-portal-burn="" />
+            </span>
           </div>
         )}
 
         <div className="cinema-lockup">
-          <div className="cinema-wordmark-wrap">
-            <h1
-              data-hero-reveal=""
-              data-hero-wordmark=""
-              className="cinema-wordmark font-display"
-              style={hidden}
-            >
-              DRISHYAKOSH
-            </h1>
-            <div
-              data-hero-reveal=""
-              data-hero-stamp=""
-              className="cinema-stamp"
-              style={hidden}
-              aria-hidden="true"
-            >
-              <span className="cinema-stamp-hi" lang="hi">
-                दृश्यकोश
-              </span>
-              <span className="cinema-stamp-sub font-meta">ARCHIVE · MMXXVI</span>
+          <div className="cinema-title-group">
+            <div className="cinema-wordmark-wrap">
+              <h1
+                data-hero-reveal=""
+                data-hero-wordmark=""
+                className="cinema-wordmark font-display"
+                style={hidden}
+              >
+                DRISHYAKOSH
+              </h1>
+              <div
+                data-hero-reveal=""
+                data-hero-stamp=""
+                className="cinema-stamp"
+                style={hidden}
+                aria-hidden="true"
+              >
+                <span className="cinema-stamp-label font-display">Curated</span>
+                <span className="cinema-stamp-sub font-meta">ARCHIVE · MMXXVI</span>
+              </div>
             </div>
-          </div>
 
-          <p data-hero-reveal="" data-hero-sub="" className="cinema-sub font-meta" style={hidden}>
-            A personal vault of handpicked films, talks, and music videos saved from the algorithm
-          </p>
+            <p data-hero-reveal="" data-hero-sub="" className="cinema-sub font-meta" style={hidden}>
+              A personal vault of handpicked films, talks, and music videos saved from the algorithm
+            </p>
+          </div>
 
           <div
             data-hero-reveal=""
@@ -404,7 +350,7 @@ export function TitleCard() {
             style={hidden}
           >
             <p className="cinema-tagline font-display">
-              IF IT&rsquo;S ON HERE. IT&rsquo;S WORTH THE WATCH
+              IF IT&rsquo;S ON HERE, IT&rsquo;S WORTH THE WATCH
             </p>
           </div>
         </div>

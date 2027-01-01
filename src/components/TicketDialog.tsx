@@ -9,7 +9,7 @@ import {
 } from 'react';
 import gsap from 'gsap';
 import type { Category, Video } from '@/types';
-import { ReelNavArrowIcon } from '@/components/Icons';
+import { CloseTicketIcon, ReelNavArrowIcon } from '@/components/Icons';
 import {
   INITIAL_TRACK_DRAG_STATE,
   clampTrackOffset,
@@ -366,8 +366,8 @@ export function TicketDialog({
       snapTweenRef.current?.kill();
       snapTweenRef.current = gsap.to(proxy, {
         x: targetX,
-        duration: isDesktop ? (isDragRelease ? 0.56 : 0.72) : isDragRelease ? 0.34 : 0.44,
-        ease: !isDesktop || isDragRelease ? 'power3.out' : 'power2.inOut',
+        duration: isDesktop ? (isDragRelease ? 0.34 : 0.44) : isDragRelease ? 0.28 : 0.34,
+        ease: !isDesktop || isDragRelease ? 'power3.out' : 'power3.inOut',
         onUpdate: () => {
           trackXRef.current = proxy.x;
           applyTrackVisuals(proxy.x, true);
@@ -494,8 +494,8 @@ export function TicketDialog({
 
       gsap.to(proxy, {
         x: 0,
-        duration: isDragRelease ? 0.56 : 0.72,
-        ease: isDragRelease ? 'power3.out' : 'power2.inOut',
+        duration: isDragRelease ? 0.34 : 0.44,
+        ease: isDragRelease ? 'power3.out' : 'power3.inOut',
         onUpdate: () => {
           trackXRef.current = proxy.x;
           applyTrackVisuals(proxy.x, true);
@@ -564,11 +564,12 @@ export function TicketDialog({
         vDrag.velocityY = (e.clientY - vDrag.lastY) / dt;
         vDrag.lastY = e.clientY;
         vDrag.lastTime = now;
+      const delta = dy < 0 ? Math.tanh(dy / 120) * 28 : dy;
         const clampedDy = Math.max(0, dy);
         const progress = Math.min(1, clampedDy / 260);
         if (layoutRef.current) {
           gsap.set(layoutRef.current, {
-            y: clampedDy,
+            y: delta,
             scale: 1 - progress * 0.05,
             opacity: 1 - progress * 0.35,
             force3D: true,
@@ -618,18 +619,19 @@ export function TicketDialog({
           e.currentTarget.releasePointerCapture(e.pointerId);
         }
         const dy = Math.max(0, e.clientY - vDrag.startY);
-        if (dy > 100 || vDrag.velocityY > 0.65) {
+        if (dy > 90 || vDrag.velocityY > 0.45) {
           tickHaptic();
           if (layoutRef.current) {
             const layoutEl = layoutRef.current;
             const startFade = Math.max(0, 1 - Math.min(1, dy / 260) * 0.85);
             const fadeProxy = { fade: startFade };
+            const velocityBoost = Math.min(180, Math.max(0, vDrag.velocityY * 140));
             dismissTweenRef.current = gsap.to(layoutEl, {
-              y: Math.max(dy + 140, 260),
+              y: Math.max(dy + 140 + velocityBoost, 280),
               scale: 0.94,
               opacity: 0,
               duration: 0.22,
-              ease: 'power2.in',
+              ease: 'power3.out',
               onUpdate: () => {
                 const p = dismissTweenRef.current?.progress() ?? 1;
                 fadeProxy.fade = startFade * (1 - p);
@@ -906,9 +908,7 @@ export function TicketDialog({
               aria-label="Close ticket"
               className="ri-dialog-close pointer-events-auto"
             >
-              <span aria-hidden="true" className="ri-dialog-close-x text-lg leading-none">
-                ×
-              </span>
+              <CloseTicketIcon className="ri-dialog-close-x size-4" />
             </button>
           </div>
         </div>

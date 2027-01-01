@@ -778,10 +778,12 @@ export function Prelude() {
                 className="flex items-center justify-center gap-2.5 text-center"
                 style={{ opacity: fade }}
               >
+                <span aria-hidden="true" className="prelude-cue-line prelude-cue-pulse md:hidden" />
                 <span className="font-meta text-xs tracking-[0.26em] text-bone-dim uppercase">
                   Scroll
                 </span>
-                <ScrollRightCueIcon className="h-3.5 w-7 rotate-90 text-amber/85 md:rotate-0" />
+                <span aria-hidden="true" className="prelude-cue-line prelude-cue-pulse md:hidden" />
+                <ScrollRightCueIcon className="hidden h-3.5 w-7 text-amber/85 md:inline-block" />
               </div>
             </div>
 

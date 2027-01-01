@@ -105,7 +105,7 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
     expect(gsapWarnings).toEqual([]);
   });
 
-  test('opening portal frames WELCOME [aperture] TO at heroTop and parts cleanly by heroSettled', async ({
+  test('iris auto-opens completely on entering Title Card without WELCOME TO stop', async ({
     page,
   }) => {
     await gotoHome(page, BASE_URL);
@@ -114,42 +114,25 @@ test.describe('Animation Flash Detection — movie title card hero', () => {
       const root = document.querySelector<HTMLElement>('[data-title-card]')!;
       const heroTop = Math.round(root.getBoundingClientRect().top + window.scrollY);
       const heroSettled = Math.round(Number(root.dataset.heroSettled));
-      return { heroTop, heroSettled };
+      const hasWelcomePortal = document.querySelectorAll('[data-portal-left], [data-portal-right]').length;
+      return { heroTop, heroSettled, hasWelcomePortal };
     });
-    expect(stops.heroSettled).toBeGreaterThan(stops.heroTop + 200);
+    expect(stops.hasWelcomePortal).toBe(0);
+    expect(Math.abs(stops.heroSettled - stops.heroTop)).toBeLessThanOrEqual(4);
 
-    // At heroTop (portal resting frame), WELCOME and TO are visible and the
-    // projection screen is masked to the circular aperture.
+    // Entering Title Card auto-opens the iris completely (clipPath -> none) and settles all 5 elements.
     await scrollToY(page, stops.heroTop);
-    const atPortal = await settleOn(
-      () =>
-        page.evaluate(() => {
-          const left = document.querySelector<HTMLElement>('[data-portal-left]');
-          const right = document.querySelector<HTMLElement>('[data-portal-right]');
-          const clip = document.querySelector<HTMLElement>('[data-portal-clip]');
-          return {
-            leftOpacity: left ? parseFloat(getComputedStyle(left).opacity) : -1,
-            rightOpacity: right ? parseFloat(getComputedStyle(right).opacity) : -1,
-            clipPath: clip ? getComputedStyle(clip).clipPath : 'none',
-          };
-        }),
-      (s) => s.leftOpacity > 0.9 && s.rightOpacity > 0.9 && s.clipPath.startsWith('circle('),
-    );
-    expect(atPortal.leftOpacity).toBeGreaterThan(0.9);
-    expect(atPortal.rightOpacity).toBeGreaterThan(0.9);
-    expect(atPortal.clipPath.startsWith('circle(')).toBe(true);
-
-    // At heroSettled, WELCOME and TO have parted away and all 5 Title Card
-    // lockup elements are fully settled.
-    await scrollToY(page, stops.heroSettled);
     await settleHero(page);
     const atSettled = await page.evaluate(() => {
       const overlay = document.querySelector<HTMLElement>('[data-portal-overlay]');
+      const clip = document.querySelector<HTMLElement>('[data-portal-clip]');
       return {
         overlayOpacity: overlay ? parseFloat(getComputedStyle(overlay).opacity) : -1,
+        clipPath: clip ? getComputedStyle(clip).clipPath : 'none',
       };
     });
     expect(atSettled.overlayOpacity).toBeLessThan(0.05);
+    expect(atSettled.clipPath).toBe('none');
   });
 
   test('seamless flow below Prelude with no stuck cover overlap', async ({ page }) => {

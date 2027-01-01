@@ -144,13 +144,15 @@ code, the plan files and this entry name the same thing — `LoadingScreen`
 **Movie Title Card** — the second screen, replacing the floating red opening
 card (ADR-0023): a full-viewport (`100svh`) darkroom projection stage that melts
 seamlessly out of the `#3b0f16` maroon Prelude and into the `#180507` oxblood
-Archive. Behind a locked Minimal Lockup in Crisp Alabaster Unbounded
-(`DRISHYAKOSH`), an overlapping gold Devanagari stamp (`दृश्यकोश`), a symmetric
-`20` + Reel Mark + `26` seal, and the tagline `IF IT'S ON HERE. IT'S WORTH THE
-WATCH`, a muted 24-frame crimson-black montage (`public/hero/title-reel.mp4`)
-snap-cuts cleanly across frozen still frames. `IntersectionObserver` pauses
-decode when scrolled offscreen, and reduced motion renders a single static
-darkroom poster (`public/hero/title-reel-poster.webp`) with no video.
+Archive via an auto-playing circular projector iris reveal (no `WELCOME TO`
+stop). Behind a locked Minimal Lockup in Crisp Alabaster Unbounded
+(`DRISHYAKOSH`), an overlapping gold `Curated` stamp, a tightly grouped
+subtitle, a symmetric `20` + Reel Mark + `26` seal, and the tagline `IF IT'S ON
+HERE, IT'S WORTH THE WATCH`, a muted 24-frame crimson-black montage
+(`public/hero/title-reel.mp4`) snap-cuts cleanly across frozen still frames.
+`IntersectionObserver` pauses decode when scrolled offscreen, and reduced motion
+renders a single static darkroom poster (`public/hero/title-reel-poster.webp`)
+with no video.
 
 **Prelude** — the pre-hero introduction panel (ADR-0007): corner chrome
 (site wordmark left, the page's one ARCHIVE shortcut right), a graded
