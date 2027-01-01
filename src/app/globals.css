@@ -400,23 +400,27 @@ html.projector-hold-native {
   }
 
   .prelude-snap-stop--1 {
-    top: calc((100% - 100svh) * 0.5);
+    top: calc((100% - 100dvh) * 0.5);
   }
 
   .prelude-snap-stop--2 {
-    top: calc(100% - 100svh);
+    top: calc(100% - 100dvh);
   }
 
   .cinema-hero,
-  .ri-root,
-  .mq-footer {
+  .ri-root {
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+
+  .mq-footer {
+    scroll-snap-align: start;
   }
 }
 
 .prelude-sticky {
   min-height: 100svh;
+  min-height: 100dvh;
   width: 100%;
   contain: layout style paint;
 }
@@ -740,12 +744,14 @@ html.projector-hold-native {
 @media (prefers-reduced-motion: no-preference) {
   .prelude {
     min-height: 245svh;
+    min-height: 245dvh;
   }
 
   .prelude-sticky {
     position: sticky;
     top: 0;
     height: 100svh;
+    height: 100dvh;
     overflow: clip;
   }
 
@@ -1158,29 +1164,29 @@ dialog::backdrop {
   opacity: 0;
 }
 
-/* Ticket dialog — asymmetric dispense lift on open and crisp fast exit on close. */
+/* Ticket dialog — deliberate dispense lift on open and calm, weighty descent on close. */
 @media (prefers-reduced-motion: no-preference) {
   dialog {
     opacity: 0;
-    translate: 0 20px;
+    translate: 0 28px;
     scale: 0.96;
     transition:
-      opacity 180ms var(--ease-out),
-      translate 190ms var(--ease-out),
-      scale 190ms var(--ease-out),
-      display 190ms allow-discrete,
-      overlay 190ms allow-discrete;
+      opacity 340ms var(--ease-drawer),
+      translate 380ms var(--ease-drawer),
+      scale 380ms var(--ease-drawer),
+      display 380ms allow-discrete,
+      overlay 380ms allow-discrete;
   }
   dialog[open] {
     opacity: 1;
     translate: 0 0;
     scale: 1;
     transition:
-      opacity 260ms var(--ease-drawer),
-      translate 320ms var(--ease-drawer),
-      scale 320ms var(--ease-drawer),
-      display 320ms allow-discrete,
-      overlay 320ms allow-discrete;
+      opacity 300ms var(--ease-drawer),
+      translate 360ms var(--ease-drawer),
+      scale 360ms var(--ease-drawer),
+      display 360ms allow-discrete,
+      overlay 360ms allow-discrete;
   }
   /* the first-frame state must win the cascade over the settled rule above */
   @starting-style {
@@ -1193,16 +1199,16 @@ dialog::backdrop {
 
   dialog::backdrop {
     transition:
-      opacity 180ms var(--ease-out),
-      display 180ms allow-discrete,
-      overlay 180ms allow-discrete;
+      opacity 340ms var(--ease-drawer),
+      display 340ms allow-discrete,
+      overlay 340ms allow-discrete;
   }
   dialog[open]::backdrop {
     opacity: var(--dismiss-fade, 1);
     transition:
-      opacity 280ms var(--ease-drawer),
-      display 280ms allow-discrete,
-      overlay 280ms allow-discrete;
+      opacity 320ms var(--ease-drawer),
+      display 320ms allow-discrete,
+      overlay 320ms allow-discrete;
   }
   @starting-style {
     dialog[open]::backdrop {
@@ -1296,6 +1302,7 @@ dialog::backdrop {
 .cinema-hero {
   position: relative;
   min-height: 100svh;
+  min-height: 100dvh;
   width: 100%;
   background: #24090e;
 }
@@ -1306,6 +1313,7 @@ dialog::backdrop {
   display: grid;
   place-items: center;
   height: 100svh;
+  height: 100dvh;
   width: 100%;
   overflow: clip;
   contain: layout style paint;
@@ -1674,9 +1682,9 @@ dialog::backdrop {
   }
 
   .cinema-stamp {
-    top: -2.05rem;
-    right: 0;
-    padding: 0.26rem 0.56rem 0.24rem;
+    top: -1.15rem;
+    right: -0.15rem;
+    padding: 0.24rem 0.52rem 0.22rem;
   }
 
   .cinema-stamp-label {
@@ -1749,6 +1757,7 @@ dialog::backdrop {
   min-height: 100svh;
   padding: 0;
   position: relative;
+  z-index: 1;
   overflow: hidden;
 }
 
@@ -2354,13 +2363,20 @@ html.projector-hold-native .mq-track--fault {
 
 @media (max-width: 767px) {
   .mq-footer {
+    height: 100dvh;
     min-height: 100dvh;
+    clip-path: inset(0);
   }
 
   .mq-curtain-inner {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
     min-height: 100dvh;
-    justify-content: space-between;
-    padding-top: max(1.5rem, env(safe-area-inset-top));
+    justify-content: center;
+    gap: clamp(1rem, 2.5dvh, 1.75rem);
+    padding-top: max(1rem, env(safe-area-inset-top));
   }
 
   .mq-scene-frame {
@@ -2371,13 +2387,13 @@ html.projector-hold-native .mq-track--fault {
 
   .mq-info-band {
     width: 100%;
-    padding: 1.5rem 1rem max(2.25rem, env(safe-area-inset-bottom));
+    padding: 0.5rem 1rem max(1.75rem, env(safe-area-inset-bottom));
   }
 
   .mq-info-main {
     flex-direction: column;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1.35rem;
   }
 
   .mq-info-brand {
@@ -2388,6 +2404,14 @@ html.projector-hold-native .mq-track--fault {
 
   .mq-brand-lockup {
     justify-content: center;
+  }
+
+  .mq-info-meta {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.25rem;
   }
 
   .mq-info-nav {
@@ -2456,6 +2480,11 @@ html.projector-hold-native .mq-track--fault {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mq-curtain-inner {
+    position: relative;
+    inset: auto;
+  }
+
   .mq-bulb-breath,
   .mq-bulb-wave,
   .mq-bulb-wave::before,

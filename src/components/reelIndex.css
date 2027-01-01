@@ -9,6 +9,7 @@
 .ri-root {
   --header-h: 0px;
   position: relative;
+  z-index: 2;
   isolation: isolate;
   display: flex;
   flex-direction: column;
@@ -94,6 +95,11 @@
     grid-template-columns: minmax(0, 1fr);
     place-items: center;
   }
+}
+
+.ri-dialog:not([open]) .ri-track-slot--side {
+  opacity: 0 !important;
+  transition: opacity 140ms var(--ease-out);
 }
 
 .ri-dialog[open]::backdrop {

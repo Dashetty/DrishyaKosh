@@ -86,22 +86,25 @@ export function Footer() {
     const timer = window.setTimeout(() => {
       gsap.registerPlugin(ScrollTrigger);
       ctx = gsap.context(() => {
-        gsap.fromTo(
-          inner,
-          { y: () => -(el.offsetHeight * 0.78) },
-          {
-            y: 0,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top bottom',
-              end: 'bottom bottom',
-              scrub: true,
-              refreshPriority: 0,
-              invalidateOnRefresh: true,
+        const mm = gsap.matchMedia();
+        mm.add('(min-width: 768px)', () => {
+          gsap.fromTo(
+            inner,
+            { y: () => -(el.offsetHeight * 0.78) },
+            {
+              y: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: el,
+                start: 'top bottom',
+                end: 'bottom bottom',
+                scrub: true,
+                refreshPriority: 0,
+                invalidateOnRefresh: true,
+              },
             },
-          },
-        );
+          );
+        });
 
         const items = el.querySelectorAll('.mq-info-item');
         gsap.fromTo(
@@ -161,7 +164,7 @@ export function Footer() {
               alt=""
               width={1920}
               height={1080}
-              loading="lazy"
+              loading="eager"
               decoding="async"
               draggable={false}
               className="mq-scene-plate"

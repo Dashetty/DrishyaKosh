@@ -159,6 +159,23 @@ export function Prelude() {
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
 
+    // On real phones, when the browser URL bar hides/shows, 100dvh changes height.
+    // Re-sync ScrollTrigger once after the height settles so Panel 2 & 3 snap stops
+    // always stay dead-center and never push copy into the left edge.
+    let lastInnerH = window.innerHeight;
+    let resizeRefreshTimer: number | null = null;
+    const onViewportHeightChange = () => {
+      const nextH = window.innerHeight;
+      if (Math.abs(nextH - lastInnerH) < 20) return;
+      lastInnerH = nextH;
+      if (resizeRefreshTimer !== null) window.clearTimeout(resizeRefreshTimer);
+      resizeRefreshTimer = window.setTimeout(() => {
+        resizeRefreshTimer = null;
+        ScrollTrigger.refresh();
+      }, 160);
+    };
+    window.addEventListener('resize', onViewportHeightChange, { passive: true });
+
     let introCleanup: (() => void) | null = null;
     const ctx = gsap.context(() => {
       let started = false;
@@ -468,6 +485,8 @@ export function Prelude() {
     }, root);
 
     return () => {
+      window.removeEventListener('resize', onViewportHeightChange);
+      if (resizeRefreshTimer !== null) window.clearTimeout(resizeRefreshTimer);
       observer?.disconnect();
       introCleanup?.();
       ctx.revert();
@@ -614,7 +633,7 @@ export function Prelude() {
 
           <div data-prelude-track="" className="prelude-h-track relative z-10">
             {/* ── Panel 1: Curator Prelude (pure printed maroon #3b0f16) ──── */}
-            <div className="prelude-panel flex min-h-[100svh] flex-col px-5 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-10 sm:px-6 md:px-10 md:pb-12">
+            <div className="prelude-panel flex min-h-[100dvh] flex-col px-5 pt-[calc(var(--nav-top)+env(safe-area-inset-top,0px))] pb-10 sm:px-6 md:px-10 md:pb-12">
               <header className="flex h-11 items-center justify-between md:h-16">
                 <p
                   aria-hidden
@@ -788,7 +807,7 @@ export function Prelude() {
             </div>
 
             {/* ── Panel 2: Asymmetric copy framed over the theater lobby wall ── */}
-            <div className="prelude-story-panel flex min-h-[100svh] flex-col justify-center px-7 pt-[calc(max(1.5rem,env(safe-area-inset-top,0px))+2rem)] pb-[calc(max(3rem,env(safe-area-inset-bottom,0px))+2rem)] sm:px-10 md:justify-start md:px-16 md:pt-[clamp(4.5rem,11svh,7.5rem)] md:pb-16">
+            <div className="prelude-story-panel flex min-h-[100dvh] flex-col justify-center px-7 pt-[calc(max(1.5rem,env(safe-area-inset-top,0px))+2rem)] pb-[calc(max(3rem,env(safe-area-inset-bottom,0px))+2rem)] sm:px-10 md:justify-start md:px-16 md:pt-[clamp(4.5rem,11svh,7.5rem)] md:pb-16">
               <div className="mx-auto flex w-full max-w-[74rem] flex-col gap-6 md:gap-12">
                 <p className="prelude-story-copy max-w-[16ch] text-left text-balance text-[clamp(1.95rem,7.8vw,3.55rem)] leading-[1.14] tracking-[-0.02em] text-bone md:max-w-[44rem] md:text-pretty md:leading-[1.14]">
                   <RevealWords text="which often lands me on a lot of " group="p2-a" />
@@ -810,7 +829,7 @@ export function Prelude() {
             </div>
 
             {/* ── Panel 3: Asymmetric copy framed cleanly left of the projector booth ── */}
-            <div className="prelude-story-panel flex min-h-[100svh] flex-col justify-center px-7 pt-[calc(max(1.5rem,env(safe-area-inset-top,0px))+2rem)] pb-[calc(max(3rem,env(safe-area-inset-bottom,0px))+2rem)] sm:px-10 md:justify-start md:px-16 md:pt-[clamp(4.5rem,12svh,8rem)] md:pb-16">
+            <div className="prelude-story-panel flex min-h-[100dvh] flex-col justify-center px-7 pt-[calc(max(1.5rem,env(safe-area-inset-top,0px))+2rem)] pb-[calc(max(3rem,env(safe-area-inset-bottom,0px))+2rem)] sm:px-10 md:justify-start md:px-16 md:pt-[clamp(4.5rem,12svh,8rem)] md:pb-16">
               <div className="mx-auto flex w-full max-w-[74rem] flex-col items-start">
                 <p className="prelude-story-copy max-w-[16ch] text-left text-balance text-[clamp(1.95rem,7.8vw,3.55rem)] leading-[1.14] tracking-[-0.02em] text-bone md:max-w-[46rem] md:text-pretty md:leading-[1.16]">
                   <RevealWords text="Then I thought, " group="p3-a" />

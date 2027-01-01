@@ -314,7 +314,7 @@ export function TicketDialog({
   // Safety cleanup when closing under reduced motion or if transitionend is skipped.
   useEffect(() => {
     if (open || !closing) return;
-    const timer = window.setTimeout(onExitDone, reduced ? 180 : 340);
+    const timer = window.setTimeout(onExitDone, reduced ? 180 : 480);
     return () => window.clearTimeout(timer);
   }, [open, closing, onExitDone, reduced]);
 
@@ -630,7 +630,7 @@ export function TicketDialog({
               y: Math.max(dy + 140 + velocityBoost, 280),
               scale: 0.94,
               opacity: 0,
-              duration: 0.22,
+              duration: 0.34,
               ease: 'power3.out',
               onUpdate: () => {
                 const p = dismissTweenRef.current?.progress() ?? 1;

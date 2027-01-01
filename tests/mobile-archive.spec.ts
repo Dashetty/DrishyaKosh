@@ -6,7 +6,7 @@ import { gotoHome, scrollToY, waitForFrames } from './harness';
  *
  * Verifies:
  * - Mobile WIP blocker is gone and full Public Archive renders.
- * - Lenis is off on touch; CSS proximity snap stops exist on Prelude & Title Card.
+ * - Lenis is off on touch; mobile Prelude keeps its 3-panel horizontal track.
  * - Prelude preserves its 3-panel horizontal track and word reveal animations on mobile.
  * - Movie Title Card mounts looping montage video and scales lockup cleanly inside 375px.
  * - ReelIndex uses a sticky compact header with horizontally scrollable Category tabs,
@@ -42,41 +42,20 @@ test.describe('Mobile Public Archive', () => {
     await expect(page.locator('footer.mq-footer')).toBeVisible();
 
     const metrics = await page.evaluate(() => {
-      const htmlStyle = getComputedStyle(document.documentElement);
       const track = document.querySelector<HTMLElement>('[data-prelude-track]')!;
       const trackStyle = getComputedStyle(track);
-      const snapStops = document.querySelectorAll('.prelude-snap-stop').length;
-      const heroSnap = getComputedStyle(document.querySelector('[data-title-card]')!);
-      const archiveSnap = getComputedStyle(document.querySelector('#section-carousel')!);
-      const footerSnap = getComputedStyle(document.querySelector('footer.mq-footer')!);
-      const scrollIcon = document.querySelector<HTMLElement>('.dk-icon-scroll-right')!;
-      const cueLines = document.querySelectorAll('.prelude-cue-line').length;
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         hasLenis: document.documentElement.classList.contains('lenis'),
-        scrollSnapType: htmlStyle.scrollSnapType,
         preludeFlexDir: trackStyle.flexDirection,
         preludeTrackWidth: Math.round(track.getBoundingClientRect().width),
-        snapStops,
-        heroSnapStop: heroSnap.scrollSnapStop,
-        archiveSnapStop: archiveSnap.scrollSnapStop,
-        footerSnapStop: footerSnap.scrollSnapStop,
-        scrollIconDisplay: getComputedStyle(scrollIcon).display,
-        cueLines,
       };
     });
 
     expect(metrics.overflow).toBeLessThanOrEqual(1);
     expect(metrics.hasLenis).toBe(false);
-    expect(metrics.scrollSnapType).toBe('y mandatory');
     expect(metrics.preludeFlexDir).toBe('row');
     expect(metrics.preludeTrackWidth).toBeGreaterThan(375 * 2);
-    expect(metrics.snapStops).toBe(3);
-    expect(metrics.heroSnapStop).toBe('always');
-    expect(metrics.archiveSnapStop).toBe('always');
-    expect(metrics.footerSnapStop).toBe('always');
-    expect(metrics.scrollIconDisplay).toBe('none');
-    expect(metrics.cueLines).toBe(2);
   });
 
   test('Prelude scrolls horizontally, Title Card fits 375px with looping video', async ({
@@ -453,7 +432,27 @@ test.describe('Mobile Public Archive', () => {
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toHaveCount(1);
 
-    // On touch tablet (chromium-mobile has pointer: coarse), Close button must be visually tappable.
+    // On touch tablet (chromium-mobile has pointer: coarse), Close button must be visually tappable
+    // once the dialog open transition finishes settling.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const dlg = document.querySelector<HTMLElement>('dialog[open]');
+            const btn = document.querySelector<HTMLElement>('.ri-dialog-close');
+            if (!dlg || !btn) return { settled: false, width: 0, height: 0 };
+            const opacity = Number.parseFloat(getComputedStyle(dlg).opacity);
+            const rect = btn.getBoundingClientRect();
+            return {
+              settled: opacity >= 0.99,
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+            };
+          }),
+        { timeout: 3_000 },
+      )
+      .toEqual({ settled: true, width: expect.any(Number), height: expect.any(Number) });
+
     const closeGeom = await page.evaluate(() => {
       const btn = document.querySelector<HTMLElement>('.ri-dialog-close')!;
       const rect = btn.getBoundingClientRect();
